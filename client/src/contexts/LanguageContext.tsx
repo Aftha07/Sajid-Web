@@ -154,6 +154,7 @@ const translations = {
     'Excel file downloaded successfully': 'Excel file downloaded successfully',
     'PDF file downloaded successfully': 'PDF file downloaded successfully',
     'Generated on': 'Generated on',
+    'Please allow pop-ups to enable printing': 'Please allow pop-ups to enable printing',
     
     // Sidebar Navigation
     'Sales': 'Sales',
@@ -314,6 +315,7 @@ const translations = {
     'Excel file downloaded successfully': 'تم تحميل ملف Excel بنجاح',
     'PDF file downloaded successfully': 'تم تحميل ملف PDF بنجاح',
     'Generated on': 'تم الإنشاء في',
+    'Please allow pop-ups to enable printing': 'يرجى السماح بالنوافذ المنبثقة لتمكين الطباعة',
     
     // Sidebar Navigation
     'Sales': 'المبيعات',

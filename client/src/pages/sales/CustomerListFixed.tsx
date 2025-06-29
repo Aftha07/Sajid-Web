@@ -294,6 +294,164 @@ export function CustomerList({ onLogout }: CustomerListProps) {
     });
   };
 
+  const handlePrint = () => {
+    // Create a new window for printing
+    const printWindow = window.open('', '_blank');
+    
+    if (!printWindow) {
+      toast({
+        title: t("Error"),
+        description: t("Please allow pop-ups to enable printing"),
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Generate print-friendly HTML content
+    const printContent = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>${t('Customer List')} - ${t('Second Support')}</title>
+          <style>
+            body {
+              font-family: Arial, sans-serif;
+              margin: 20px;
+              color: #333;
+            }
+            .header {
+              text-align: center;
+              margin-bottom: 30px;
+              border-bottom: 2px solid #14b8a6;
+              padding-bottom: 20px;
+            }
+            .company-name {
+              font-size: 24px;
+              font-weight: bold;
+              color: #14b8a6;
+              margin-bottom: 5px;
+            }
+            .report-title {
+              font-size: 18px;
+              margin-bottom: 10px;
+            }
+            .report-date {
+              font-size: 12px;
+              color: #666;
+            }
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              margin-top: 20px;
+            }
+            th, td {
+              border: 1px solid #ddd;
+              padding: 8px;
+              text-align: left;
+              font-size: 12px;
+            }
+            th {
+              background-color: #14b8a6;
+              color: white;
+              font-weight: bold;
+            }
+            tr:nth-child(even) {
+              background-color: #f9f9f9;
+            }
+            .total-section {
+              margin-top: 20px;
+              padding: 15px;
+              background-color: #f0f9ff;
+              border: 1px solid #14b8a6;
+              border-radius: 5px;
+            }
+            .total-text {
+              font-size: 14px;
+              font-weight: bold;
+              color: #14b8a6;
+            }
+            .footer {
+              margin-top: 30px;
+              text-align: center;
+              font-size: 10px;
+              color: #666;
+              border-top: 1px solid #ddd;
+              padding-top: 15px;
+            }
+            @media print {
+              body { margin: 0; }
+              .header { page-break-inside: avoid; }
+              table { page-break-inside: auto; }
+              tr { page-break-inside: avoid; page-break-after: auto; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div class="company-name">${t('Second Support')}</div>
+            <div class="report-title">${t('Customer List')}</div>
+            <div class="report-date">${t('Generated on')}: ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}</div>
+          </div>
+          
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>${t('Customer Code')}</th>
+                <th>${t('Customer Name')}</th>
+                <th>${t('Email')}</th>
+                <th>${t('Mobile')}</th>
+                <th>${t('Account')}</th>
+                <th>${t('Opening Balance')}</th>
+                <th>${t('Status')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filteredCustomers.map((customer, index) => `
+                <tr>
+                  <td>${index + 1}</td>
+                  <td>${customer.code}</td>
+                  <td>${customer.customerName}</td>
+                  <td>${customer.email || '-'}</td>
+                  <td>${customer.phone || '-'}</td>
+                  <td>${customer.account}</td>
+                  <td>${customer.openingBalance || '0.00'}</td>
+                  <td>${customer.status === 'active' ? t('Active') : t('Inactive')}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+          
+          <div class="total-section">
+            <div class="total-text">
+              ${t('Total Outstanding')}: ${totalOutstandingData ? parseFloat(totalOutstandingData.totalOutstanding).toLocaleString() : '0.00'}
+            </div>
+            <div style="margin-top: 10px; font-size: 12px;">
+              ${t('Total Customers')}: ${filteredCustomers.length}
+            </div>
+          </div>
+          
+          <div class="footer">
+            ${t('All rights reserved © 2025 Second Support')}
+          </div>
+          
+          <script>
+            window.onload = function() {
+              window.print();
+              window.onafterprint = function() {
+                window.close();
+              };
+            };
+          </script>
+        </body>
+      </html>
+    `;
+
+    // Write content to the new window and trigger print
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+  };
+
   const formatCurrency = (amount: string | number) => {
     const num = typeof amount === 'string' ? parseFloat(amount) : amount;
     return new Intl.NumberFormat('en-SA', {
@@ -397,7 +555,12 @@ export function CustomerList({ onLogout }: CustomerListProps) {
               <Copy className="w-4 h-4 mr-2" />
               {t('Download PDF')}
             </Button>
-            <Button variant="outline" size="sm" className="border-gray-300">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="border-gray-300"
+              onClick={handlePrint}
+            >
               <Printer className="w-4 h-4 mr-2" />
               {t('Print')}
             </Button>
