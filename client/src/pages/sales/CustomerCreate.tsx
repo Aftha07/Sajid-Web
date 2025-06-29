@@ -22,7 +22,7 @@ const customerFormSchema = z.object({
   account: z.string().min(1, "Account is required"),
   createAssociatedAccount: z.boolean().default(false),
   phone: z.string().optional(),
-  email: z.string().email("Valid email is required").optional().or(z.literal("")),
+  email: z.string().optional(),
   vatRegistrationNumber: z.string().optional(),
   openingBalance: z.string().default("0.00"),
   streetName: z.string().optional(),
@@ -61,7 +61,7 @@ export function CustomerCreate({ onLogout }: CustomerCreateProps) {
       customerName: "",
       account: "Accounts Receivables",
       createAssociatedAccount: false,
-      phone: "Saudi Arabia (+966)",
+      phone: "",
       email: "",
       vatRegistrationNumber: "",
       openingBalance: "0.00",
@@ -80,7 +80,7 @@ export function CustomerCreate({ onLogout }: CustomerCreateProps) {
       // Transform data to match backend schema
       const customerData = {
         ...formData,
-        openingBalance: parseFloat(formData.openingBalance || "0"),
+        openingBalance: formData.openingBalance || "0.00", // Keep as string
         email: formData.email || null,
         phone: formData.phone || null,
         vatRegistrationNumber: formData.vatRegistrationNumber || null,
@@ -102,6 +102,7 @@ export function CustomerCreate({ onLogout }: CustomerCreateProps) {
   });
 
   const onSubmit = (data: CustomerFormData) => {
+    console.log('Form submission data:', data);
     createCustomerMutation.mutate(data);
   };
 
@@ -219,16 +220,12 @@ export function CustomerCreate({ onLogout }: CustomerCreateProps) {
                   <Label htmlFor="phone" className="text-sm font-medium text-gray-700">
                     {t('Phone')}
                   </Label>
-                  <Select defaultValue="Saudi Arabia (+966)">
-                    <SelectTrigger className="mt-1">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Saudi Arabia (+966)">{t('Saudi Arabia')} (+966)</SelectItem>
-                      <SelectItem value="UAE (+971)">{t('UAE')} (+971)</SelectItem>
-                      <SelectItem value="Kuwait (+965)">{t('Kuwait')} (+965)</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Input
+                    id="phone"
+                    {...register("phone")}
+                    className="mt-1"
+                    placeholder="+966"
+                  />
                 </div>
 
                 {/* Email */}
@@ -269,11 +266,11 @@ export function CustomerCreate({ onLogout }: CustomerCreateProps) {
                   <div className="relative mt-1">
                     <Input
                       id="openingBalance"
-                      type="number"
-                      step="0.01"
-                      {...register("openingBalance", { valueAsNumber: true })}
+                      type="text"
+                      {...register("openingBalance")}
                       className="pr-8"
-                      defaultValue="0"
+                      defaultValue="0.00"
+                      placeholder="0.00"
                     />
                     <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm">
                       ر.س
