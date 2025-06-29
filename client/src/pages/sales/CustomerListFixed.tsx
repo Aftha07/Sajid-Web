@@ -1,13 +1,17 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Checkbox } from "@/components/ui/checkbox";
 import { 
   Plus, 
   Search, 
@@ -27,7 +31,26 @@ import {
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { type Customer } from "@shared/schema";
+import { type Customer, insertCustomerSchema } from "@shared/schema";
+import { z } from "zod";
+
+// Edit customer form schema
+const editCustomerSchema = z.object({
+  code: z.string().optional(),
+  customerName: z.string().optional(),
+  account: z.string().optional(),
+  phone: z.string().optional(),
+  email: z.string().email().optional().or(z.literal("")),
+  vatRegistrationNumber: z.string().optional(),
+  openingBalance: z.string().optional(),
+  streetName: z.string().optional(),
+  city: z.string().optional(),
+  country: z.string().optional(),
+  postalCode: z.string().optional(),
+  status: z.string().optional(),
+});
+
+type EditCustomerData = z.infer<typeof editCustomerSchema>;
 
 interface CustomerListProps {
   onLogout: () => void;
@@ -68,6 +91,62 @@ export function CustomerList({ onLogout }: CustomerListProps) {
     },
   });
 
+  // Edit customer mutation
+  const editCustomerMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: EditCustomerData }) => {
+      await apiRequest("PUT", `/api/customers/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/customers"] });
+      setEditingCustomer(null);
+      toast({
+        title: t("Success"),
+        description: t("Customer updated successfully"),
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: t("Error"),
+        description: error.message || t("Failed to update customer"),
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Form for editing customer
+  const editForm = useForm<EditCustomerData>({
+    resolver: zodResolver(editCustomerSchema),
+    defaultValues: {
+      code: "",
+      customerName: "",
+      account: "Accounts Receivables",
+      phone: "",
+      email: "",
+      vatRegistrationNumber: "",
+      openingBalance: "0",
+      streetName: "",
+      city: "",
+      country: "",
+      postalCode: "",
+      status: "active",
+    },
+  });
+
+  // Form submission handler
+  const onEditSubmit = (data: EditCustomerData) => {
+    if (!editingCustomer) return;
+    
+    // Filter out empty strings and undefined values
+    const cleanedData = Object.fromEntries(
+      Object.entries(data).filter(([_, value]) => value !== "" && value !== undefined)
+    );
+    
+    editCustomerMutation.mutate({
+      id: editingCustomer.id,
+      data: cleanedData,
+    });
+  };
+
   // Handler functions
   const handleViewCustomer = (customer: Customer) => {
     setViewingCustomer(customer);
@@ -75,6 +154,21 @@ export function CustomerList({ onLogout }: CustomerListProps) {
 
   const handleEditCustomer = (customer: Customer) => {
     setEditingCustomer(customer);
+    // Populate the form with current customer data
+    editForm.reset({
+      code: customer.code,
+      customerName: customer.customerName,
+      account: customer.account,
+      phone: customer.phone || "",
+      email: customer.email || "",
+      vatRegistrationNumber: customer.vatRegistrationNumber || "",
+      openingBalance: customer.openingBalance || "0",
+      streetName: customer.streetName || "",
+      city: customer.city || "",
+      country: customer.country || "",
+      postalCode: customer.postalCode || "",
+      status: customer.status,
+    });
   };
 
   const handleDeleteCustomer = (customerId: string) => {
@@ -403,17 +497,227 @@ export function CustomerList({ onLogout }: CustomerListProps) {
 
       {/* Edit Customer Dialog */}
       <Dialog open={editingCustomer !== null} onOpenChange={() => setEditingCustomer(null)}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{t('Edit Customer')}</DialogTitle>
+            <DialogDescription>
+              {t('Update customer information and save changes.')}
+            </DialogDescription>
           </DialogHeader>
           {editingCustomer && (
-            <div className="text-center py-8">
-              <p className="text-gray-600">{t('Edit functionality will be implemented soon.')}</p>
-              <p className="text-sm text-gray-500 mt-2">
-                {t('For now, you can view customer details or create a new customer.')}
-              </p>
-            </div>
+            <Form {...editForm}>
+              <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Left Column */}
+                  <div className="space-y-4">
+                    <FormField
+                      control={editForm.control}
+                      name="code"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('Customer Code')}</FormLabel>
+                          <FormControl>
+                            <Input {...field} disabled />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={editForm.control}
+                      name="customerName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('Customer Name')} *</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder={t('Enter customer name')} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={editForm.control}
+                      name="account"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('Account')}</FormLabel>
+                          <Select onValueChange={field.onChange} value={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder={t('Select account type')} />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="Accounts Receivables">{t('Accounts Receivables')}</SelectItem>
+                              <SelectItem value="Customer">{t('Customer')}</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={editForm.control}
+                      name="phone"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('Mobile')}</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="+966XXXXXXXXX" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={editForm.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('Email')}</FormLabel>
+                          <FormControl>
+                            <Input {...field} type="email" placeholder={t('Enter email address')} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={editForm.control}
+                      name="vatRegistrationNumber"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('VAT Registration Number')}</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder={t('Enter VAT number')} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  {/* Right Column */}
+                  <div className="space-y-4">
+                    <FormField
+                      control={editForm.control}
+                      name="openingBalance"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('Opening Balance')}</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="0.00" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={editForm.control}
+                      name="streetName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('Street Name')}</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder={t('Enter street address')} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={editForm.control}
+                      name="city"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('City')}</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder={t('Enter city')} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={editForm.control}
+                      name="country"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('Country')}</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder={t('Enter country')} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={editForm.control}
+                      name="postalCode"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('Postal Code')}</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder={t('Enter postal code')} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={editForm.control}
+                      name="status"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('Status')}</FormLabel>
+                          <Select onValueChange={field.onChange} value={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder={t('Select status')} />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="active">{t('Active')}</SelectItem>
+                              <SelectItem value="inactive">{t('Inactive')}</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+
+                {/* Form Actions */}
+                <div className="flex justify-end space-x-4 pt-6 border-t">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setEditingCustomer(null)}
+                  >
+                    {t('Cancel')}
+                  </Button>
+                  <Button
+                    type="submit"
+                    className="bg-teal-600 hover:bg-teal-700"
+                    disabled={editCustomerMutation.isPending}
+                  >
+                    {editCustomerMutation.isPending ? t('Saving...') : t('Save Changes')}
+                  </Button>
+                </div>
+              </form>
+            </Form>
           )}
         </DialogContent>
       </Dialog>
