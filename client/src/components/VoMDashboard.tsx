@@ -51,7 +51,7 @@ export function VoMDashboard({ onLogout }: VoMDashboardProps) {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-2xl font-bold text-gray-900">
-                {t('VoM Accounting')}
+                {t('Second Support Accounting')}
               </h1>
               <p className="text-sm text-gray-600">
                 {t('Financial Management Platform')}
@@ -80,7 +80,7 @@ export function VoMDashboard({ onLogout }: VoMDashboardProps) {
                 Logout
               </Button>
               <div className="text-right">
-                <div className="text-3xl font-bold text-teal-600">VoM</div>
+                <div className="text-3xl font-bold text-teal-600">SS</div>
               </div>
             </div>
           </div>
@@ -174,7 +174,7 @@ export function VoMDashboard({ onLogout }: VoMDashboardProps) {
             {/* Footer */}
             <div className="text-center">
               <p className="text-xs text-gray-500">
-                {t('Value of Money')} - {t('All rights reserved © 2025 VoM')}
+                {t('Second Support')} - {t('All rights reserved © 2025 Second Support')}
               </p>
             </div>
           </div>

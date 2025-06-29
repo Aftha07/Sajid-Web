@@ -12,7 +12,7 @@ interface LanguageContextType {
 const translations = {
   en: {
     // Login page
-    'VoM Accounting Platform': 'VoM Accounting Platform',
+    'VoM Accounting Platform': 'Second Support Accounting Platform',
     'Sign in to your account': 'Sign in to your account',
     'Email Address': 'Email Address',
     'Password': 'Password',
@@ -142,6 +142,9 @@ const translations = {
     'Try adjusting your search terms': 'Try adjusting your search terms',
     'Create your first customer to get started': 'Create your first customer to get started',
     'Total Outstanding': 'Total Outstanding',
+    'All rights reserved © 2025 Second Support': 'All rights reserved © 2025 Second Support',
+    'Second Support Accounting': 'Second Support Accounting',
+    'Second Support': 'Second Support',
     
     // Sidebar Navigation
     'Sales': 'Sales',
@@ -160,7 +163,7 @@ const translations = {
   },
   ar: {
     // Login page
-    'VoM Accounting Platform': 'منصة محاسبة الصوت المال',
+    'VoM Accounting Platform': 'منصة محاسبة Second Support',
     'Sign in to your account': 'تسجيل الدخول إلى حسابك',
     'Email Address': 'عنوان البريد الإلكتروني',
     'Password': 'كلمة المرور',
@@ -290,6 +293,9 @@ const translations = {
     'Try adjusting your search terms': 'جرب تعديل شروط البحث',
     'Create your first customer to get started': 'أنشئ أول عميل للبدء',
     'Total Outstanding': 'إجمالي المستحقات',
+    'All rights reserved © 2025 Second Support': 'جميع الحقوق محفوظة © 2025 Second Support',
+    'Second Support Accounting': 'محاسبة Second Support',
+    'Second Support': 'Second Support',
     
     // Sidebar Navigation
     'Sales': 'المبيعات',

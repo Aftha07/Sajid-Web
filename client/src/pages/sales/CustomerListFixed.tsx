@@ -232,7 +232,7 @@ export function CustomerList({ onLogout }: CustomerListProps) {
           </div>
           <div className="flex items-center space-x-4">
             <div className="text-right">
-              <div className="text-3xl font-bold text-teal-600">VoM</div>
+              <div className="text-3xl font-bold text-teal-600">SS</div>
             </div>
           </div>
         </div>
@@ -435,7 +435,7 @@ export function CustomerList({ onLogout }: CustomerListProps) {
                 {t('Showing')} {Math.min(filteredCustomers.length, parseInt(entriesPerPage))} {t('of')} {filteredCustomers.length} {t('entries')}
               </div>
               <div className="text-center text-gray-400 text-xs">
-                {t('All rights reserved © 2025 VoM')}
+                {t('All rights reserved © 2025 Second Support')}
               </div>
             </div>
           </>

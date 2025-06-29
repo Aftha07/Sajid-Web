@@ -2,7 +2,7 @@
 
 ## Overview
 
-This is a full-stack web application built with React (frontend) and Express.js (backend), featuring a comprehensive VoM (Values of Money) accounting platform. The application supports dual authentication systems - both Replit OAuth and company-specific user login - and provides a complete financial management solution with ZATCA compliance for Saudi Arabian businesses.
+This is a full-stack web application built with React (frontend) and Express.js (backend), featuring a comprehensive Second Support accounting platform. The application supports dual authentication systems - both Replit OAuth and company-specific user login - and provides a complete financial management solution with ZATCA compliance for Saudi Arabian businesses.
 
 ## System Architecture
 
