@@ -6,10 +6,13 @@ import {
   companyLoginSchema, 
   insertCustomerSchema,
   insertProformaInvoiceSchema,
+  insertInvoiceSchema,
   type CompanyLoginData,
   type Customer,
   type InsertCustomer,
-  type InsertProformaInvoice
+  type InsertProformaInvoice,
+  type InsertInvoice,
+  type Invoice
 } from "@shared/schema";
 import bcrypt from "bcrypt";
 import { nanoid } from "nanoid";
@@ -667,6 +670,97 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error initializing sample proforma invoices:", error);
       res.status(500).json({ message: "Failed to initialize sample proforma invoices" });
+    }
+  });
+
+  // Invoice CRUD routes
+  app.get('/api/invoices', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      const invoices = await storage.getInvoices(userId, req.isCompanyUser);
+      res.json(invoices);
+    } catch (error) {
+      console.error("Error fetching invoices:", error);
+      res.status(500).json({ message: "Failed to fetch invoices" });
+    }
+  });
+
+  app.get('/api/invoices/next-reference', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      const reference = await storage.getNextInvoiceReference(userId, req.isCompanyUser);
+      res.json({ reference });
+    } catch (error) {
+      console.error("Error getting next invoice reference:", error);
+      res.status(500).json({ message: "Failed to get next reference" });
+    }
+  });
+
+  app.get('/api/invoices/:id', requireAuth, async (req: any, res) => {
+    try {
+      const invoice = await storage.getInvoice(req.params.id);
+      if (!invoice) {
+        return res.status(404).json({ message: "Invoice not found" });
+      }
+      res.json(invoice);
+    } catch (error) {
+      console.error("Error fetching invoice:", error);
+      res.status(500).json({ message: "Failed to fetch invoice" });
+    }
+  });
+
+  app.post('/api/invoices', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      
+      const invoiceData: InsertInvoice = {
+        id: nanoid(),
+        companyUserId: req.isCompanyUser ? userId : null,
+        replitUserId: req.isCompanyUser ? null : userId,
+        ...req.body,
+      };
+
+      const result = insertInvoiceSchema.safeParse(invoiceData);
+      if (!result.success) {
+        return res.status(400).json({ 
+          message: "Validation failed", 
+          errors: result.error.issues 
+        });
+      }
+
+      const invoice = await storage.createInvoice(result.data);
+      res.status(201).json(invoice);
+    } catch (error) {
+      console.error("Error creating invoice:", error);
+      res.status(500).json({ message: "Failed to create invoice" });
+    }
+  });
+
+  app.put('/api/invoices/:id', requireAuth, async (req: any, res) => {
+    try {
+      const result = insertInvoiceSchema.partial().safeParse(req.body);
+      if (!result.success) {
+        return res.status(400).json({ 
+          message: "Validation failed", 
+          errors: result.error.issues 
+        });
+      }
+
+      const invoice = await storage.updateInvoice(req.params.id, result.data);
+      res.json(invoice);
+    } catch (error) {
+      console.error("Error updating invoice:", error);
+      res.status(500).json({ message: "Failed to update invoice" });
+    }
+  });
+
+  app.delete('/api/invoices/:id', requireAuth, async (req: any, res) => {
+    try {
+      await storage.deleteInvoice(req.params.id);
+      res.json({ message: "Invoice deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting invoice:", error);
+      res.status(500).json({ message: "Failed to delete invoice" });
     }
   });
 

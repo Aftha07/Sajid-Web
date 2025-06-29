@@ -9,6 +9,8 @@ import { CustomerCreate } from "@/pages/sales/CustomerCreate";
 import { QuotationList } from "@/pages/sales/QuotationList";
 import { ProformaInvoiceList } from "@/pages/sales/ProformaInvoiceList";
 import ProformaInvoiceCreate from "@/pages/sales/ProformaInvoiceCreate";
+import { InvoiceList } from "@/pages/sales/InvoiceList";
+import InvoiceCreate from "@/pages/sales/InvoiceCreate";
 import { queryClient } from "@/lib/queryClient";
 
 export default function Home() {
@@ -36,6 +38,12 @@ export default function Home() {
     }
     if (location === "/sales/proforma-invoices/create") {
       return <ProformaInvoiceCreate onLogout={handleLogout} />;
+    }
+    if (location === "/sales/invoices") {
+      return <InvoiceList onLogout={handleLogout} />;
+    }
+    if (location === "/sales/invoices/create") {
+      return <InvoiceCreate onLogout={handleLogout} />;
     }
     
     // Sales pages - show placeholder content for other sales routes
