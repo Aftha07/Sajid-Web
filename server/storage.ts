@@ -38,6 +38,7 @@ export interface IStorage {
   getCustomer(id: string): Promise<Customer | undefined>;
   createCustomer(customer: InsertCustomer): Promise<Customer>;
   updateCustomer(id: string, customer: Partial<InsertCustomer>): Promise<Customer>;
+  deleteCustomer(id: string): Promise<void>;
   getNextCustomerCode(userId: string, isCompanyUser: boolean): Promise<string>;
   
   // Expense operations
@@ -184,6 +185,10 @@ export class DatabaseStorage implements IStorage {
       .where(eq(customers.id, id))
       .returning();
     return customer;
+  }
+
+  async deleteCustomer(id: string): Promise<void> {
+    await db.delete(customers).where(eq(customers.id, id));
   }
 
   async getNextCustomerCode(userId: string, isCompanyUser: boolean): Promise<string> {

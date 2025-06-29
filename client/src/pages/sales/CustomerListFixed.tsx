@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { 
   Plus, 
   Search, 
@@ -23,6 +25,8 @@ import {
   Copy
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { type Customer } from "@shared/schema";
 
 interface CustomerListProps {
@@ -31,14 +35,51 @@ interface CustomerListProps {
 
 export function CustomerList({ onLogout }: CustomerListProps) {
   const { t, language, isRTL } = useLanguage();
+  const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [entriesPerPage, setEntriesPerPage] = useState("10");
+  const [viewingCustomer, setViewingCustomer] = useState<Customer | null>(null);
+  const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
 
   // Fetch customers from the API
   const { data: customers = [], isLoading } = useQuery<Customer[]>({
     queryKey: ["/api/customers"],
   });
+
+  // Delete customer mutation
+  const deleteCustomerMutation = useMutation({
+    mutationFn: async (customerId: string) => {
+      await apiRequest("DELETE", `/api/customers/${customerId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/customers"] });
+      toast({
+        title: t("Success"),
+        description: t("Customer deleted successfully"),
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: t("Error"),
+        description: error.message || t("Failed to delete customer"),
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Handler functions
+  const handleViewCustomer = (customer: Customer) => {
+    setViewingCustomer(customer);
+  };
+
+  const handleEditCustomer = (customer: Customer) => {
+    setEditingCustomer(customer);
+  };
+
+  const handleDeleteCustomer = (customerId: string) => {
+    deleteCustomerMutation.mutate(customerId);
+  };
 
   const formatCurrency = (amount: string | number) => {
     const num = typeof amount === 'string' ? parseFloat(amount) : amount;
@@ -228,15 +269,46 @@ export function CustomerList({ onLogout }: CustomerListProps) {
                       </td>
                       <td className="py-4 px-2">
                         <div className="flex items-center space-x-2">
-                          <Button variant="ghost" size="sm" className="p-1 h-8 w-8">
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="p-1 h-8 w-8"
+                            onClick={() => handleViewCustomer(customer)}
+                          >
                             <Eye className="w-4 h-4" />
                           </Button>
-                          <Button variant="ghost" size="sm" className="p-1 h-8 w-8">
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="p-1 h-8 w-8"
+                            onClick={() => handleEditCustomer(customer)}
+                          >
                             <Edit className="w-4 h-4" />
                           </Button>
-                          <Button variant="ghost" size="sm" className="p-1 h-8 w-8 text-red-600 hover:text-red-700">
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button variant="ghost" size="sm" className="p-1 h-8 w-8 text-red-600 hover:text-red-700">
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>{t('Delete Customer')}</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  {t('Are you sure you want to delete this customer? This action cannot be undone.')}
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
+                                <AlertDialogAction
+                                  onClick={() => handleDeleteCustomer(customer.id)}
+                                  className="bg-red-600 hover:bg-red-700"
+                                >
+                                  {t('Delete')}
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
                         </div>
                       </td>
                     </tr>
@@ -263,6 +335,88 @@ export function CustomerList({ onLogout }: CustomerListProps) {
           </>
         )}
       </div>
+
+      {/* View Customer Dialog */}
+      <Dialog open={viewingCustomer !== null} onOpenChange={() => setViewingCustomer(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{t('Customer Details')}</DialogTitle>
+          </DialogHeader>
+          {viewingCustomer && (
+            <div className="grid grid-cols-2 gap-4 py-4">
+              <div className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium text-gray-700">{t('Customer Code')}</label>
+                  <p className="text-sm text-gray-900">{viewingCustomer.code}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">{t('Customer Name')}</label>
+                  <p className="text-sm text-gray-900">{viewingCustomer.customerName}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">{t('Email')}</label>
+                  <p className="text-sm text-gray-900">{viewingCustomer.email || '-'}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">{t('Phone')}</label>
+                  <p className="text-sm text-gray-900">{viewingCustomer.phone || '-'}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">{t('VAT Registration Number')}</label>
+                  <p className="text-sm text-gray-900">{viewingCustomer.vatRegistrationNumber || '-'}</p>
+                </div>
+              </div>
+              <div className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium text-gray-700">{t('Account')}</label>
+                  <p className="text-sm text-gray-900">{viewingCustomer.account}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">{t('Opening Balance')}</label>
+                  <p className="text-sm text-gray-900">{formatCurrency(viewingCustomer.openingBalance || "0")}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">{t('Status')}</label>
+                  <div className="mt-1">{getStatusBadge(viewingCustomer.status)}</div>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">{t('Street Name')}</label>
+                  <p className="text-sm text-gray-900">{viewingCustomer.streetName || '-'}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">{t('City')}</label>
+                  <p className="text-sm text-gray-900">{viewingCustomer.city || '-'}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">{t('Country')}</label>
+                  <p className="text-sm text-gray-900">{viewingCustomer.country || '-'}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">{t('Postal Code')}</label>
+                  <p className="text-sm text-gray-900">{viewingCustomer.postalCode || '-'}</p>
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Customer Dialog */}
+      <Dialog open={editingCustomer !== null} onOpenChange={() => setEditingCustomer(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{t('Edit Customer')}</DialogTitle>
+          </DialogHeader>
+          {editingCustomer && (
+            <div className="text-center py-8">
+              <p className="text-gray-600">{t('Edit functionality will be implemented soon.')}</p>
+              <p className="text-sm text-gray-500 mt-2">
+                {t('For now, you can view customer details or create a new customer.')}
+              </p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
