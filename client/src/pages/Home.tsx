@@ -4,6 +4,8 @@ import { VoMDashboard } from "@/components/VoMDashboard";
 import { Sidebar } from "@/components/Sidebar";
 import { InvoiceManagement } from "@/components/InvoiceManagement";
 import { ZATCACompliance } from "@/components/ZATCACompliance";
+import { CustomerList } from "@/pages/sales/CustomerList";
+import { CustomerCreate } from "@/pages/sales/CustomerCreate";
 import { queryClient } from "@/lib/queryClient";
 
 export default function Home() {
@@ -16,7 +18,15 @@ export default function Home() {
   };
 
   const renderContent = () => {
-    // Sales pages - show placeholder content for now
+    // Handle specific sales pages
+    if (location === "/sales/customers") {
+      return <CustomerList onLogout={handleLogout} />;
+    }
+    if (location === "/sales/customers/create") {
+      return <CustomerCreate onLogout={handleLogout} />;
+    }
+    
+    // Sales pages - show placeholder content for other sales routes
     if (location?.startsWith("/sales/")) {
       return (
         <div className="text-center py-12">
