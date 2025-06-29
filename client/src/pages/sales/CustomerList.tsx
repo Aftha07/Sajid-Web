@@ -17,21 +17,7 @@ import {
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Sidebar } from "@/components/Sidebar";
 import { apiRequest } from "@/lib/queryClient";
-
-interface Customer {
-  id: string;
-  code: string;
-  name: string;
-  email: string;
-  phone: string;
-  country: string;
-  city: string;
-  account: string;
-  vatNumber: string;
-  openingBalance: number;
-  status: 'active' | 'inactive';
-  createdAt: string;
-}
+import { type Customer } from "@shared/schema";
 
 interface CustomerListProps {
   onLogout: () => void;
@@ -42,42 +28,16 @@ export function CustomerList({ onLogout }: CustomerListProps) {
   const [location, setLocation] = useLocation();
   const [searchTerm, setSearchTerm] = useState("");
 
-  // Mock customer data for now
-  const customers: Customer[] = [
-    {
-      id: "1",
-      code: "C001",
-      name: "Ahmed Al-Rashid",
-      email: "ahmed@company.com",
-      phone: "+966501234567",
-      country: "Saudi Arabia",
-      city: "Riyadh",
-      account: "Accounts Receivables",
-      vatNumber: "300123456789003",
-      openingBalance: 5000,
-      status: 'active',
-      createdAt: "2024-01-15"
-    },
-    {
-      id: "2", 
-      code: "C002",
-      name: "Fatima Al-Zahra",
-      email: "fatima@business.com",
-      phone: "+966509876543",
-      country: "Saudi Arabia", 
-      city: "Jeddah",
-      account: "Accounts Receivables",
-      vatNumber: "300987654321003",
-      openingBalance: 8500,
-      status: 'active',
-      createdAt: "2024-02-20"
-    }
-  ];
+  // Fetch customers from API
+  const { data: customers = [], isLoading, error } = useQuery<Customer[]>({
+    queryKey: ['/api/customers'],
+    retry: false,
+  });
 
   const filteredCustomers = customers.filter(customer =>
-    customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    customer.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
     customer.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    customer.email.toLowerCase().includes(searchTerm.toLowerCase())
+    (customer.email || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
@@ -112,6 +72,25 @@ export function CustomerList({ onLogout }: CustomerListProps) {
 
         {/* Content */}
         <div className="p-6">
+          {/* Loading State */}
+          {isLoading && (
+            <div className="flex justify-center items-center h-64">
+              <div className="text-gray-500">{t('Loading customers...')}</div>
+            </div>
+          )}
+
+          {/* Error State */}
+          {error && (
+            <div className="bg-red-50 border border-red-200 rounded-md p-4 mb-6">
+              <div className="text-red-800">
+                {t('Failed to load customers. Please try again.')}
+              </div>
+            </div>
+          )}
+
+          {/* Content when data is loaded */}
+          {!isLoading && !error && (
+            <>
           {/* Actions Bar */}
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center space-x-4">
@@ -174,7 +153,7 @@ export function CustomerList({ onLogout }: CustomerListProps) {
                           {customer.code}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {customer.name}
+                          {customer.customerName}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                           {customer.email}
@@ -224,6 +203,8 @@ export function CustomerList({ onLogout }: CustomerListProps) {
                 </Button>
               </Link>
             </div>
+          )}
+            </>
           )}
         </div>
       </div>

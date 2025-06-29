@@ -3,6 +3,7 @@ import {
   companyUsers,
   invoices,
   expenses,
+  customers,
   type User,
   type UpsertUser,
   type CompanyUser,
@@ -11,6 +12,8 @@ import {
   type InsertInvoice,
   type Expense,
   type InsertExpense,
+  type Customer,
+  type InsertCustomer,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and } from "drizzle-orm";
@@ -29,6 +32,13 @@ export interface IStorage {
   getInvoice(id: string): Promise<Invoice | undefined>;
   createInvoice(invoice: InsertInvoice): Promise<Invoice>;
   updateInvoice(id: string, invoice: Partial<InsertInvoice>): Promise<Invoice>;
+  
+  // Customer operations
+  getCustomers(userId: string, isCompanyUser: boolean): Promise<Customer[]>;
+  getCustomer(id: string): Promise<Customer | undefined>;
+  createCustomer(customer: InsertCustomer): Promise<Customer>;
+  updateCustomer(id: string, customer: Partial<InsertCustomer>): Promise<Customer>;
+  getNextCustomerCode(userId: string, isCompanyUser: boolean): Promise<string>;
   
   // Expense operations
   getExpenses(userId: string, isCompanyUser: boolean): Promise<Expense[]>;
@@ -139,6 +149,66 @@ export class DatabaseStorage implements IStorage {
       .values(expenseData)
       .returning();
     return expense;
+  }
+
+  // Customer operations
+  async getCustomers(userId: string, isCompanyUser: boolean): Promise<Customer[]> {
+    const condition = isCompanyUser
+      ? eq(customers.companyUserId, userId)
+      : eq(customers.replitUserId, userId);
+    
+    return await db
+      .select()
+      .from(customers)
+      .where(condition)
+      .orderBy(desc(customers.createdAt));
+  }
+
+  async getCustomer(id: string): Promise<Customer | undefined> {
+    const [customer] = await db.select().from(customers).where(eq(customers.id, id));
+    return customer;
+  }
+
+  async createCustomer(customerData: InsertCustomer): Promise<Customer> {
+    const [customer] = await db
+      .insert(customers)
+      .values(customerData)
+      .returning();
+    return customer;
+  }
+
+  async updateCustomer(id: string, customerData: Partial<InsertCustomer>): Promise<Customer> {
+    const [customer] = await db
+      .update(customers)
+      .set({ ...customerData, updatedAt: new Date() })
+      .where(eq(customers.id, id))
+      .returning();
+    return customer;
+  }
+
+  async getNextCustomerCode(userId: string, isCompanyUser: boolean): Promise<string> {
+    const condition = isCompanyUser
+      ? eq(customers.companyUserId, userId)
+      : eq(customers.replitUserId, userId);
+    
+    const customerList = await db
+      .select({ code: customers.code })
+      .from(customers)
+      .where(condition)
+      .orderBy(desc(customers.code));
+    
+    if (customerList.length === 0) {
+      return "22"; // Start from 22 as per the interface
+    }
+    
+    // Find the highest numeric code and increment
+    const codes = customerList
+      .map(c => parseInt(c.code))
+      .filter(code => !isNaN(code))
+      .sort((a, b) => b - a);
+    
+    const nextCode = codes.length > 0 ? codes[0] + 1 : 22;
+    return nextCode.toString();
   }
 
   // Statistics

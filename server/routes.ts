@@ -2,7 +2,13 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { companyLoginSchema, type CompanyLoginData } from "@shared/schema";
+import { 
+  companyLoginSchema, 
+  insertCustomerSchema,
+  type CompanyLoginData,
+  type Customer,
+  type InsertCustomer 
+} from "@shared/schema";
 import bcrypt from "bcrypt";
 import { nanoid } from "nanoid";
 
@@ -167,6 +173,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error creating expense:", error);
       res.status(500).json({ message: "Failed to create expense" });
+    }
+  });
+
+  // Customer routes
+  app.get('/api/customers', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      const customers = await storage.getCustomers(userId, req.isCompanyUser);
+      res.json(customers);
+    } catch (error) {
+      console.error("Error fetching customers:", error);
+      res.status(500).json({ message: "Failed to fetch customers" });
+    }
+  });
+
+  app.get('/api/customers/next-code', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      const nextCode = await storage.getNextCustomerCode(userId, req.isCompanyUser);
+      res.json({ code: nextCode });
+    } catch (error) {
+      console.error("Error getting next customer code:", error);
+      res.status(500).json({ message: "Failed to get next customer code" });
+    }
+  });
+
+  app.get('/api/customers/:id', requireAuth, async (req: any, res) => {
+    try {
+      const customer = await storage.getCustomer(req.params.id);
+      if (!customer) {
+        return res.status(404).json({ message: "Customer not found" });
+      }
+      res.json(customer);
+    } catch (error) {
+      console.error("Error fetching customer:", error);
+      res.status(500).json({ message: "Failed to fetch customer" });
+    }
+  });
+
+  app.post('/api/customers', requireAuth, async (req: any, res) => {
+    try {
+      const validatedData = insertCustomerSchema.parse(req.body);
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      
+      const customerData: InsertCustomer = {
+        ...validatedData,
+        id: nanoid(),
+        companyUserId: req.isCompanyUser ? userId : null,
+        replitUserId: req.isCompanyUser ? null : userId,
+      };
+      
+      const customer = await storage.createCustomer(customerData);
+      res.json(customer);
+    } catch (error) {
+      console.error("Error creating customer:", error);
+      res.status(500).json({ message: "Failed to create customer" });
+    }
+  });
+
+  app.put('/api/customers/:id', requireAuth, async (req: any, res) => {
+    try {
+      const validatedData = insertCustomerSchema.partial().parse(req.body);
+      const customer = await storage.updateCustomer(req.params.id, validatedData);
+      res.json(customer);
+    } catch (error) {
+      console.error("Error updating customer:", error);
+      res.status(500).json({ message: "Failed to update customer" });
     }
   });
 

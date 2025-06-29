@@ -2,7 +2,10 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
+import { apiRequest } from "@/lib/queryClient";
+import { insertCustomerSchema } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,22 +15,23 @@ import { ArrowLeft, Save, Plus } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Sidebar } from "@/components/Sidebar";
 
-const customerSchema = z.object({
+// Simple form schema for the customer creation form
+const customerFormSchema = z.object({
   code: z.string().min(1, "Customer code is required"),
   customerName: z.string().min(1, "Customer name is required"),
   account: z.string().min(1, "Account is required"),
   createAssociatedAccount: z.boolean().default(false),
-  phone: z.string().min(1, "Phone number is required"),
-  email: z.string().email("Valid email is required"),
+  phone: z.string().optional(),
+  email: z.string().email("Valid email is required").optional().or(z.literal("")),
   vatRegistrationNumber: z.string().optional(),
-  openingBalance: z.number().default(0),
+  openingBalance: z.string().default("0.00"),
   streetName: z.string().optional(),
   city: z.string().optional(),
   country: z.string().optional(),
   postalCode: z.string().optional(),
 });
 
-type CustomerFormData = z.infer<typeof customerSchema>;
+type CustomerFormData = z.infer<typeof customerFormSchema>;
 
 interface CustomerCreateProps {
   onLogout: () => void;
@@ -36,6 +40,13 @@ interface CustomerCreateProps {
 export function CustomerCreate({ onLogout }: CustomerCreateProps) {
   const { t } = useLanguage();
   const [location, setLocation] = useLocation();
+  const queryClient = useQueryClient();
+
+  // Fetch next customer code
+  const { data: nextCodeData } = useQuery({
+    queryKey: ['/api/customers/next-code'],
+    retry: false,
+  });
 
   const {
     register,
@@ -44,7 +55,7 @@ export function CustomerCreate({ onLogout }: CustomerCreateProps) {
     setValue,
     watch,
   } = useForm<CustomerFormData>({
-    resolver: zodResolver(customerSchema),
+    resolver: zodResolver(customerFormSchema),
     defaultValues: {
       code: "22",
       customerName: "",
@@ -53,7 +64,7 @@ export function CustomerCreate({ onLogout }: CustomerCreateProps) {
       phone: "Saudi Arabia (+966)",
       email: "",
       vatRegistrationNumber: "",
-      openingBalance: 0,
+      openingBalance: "0.00",
       streetName: "",
       city: "",
       country: "",
@@ -61,10 +72,37 @@ export function CustomerCreate({ onLogout }: CustomerCreateProps) {
     },
   });
 
+  // Create customer mutation
+  const createCustomerMutation = useMutation({
+    mutationFn: async (data: CustomerFormData) => {
+      const { createAssociatedAccount, ...formData } = data;
+      
+      // Transform data to match backend schema
+      const customerData = {
+        ...formData,
+        openingBalance: parseFloat(formData.openingBalance || "0"),
+        email: formData.email || null,
+        phone: formData.phone || null,
+        vatRegistrationNumber: formData.vatRegistrationNumber || null,
+        streetName: formData.streetName || null,
+        city: formData.city || null,
+        country: formData.country || null,
+        postalCode: formData.postalCode || null,
+      };
+      
+      return await apiRequest('/api/customers', 'POST', customerData);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/customers'] });
+      setLocation('/sales/customers');
+    },
+    onError: (error) => {
+      console.error('Error creating customer:', error);
+    },
+  });
+
   const onSubmit = (data: CustomerFormData) => {
-    console.log("Customer data:", data);
-    // Here you would typically send the data to your API
-    setLocation("/sales/customers");
+    createCustomerMutation.mutate(data);
   };
 
   return (
@@ -90,11 +128,15 @@ export function CustomerCreate({ onLogout }: CustomerCreateProps) {
             </div>
             <div className="flex items-center space-x-4">
               <Button 
+                type="submit"
+                form="customer-form"
                 variant="outline"
                 size="sm"
                 className="border-2 border-teal-600 text-teal-600"
+                disabled={createCustomerMutation.isPending}
               >
                 <Save className="w-4 h-4" />
+                {createCustomerMutation.isPending ? ' Saving...' : ''}
               </Button>
               <div className="text-right">
                 <div className="text-3xl font-bold text-teal-600">VoM</div>
@@ -105,7 +147,7 @@ export function CustomerCreate({ onLogout }: CustomerCreateProps) {
 
         {/* Form Content */}
         <div className="p-6">
-          <form onSubmit={handleSubmit(onSubmit)} className="max-w-6xl">
+          <form id="customer-form" onSubmit={handleSubmit(onSubmit)} className="max-w-6xl">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               {/* Left Column */}
               <div className="space-y-6">

@@ -77,6 +77,27 @@ export const invoices = pgTable("invoices", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Customers table
+export const customers = pgTable("customers", {
+  id: varchar("id").primaryKey().notNull(),
+  companyUserId: varchar("company_user_id").references(() => companyUsers.id),
+  replitUserId: varchar("replit_user_id").references(() => users.id),
+  code: varchar("code").notNull(),
+  customerName: varchar("customer_name").notNull(),
+  email: varchar("email"),
+  phone: varchar("phone"),
+  account: varchar("account").notNull().default("Accounts Receivables"),
+  vatRegistrationNumber: varchar("vat_registration_number"),
+  openingBalance: decimal("opening_balance", { precision: 10, scale: 2 }).default("0"),
+  streetName: varchar("street_name"),
+  city: varchar("city"),
+  country: varchar("country"),
+  postalCode: varchar("postal_code"),
+  status: varchar("status").notNull().default("active"), // active, inactive
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Expenses table
 export const expenses = pgTable("expenses", {
   id: varchar("id").primaryKey().notNull(),
@@ -101,6 +122,9 @@ export type CompanyUser = typeof companyUsers.$inferSelect;
 export type InsertInvoice = typeof invoices.$inferInsert;
 export type Invoice = typeof invoices.$inferSelect;
 
+export type InsertCustomer = typeof customers.$inferInsert;
+export type Customer = typeof customers.$inferSelect;
+
 export type InsertExpense = typeof expenses.$inferInsert;
 export type Expense = typeof expenses.$inferSelect;
 
@@ -112,6 +136,12 @@ export const insertCompanyUserSchema = createInsertSchema(companyUsers).omit({
 });
 
 export const insertInvoiceSchema = createInsertSchema(invoices).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertCustomerSchema = createInsertSchema(customers).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
