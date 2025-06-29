@@ -4,6 +4,7 @@ import {
   invoices,
   expenses,
   customers,
+  quotations,
   type User,
   type UpsertUser,
   type CompanyUser,
@@ -14,9 +15,12 @@ import {
   type InsertExpense,
   type Customer,
   type InsertCustomer,
+  type Quotation,
+  type InsertQuotation,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, sql } from "drizzle-orm";
+import { nanoid } from "nanoid";
 
 export interface IStorage {
   // User operations - mandatory for Replit Auth
@@ -42,6 +46,14 @@ export interface IStorage {
   getNextCustomerCode(userId: string, isCompanyUser: boolean): Promise<string>;
   getTotalOutstanding(userId: string, isCompanyUser: boolean): Promise<string>;
   
+  // Quotation operations
+  getQuotations(userId: string, isCompanyUser: boolean): Promise<Quotation[]>;
+  getQuotation(id: string): Promise<Quotation | undefined>;
+  createQuotation(quotation: InsertQuotation): Promise<Quotation>;
+  updateQuotation(id: string, quotation: Partial<InsertQuotation>): Promise<Quotation>;
+  deleteQuotation(id: string): Promise<void>;
+  getNextQuotationReference(userId: string, isCompanyUser: boolean): Promise<string>;
+
   // Expense operations
   getExpenses(userId: string, isCompanyUser: boolean): Promise<Expense[]>;
   createExpense(expense: InsertExpense): Promise<Expense>;
@@ -278,6 +290,69 @@ export class DatabaseStorage implements IStorage {
     }, 0);
     
     return totalOutstanding.toFixed(2);
+  }
+
+  // Quotation operations
+  async getQuotations(userId: string, isCompanyUser: boolean): Promise<Quotation[]> {
+    return await db.select()
+      .from(quotations)
+      .where(
+        isCompanyUser 
+          ? eq(quotations.companyUserId, userId)
+          : eq(quotations.replitUserId, userId)
+      )
+      .orderBy(desc(quotations.createdAt));
+  }
+
+  async getQuotation(id: string): Promise<Quotation | undefined> {
+    const [quotation] = await db.select().from(quotations).where(eq(quotations.id, id));
+    return quotation;
+  }
+
+  async createQuotation(quotationData: InsertQuotation): Promise<Quotation> {
+    const { nanoid } = await import('nanoid');
+    const { id, createdAt, updatedAt, ...dataWithoutId } = quotationData;
+    const [quotation] = await db
+      .insert(quotations)
+      .values({
+        ...dataWithoutId,
+        id: nanoid(),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning();
+    return quotation;
+  }
+
+  async updateQuotation(id: string, quotationData: Partial<InsertQuotation>): Promise<Quotation> {
+    const [quotation] = await db
+      .update(quotations)
+      .set({
+        ...quotationData,
+        updatedAt: new Date(),
+      })
+      .where(eq(quotations.id, id))
+      .returning();
+    return quotation;
+  }
+
+  async deleteQuotation(id: string): Promise<void> {
+    await db.delete(quotations).where(eq(quotations.id, id));
+  }
+
+  async getNextQuotationReference(userId: string, isCompanyUser: boolean): Promise<string> {
+    const result = await db.select({
+      count: sql<number>`COUNT(*)`
+    })
+    .from(quotations)
+    .where(
+      isCompanyUser 
+        ? eq(quotations.companyUserId, userId)
+        : eq(quotations.replitUserId, userId)
+    );
+
+    const count = result[0]?.count || 0;
+    return `QU${String(count + 1).padStart(5, '0')}`;
   }
 }
 

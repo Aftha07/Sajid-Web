@@ -171,6 +171,25 @@ const translations = {
     'An error occurred during import.': 'An error occurred during import.',
     'Required columns not found. Please ensure your file has columns for Customer Name and Account.': 'Required columns not found. Please ensure your file has columns for Customer Name and Account.',
     
+    // Quotations (only unique keys)
+    'Quotations': 'Quotations',
+    'Add Quotation': 'Add Quotation',
+    'Reference ID': 'Reference ID',
+    'Issue Date': 'Issue Date',
+    'Discount Amount': 'Discount Amount',
+    'Vat %': 'Vat %',
+    'Sent': 'Sent',
+    'Accepted': 'Accepted',
+    'Declined': 'Declined',
+    'Expired': 'Expired',
+    'All Status': 'All Status',
+    'Search quotations...': 'Search quotations...',
+    'No quotations found': 'No quotations found',
+    'Delete Quotation': 'Delete Quotation',
+    'Are you sure you want to delete this quotation? This action cannot be undone.': 'Are you sure you want to delete this quotation? This action cannot be undone.',
+    'Quotation deleted successfully': 'Quotation deleted successfully',
+    'Failed to delete quotation': 'Failed to delete quotation',
+    
     // Sidebar Navigation
     'Sales': 'Sales',
     'Customers': 'Customers',
@@ -346,6 +365,25 @@ const translations = {
     'No valid customer data found in the file.': 'لم يتم العثور على بيانات عميل صالحة في الملف.',
     'An error occurred during import.': 'حدث خطأ أثناء الاستيراد.',
     'Required columns not found. Please ensure your file has columns for Customer Name and Account.': 'الأعمدة المطلوبة غير موجودة. يرجى التأكد من أن ملفك يحتوي على أعمدة لاسم العميل والحساب.',
+    
+    // Quotations (only unique keys in Arabic)
+    'Quotations': 'عروض الأسعار',
+    'Add Quotation': 'إضافة عرض سعر',
+    'Reference ID': 'رقم المرجع',
+    'Issue Date': 'تاريخ الإصدار',
+    'Discount Amount': 'مبلغ الخصم',
+    'Vat %': 'ضريبة القيمة المضافة %',
+    'Sent': 'مرسل',
+    'Accepted': 'مقبول',
+    'Declined': 'مرفوض',
+    'Expired': 'منتهي الصلاحية',
+    'All Status': 'جميع الحالات',
+    'Search quotations...': 'البحث في عروض الأسعار...',
+    'No quotations found': 'لم يتم العثور على عروض أسعار',
+    'Delete Quotation': 'حذف عرض السعر',
+    'Are you sure you want to delete this quotation? This action cannot be undone.': 'هل أنت متأكد من أنك تريد حذف عرض السعر هذا؟ لا يمكن التراجع عن هذا الإجراء.',
+    'Quotation deleted successfully': 'تم حذف عرض السعر بنجاح',
+    'Failed to delete quotation': 'فشل في حذف عرض السعر',
     
     // Sidebar Navigation
     'Sales': 'المبيعات',

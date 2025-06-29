@@ -6,6 +6,7 @@ import { InvoiceManagement } from "@/components/InvoiceManagement";
 import { ZATCACompliance } from "@/components/ZATCACompliance";
 import { CustomerList } from "@/pages/sales/CustomerListFixed";
 import { CustomerCreate } from "@/pages/sales/CustomerCreate";
+import { QuotationList } from "@/pages/sales/QuotationList";
 import { queryClient } from "@/lib/queryClient";
 
 export default function Home() {
@@ -24,6 +25,9 @@ export default function Home() {
     }
     if (location === "/sales/customers/create") {
       return <CustomerCreate onLogout={handleLogout} />;
+    }
+    if (location === "/sales/quotations") {
+      return <QuotationList onLogout={handleLogout} />;
     }
     
     // Sales pages - show placeholder content for other sales routes

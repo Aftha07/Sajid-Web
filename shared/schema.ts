@@ -98,6 +98,28 @@ export const customers = pgTable("customers", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Quotations table
+export const quotations = pgTable("quotations", {
+  id: varchar("id").primaryKey().notNull(),
+  companyUserId: varchar("company_user_id").references(() => companyUsers.id),
+  replitUserId: varchar("replit_user_id").references(() => users.id),
+  referenceId: varchar("reference_id").notNull(),
+  customerId: varchar("customer_id").references(() => customers.id),
+  description: text("description"),
+  issueDate: timestamp("issue_date").notNull(),
+  dueDate: timestamp("due_date").notNull(),
+  items: jsonb("items").notNull().default([]), // Array of quotation items
+  subtotal: decimal("subtotal", { precision: 10, scale: 2 }).notNull().default("0"),
+  discount: decimal("discount", { precision: 10, scale: 2 }).notNull().default("0"),
+  discountPercent: decimal("discount_percent", { precision: 5, scale: 2 }).notNull().default("0"),
+  vatAmount: decimal("vat_amount", { precision: 10, scale: 2 }).notNull().default("0"),
+  vatPercent: decimal("vat_percent", { precision: 5, scale: 2 }).notNull().default("15"),
+  totalAmount: decimal("total_amount", { precision: 10, scale: 2 }).notNull().default("0"),
+  status: varchar("status").notNull().default("draft"), // draft, sent, accepted, declined, expired
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Expenses table
 export const expenses = pgTable("expenses", {
   id: varchar("id").primaryKey().notNull(),
@@ -125,6 +147,9 @@ export type Invoice = typeof invoices.$inferSelect;
 export type InsertCustomer = typeof customers.$inferInsert;
 export type Customer = typeof customers.$inferSelect;
 
+export type InsertQuotation = typeof quotations.$inferInsert;
+export type Quotation = typeof quotations.$inferSelect;
+
 export type InsertExpense = typeof expenses.$inferInsert;
 export type Expense = typeof expenses.$inferSelect;
 
@@ -142,6 +167,12 @@ export const insertInvoiceSchema = createInsertSchema(invoices).omit({
 });
 
 export const insertCustomerSchema = createInsertSchema(customers).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertQuotationSchema = createInsertSchema(quotations).omit({
   id: true,
   createdAt: true,
   updatedAt: true,

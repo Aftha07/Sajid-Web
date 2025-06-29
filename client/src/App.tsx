@@ -14,6 +14,7 @@ import { CustomerList } from "@/pages/sales/CustomerList";
 import CustomerCreate from "@/pages/sales/CustomerCreate";
 import CustomerReceiptCreate from "@/pages/sales/CustomerReceiptCreate";
 import QuotationCreate from "@/pages/sales/QuotationCreate";
+import { QuotationList } from "@/pages/sales/QuotationList";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();

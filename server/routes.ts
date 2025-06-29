@@ -419,6 +419,79 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Quotation routes
+  app.get('/api/quotations', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      const quotations = await storage.getQuotations(userId, req.isCompanyUser);
+      res.json(quotations);
+    } catch (error) {
+      console.error("Error fetching quotations:", error);
+      res.status(500).json({ message: "Failed to fetch quotations" });
+    }
+  });
+
+  app.get('/api/quotations/next-reference', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      const nextReference = await storage.getNextQuotationReference(userId, req.isCompanyUser);
+      res.json({ reference: nextReference });
+    } catch (error) {
+      console.error("Error getting next quotation reference:", error);
+      res.status(500).json({ message: "Failed to get next quotation reference" });
+    }
+  });
+
+  app.get('/api/quotations/:id', requireAuth, async (req: any, res) => {
+    try {
+      const quotation = await storage.getQuotation(req.params.id);
+      if (!quotation) {
+        return res.status(404).json({ message: "Quotation not found" });
+      }
+      res.json(quotation);
+    } catch (error) {
+      console.error("Error fetching quotation:", error);
+      res.status(500).json({ message: "Failed to fetch quotation" });
+    }
+  });
+
+  app.post('/api/quotations', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      const quotationData = {
+        ...req.body,
+        companyUserId: req.isCompanyUser ? userId : null,
+        replitUserId: req.isCompanyUser ? null : userId,
+      };
+      
+      const quotation = await storage.createQuotation(quotationData);
+      res.json(quotation);
+    } catch (error) {
+      console.error("Error creating quotation:", error);
+      res.status(500).json({ message: "Failed to create quotation" });
+    }
+  });
+
+  app.put('/api/quotations/:id', requireAuth, async (req: any, res) => {
+    try {
+      const quotation = await storage.updateQuotation(req.params.id, req.body);
+      res.json(quotation);
+    } catch (error) {
+      console.error("Error updating quotation:", error);
+      res.status(500).json({ message: "Failed to update quotation" });
+    }
+  });
+
+  app.delete('/api/quotations/:id', requireAuth, async (req: any, res) => {
+    try {
+      await storage.deleteQuotation(req.params.id);
+      res.json({ message: "Quotation deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting quotation:", error);
+      res.status(500).json({ message: "Failed to delete quotation" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
