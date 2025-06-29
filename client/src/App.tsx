@@ -16,6 +16,7 @@ import CustomerReceiptCreate from "@/pages/sales/CustomerReceiptCreate";
 import QuotationCreate from "@/pages/sales/QuotationCreate";
 import { QuotationList } from "@/pages/sales/QuotationList";
 import ProformaInvoiceCreate from "@/pages/sales/ProformaInvoiceCreate";
+import InvoiceCreate from "@/pages/sales/InvoiceCreate";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -38,10 +39,11 @@ function Router() {
           
           {/* Sales Routes */}
           <Route path="/sales/customers" component={Home} />
-          <Route path="/sales/customers/create" component={CustomerCreate} />
-          <Route path="/sales/customer-receipts/create" component={CustomerReceiptCreate} />
-          <Route path="/sales/quotations/create" component={QuotationCreate} />
-          <Route path="/sales/proforma-invoices/create" component={ProformaInvoiceCreate} />
+          <Route path="/sales/customers/create" component={() => <CustomerCreate onLogout={() => window.location.href = "/api/logout"} />} />
+          <Route path="/sales/customer-receipts/create" component={() => <CustomerReceiptCreate onLogout={() => window.location.href = "/api/logout"} />} />
+          <Route path="/sales/quotations/create" component={() => <QuotationCreate onLogout={() => window.location.href = "/api/logout"} />} />
+          <Route path="/sales/proforma-invoices/create" component={() => <ProformaInvoiceCreate onLogout={() => window.location.href = "/api/logout"} />} />
+          <Route path="/sales/invoices/create" component={() => <InvoiceCreate onLogout={() => window.location.href = "/api/logout"} />} />
           
           {/* Fallback sales routes to home for now */}
           <Route path="/sales/quotations" component={Home} />
