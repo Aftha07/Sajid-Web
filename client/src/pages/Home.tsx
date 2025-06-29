@@ -65,7 +65,7 @@ export default function Home() {
   if (location !== "/") {
     return (
       <div className="min-h-screen bg-gray-50 flex">
-        <Sidebar />
+        <Sidebar onLogout={handleLogout} />
         <main className="flex-1">
           {renderContent()}
         </main>

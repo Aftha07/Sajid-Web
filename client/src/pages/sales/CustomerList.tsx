@@ -81,9 +81,7 @@ export function CustomerList({ onLogout }: CustomerListProps) {
   );
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
-      <Sidebar onLogout={onLogout} />
-      
+    <div className="min-h-screen bg-gray-50">
       <div className="flex-1">
         {/* Header */}
         <div className="bg-white border-b px-6 py-4">
