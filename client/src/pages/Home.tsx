@@ -16,6 +16,17 @@ export default function Home() {
   };
 
   const renderContent = () => {
+    // Sales pages - show placeholder content for now
+    if (location?.startsWith("/sales/")) {
+      return (
+        <div className="text-center py-12">
+          <h2 className="text-2xl font-bold text-gray-900 mb-4">Sales Module</h2>
+          <p className="text-gray-600">Click on the navigation menu to access specific sales features</p>
+          <p className="text-sm text-gray-500 mt-2">Current path: {location}</p>
+        </div>
+      );
+    }
+    
     switch (location) {
       case "/invoices":
         return <InvoiceManagement />;
@@ -45,7 +56,7 @@ export default function Home() {
     return (
       <div className="min-h-screen bg-gray-50 flex">
         <Sidebar />
-        <main className="flex-1 p-6">
+        <main className="flex-1">
           {renderContent()}
         </main>
       </div>

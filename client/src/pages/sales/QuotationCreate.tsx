@@ -1,0 +1,421 @@
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { ArrowLeft, Save, Calendar, Plus, Trash2, ChevronDown } from "lucide-react";
+import { Link } from "wouter";
+import { useLanguage } from "@/contexts/LanguageContext";
+
+const quotationSchema = z.object({
+  referenceId: z.string().min(1, "Reference ID is required"),
+  description: z.string().optional(),
+  customer: z.string().min(1, "Customer is required"),
+  issueDate: z.string().min(1, "Issue date is required"),
+  dueDate: z.string().min(1, "Due date is required"),
+  items: z.array(z.object({
+    productService: z.string(),
+    description: z.string(),
+    qty: z.number(),
+    unitPrice: z.number(),
+    discountPercent: z.number(),
+    vatPercent: z.number(),
+    vatValue: z.number(),
+    amount: z.number(),
+  })),
+});
+
+type QuotationFormData = z.infer<typeof quotationSchema>;
+
+export default function QuotationCreate() {
+  const { t } = useLanguage();
+  const [isLoading, setIsLoading] = useState(false);
+  const [termsExpanded, setTermsExpanded] = useState(false);
+  const [notesExpanded, setNotesExpanded] = useState(false);
+  const [attachmentsExpanded, setAttachmentsExpanded] = useState(false);
+
+  const form = useForm<QuotationFormData>({
+    resolver: zodResolver(quotationSchema),
+    defaultValues: {
+      referenceId: "QUO0003",
+      issueDate: "22-06-2025",
+      dueDate: "22-06-2025",
+      items: [
+        {
+          productService: "",
+          description: "",
+          qty: 1,
+          unitPrice: 0,
+          discountPercent: 0,
+          vatPercent: 0,
+          vatValue: 0,
+          amount: 0,
+        }
+      ],
+    },
+  });
+
+  const addNewItem = () => {
+    const currentItems = form.getValues("items");
+    form.setValue("items", [
+      ...currentItems,
+      {
+        productService: "",
+        description: "",
+        qty: 1,
+        unitPrice: 0,
+        discountPercent: 0,
+        vatPercent: 0,
+        vatValue: 0,
+        amount: 0,
+      }
+    ]);
+  };
+
+  const removeItem = (index: number) => {
+    const currentItems = form.getValues("items");
+    form.setValue("items", currentItems.filter((_, i) => i !== index));
+  };
+
+  const onSubmit = async (data: QuotationFormData) => {
+    setIsLoading(true);
+    try {
+      console.log("Quotation data:", data);
+      // TODO: Implement quotation creation API call
+    } catch (error) {
+      console.error("Error creating quotation:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="flex-1 bg-gray-50">
+      {/* Header */}
+      <div className="bg-white border-b px-6 py-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-4">
+            <Link href="/sales/quotations">
+              <Button variant="ghost" size="sm">
+                <ArrowLeft className="w-4 h-4" />
+              </Button>
+            </Link>
+            <div>
+              <div className="flex items-center space-x-2 text-sm text-gray-500">
+                <span>{t('Sales')} / {t('Quotation')} / {t('Create')}</span>
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center space-x-2">
+            <Button variant="outline" size="sm">
+              <Save className="w-4 h-4 mr-2" />
+              {t('Save')}
+            </Button>
+            <div className="flex items-center space-x-2 text-sm text-gray-500">
+              <span>Thu, 6:41 AM</span>
+            </div>
+            <div className="text-right">
+              <div className="text-3xl font-bold text-teal-600">VoM</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="p-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left Column - Quotation Details */}
+          <div className="lg:col-span-2">
+            <Card>
+              <CardContent className="p-6 space-y-6">
+                <form onSubmit={form.handleSubmit(onSubmit)}>
+                  {/* Reference ID */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="referenceId">
+                        {t('Reference ID')} <span className="text-red-500">*</span>
+                      </Label>
+                      <Input
+                        id="referenceId"
+                        {...form.register("referenceId")}
+                        className="mt-1"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Description */}
+                  <div>
+                    <Label htmlFor="description">{t('Description')} ({t('optional')})</Label>
+                    <Textarea
+                      id="description"
+                      {...form.register("description")}
+                      className="mt-1"
+                      rows={3}
+                    />
+                  </div>
+
+                  {/* Customer */}
+                  <div>
+                    <Label htmlFor="customer">
+                      {t('Customer')} <span className="text-red-500">*</span>
+                    </Label>
+                    <Select value={form.watch("customer")} onValueChange={(value) => form.setValue("customer", value)}>
+                      <SelectTrigger className="mt-1">
+                        <SelectValue placeholder={t('Please select customer')} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="customer1">Customer 1</SelectItem>
+                        <SelectItem value="customer2">Customer 2</SelectItem>
+                        <SelectItem value="customer3">Customer 3</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Issue Date */}
+                  <div>
+                    <Label htmlFor="issueDate">{t('Issue Date')}</Label>
+                    <div className="relative mt-1">
+                      <Input
+                        id="issueDate"
+                        {...form.register("issueDate")}
+                        className="pr-10"
+                      />
+                      <Calendar className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                    </div>
+                  </div>
+
+                  {/* Due Date */}
+                  <div>
+                    <Label htmlFor="dueDate">{t('Due Date')}</Label>
+                    <div className="relative mt-1">
+                      <Input
+                        id="dueDate"
+                        {...form.register("dueDate")}
+                        className="pr-10"
+                      />
+                      <Calendar className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                    </div>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+
+            {/* Product/Service Items Table */}
+            <Card className="mt-6">
+              <CardContent className="p-6">
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-8">#</TableHead>
+                        <TableHead>{t('Products / Services')}</TableHead>
+                        <TableHead>{t('Description')}</TableHead>
+                        <TableHead>{t('Qty')}</TableHead>
+                        <TableHead>{t('Unit Price')}</TableHead>
+                        <TableHead>{t('Discount %')}</TableHead>
+                        <TableHead>{t('Vat %')}</TableHead>
+                        <TableHead>{t('Vat Value')}</TableHead>
+                        <TableHead>{t('Amount')}</TableHead>
+                        <TableHead className="w-8"></TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {form.watch("items").map((item, index) => (
+                        <TableRow key={index}>
+                          <TableCell className="text-center">{index + 1}</TableCell>
+                          <TableCell>
+                            <Select>
+                              <SelectTrigger className="w-32">
+                                <SelectValue placeholder="—" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="product1">Product 1</SelectItem>
+                                <SelectItem value="service1">Service 1</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </TableCell>
+                          <TableCell>
+                            <Input className="w-32" placeholder="—" />
+                          </TableCell>
+                          <TableCell>
+                            <Input type="number" className="w-20" defaultValue="1" />
+                          </TableCell>
+                          <TableCell>
+                            <Input type="number" className="w-24" defaultValue="0" />
+                          </TableCell>
+                          <TableCell>
+                            <Input type="number" className="w-20" defaultValue="0" />
+                          </TableCell>
+                          <TableCell>
+                            <Input type="number" className="w-20" defaultValue="0" />
+                          </TableCell>
+                          <TableCell>
+                            <Input type="number" className="w-24" defaultValue="0" />
+                          </TableCell>
+                          <TableCell>
+                            <Input type="number" className="w-24" defaultValue="0" />
+                          </TableCell>
+                          <TableCell>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => removeItem(index)}
+                              className="text-red-500"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+
+                <div className="flex items-center space-x-4 mt-4">
+                  <Button type="button" variant="outline" onClick={addNewItem}>
+                    <Plus className="w-4 h-4 mr-2" />
+                    {t('Add new record')}
+                  </Button>
+                  <Button type="button" variant="outline">
+                    {t('Clear all')}
+                  </Button>
+                </div>
+
+                {/* Summary */}
+                <div className="grid grid-cols-2 gap-8 mt-8">
+                  <div></div>
+                  <div className="space-y-3">
+                    <div className="flex justify-between">
+                      <span>{t('Discount')}:</span>
+                      <span>0 %</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>{t('Gross')}:</span>
+                      <span>0.00</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>{t('Vat %')}:</span>
+                      <span>0.00</span>
+                    </div>
+                    <div className="flex justify-between font-semibold border-t pt-2">
+                      <span>{t('Total Amount')}:</span>
+                      <span>0 ر.س</span>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Collapsible Sections */}
+            <div className="mt-6 space-y-4">
+              {/* Terms and Conditions */}
+              <Card>
+                <Collapsible open={termsExpanded} onOpenChange={setTermsExpanded}>
+                  <CollapsibleTrigger asChild>
+                    <Button variant="ghost" className="w-full justify-between p-4">
+                      <span className="font-semibold">{t('Terms and Conditions')}</span>
+                      <ChevronDown className={`w-4 h-4 transition-transform ${termsExpanded ? 'rotate-180' : ''}`} />
+                    </Button>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <CardContent className="pt-0">
+                      <Textarea 
+                        placeholder={t('Enter terms and conditions')}
+                        rows={4}
+                        className="w-full"
+                      />
+                    </CardContent>
+                  </CollapsibleContent>
+                </Collapsible>
+              </Card>
+
+              {/* Notes */}
+              <Card>
+                <Collapsible open={notesExpanded} onOpenChange={setNotesExpanded}>
+                  <CollapsibleTrigger asChild>
+                    <Button variant="ghost" className="w-full justify-between p-4">
+                      <span className="font-semibold">{t('Notes')}</span>
+                      <ChevronDown className={`w-4 h-4 transition-transform ${notesExpanded ? 'rotate-180' : ''}`} />
+                    </Button>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <CardContent className="pt-0">
+                      <Textarea 
+                        placeholder={t('Enter additional notes')}
+                        rows={4}
+                        className="w-full"
+                      />
+                    </CardContent>
+                  </CollapsibleContent>
+                </Collapsible>
+              </Card>
+
+              {/* Attachments */}
+              <Card>
+                <Collapsible open={attachmentsExpanded} onOpenChange={setAttachmentsExpanded}>
+                  <CollapsibleTrigger asChild>
+                    <Button variant="ghost" className="w-full justify-between p-4">
+                      <span className="font-semibold">{t('Attachments')}</span>
+                      <ChevronDown className={`w-4 h-4 transition-transform ${attachmentsExpanded ? 'rotate-180' : ''}`} />
+                    </Button>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <CardContent className="pt-0">
+                      <div className="text-sm text-gray-500 mb-4">
+                        {t('Attachments ( Maximum size is 50MB )')}
+                      </div>
+                      <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
+                        <Button variant="outline">
+                          {t('Choose Files')}
+                        </Button>
+                        <p className="text-sm text-gray-500 mt-2">{t('No file chosen')}</p>
+                      </div>
+                    </CardContent>
+                  </CollapsibleContent>
+                </Collapsible>
+              </Card>
+            </div>
+          </div>
+
+          {/* Right Column - Customer Details */}
+          <div>
+            <Card>
+              <CardContent className="p-6 space-y-4">
+                <div>
+                  <h3 className="font-semibold text-lg mb-4">{t('Customer Details')}:</h3>
+                </div>
+                <div>
+                  <Label className="text-sm font-medium">{t('Phone')}:</Label>
+                  <p className="text-sm text-gray-600 mt-1">-</p>
+                </div>
+                <div>
+                  <Label className="text-sm font-medium">{t('Email')}:</Label>
+                  <p className="text-sm text-gray-600 mt-1">-</p>
+                </div>
+                <div>
+                  <Label className="text-sm font-medium">{t('Outstanding Balance')}:</Label>
+                  <p className="text-sm text-gray-600 mt-1">-</p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="mt-6 text-center">
+          <p className="text-xs text-gray-500">
+            {t('Value of Money')} - {t('All rights reserved © 2025 VoM')}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
