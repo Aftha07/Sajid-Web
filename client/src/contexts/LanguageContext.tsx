@@ -149,6 +149,11 @@ const translations = {
     'To': 'To',
     'Apply': 'Apply',
     'Clear': 'Clear',
+    'Download Excel': 'Download Excel',
+    'Download PDF': 'Download PDF',
+    'Excel file downloaded successfully': 'Excel file downloaded successfully',
+    'PDF file downloaded successfully': 'PDF file downloaded successfully',
+    'Generated on': 'Generated on',
     
     // Sidebar Navigation
     'Sales': 'Sales',
@@ -304,6 +309,11 @@ const translations = {
     'To': 'إلى',
     'Apply': 'تطبيق',
     'Clear': 'مسح',
+    'Download Excel': 'تحميل Excel',
+    'Download PDF': 'تحميل PDF',
+    'Excel file downloaded successfully': 'تم تحميل ملف Excel بنجاح',
+    'PDF file downloaded successfully': 'تم تحميل ملف PDF بنجاح',
+    'Generated on': 'تم الإنشاء في',
     
     // Sidebar Navigation
     'Sales': 'المبيعات',

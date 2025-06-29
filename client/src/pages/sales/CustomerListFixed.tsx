@@ -33,6 +33,9 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { type Customer, insertCustomerSchema } from "@shared/schema";
 import { z } from "zod";
+import * as XLSX from 'xlsx';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 // Edit customer form schema
 const editCustomerSchema = z.object({
@@ -195,6 +198,102 @@ export function CustomerList({ onLogout }: CustomerListProps) {
     setSearchTerm("");
   };
 
+  const handleDownloadExcel = () => {
+    // Prepare data for Excel export
+    const excelData = filteredCustomers.map((customer, index) => ({
+      '#': index + 1,
+      [t('Customer Code')]: customer.code,
+      [t('Customer Name')]: customer.customerName,
+      [t('Email')]: customer.email || '-',
+      [t('Mobile')]: customer.phone || '-',
+      [t('Account')]: customer.account,
+      [t('Opening Balance')]: customer.openingBalance || '0.00',
+      [t('Status')]: customer.status === 'active' ? t('Active') : t('Inactive'),
+      [t('VAT Registration Number')]: customer.vatRegistrationNumber || '-',
+      [t('Street Name')]: customer.streetName || '-',
+      [t('City')]: customer.city || '-',
+      [t('Country')]: customer.country || '-',
+      [t('Postal Code')]: customer.postalCode || '-'
+    }));
+
+    // Create workbook and worksheet
+    const workbook = XLSX.utils.book_new();
+    const worksheet = XLSX.utils.json_to_sheet(excelData);
+
+    // Add the worksheet to the workbook
+    XLSX.utils.book_append_sheet(workbook, worksheet, t('Customers'));
+
+    // Generate Excel file and download
+    const fileName = `customers_${new Date().toISOString().split('T')[0]}.xlsx`;
+    XLSX.writeFile(workbook, fileName);
+
+    toast({
+      title: t("Success"),
+      description: t("Excel file downloaded successfully"),
+    });
+  };
+
+  const handleDownloadPDF = () => {
+    // Create new PDF document
+    const doc = new jsPDF();
+
+    // Add title
+    doc.setFontSize(16);
+    doc.text(t('Customer List'), 14, 22);
+    
+    // Add date
+    doc.setFontSize(10);
+    doc.text(`${t('Generated on')}: ${new Date().toLocaleDateString()}`, 14, 30);
+
+    // Prepare data for PDF table
+    const pdfData = filteredCustomers.map((customer, index) => [
+      index + 1,
+      customer.code,
+      customer.customerName,
+      customer.email || '-',
+      customer.phone || '-',
+      customer.account,
+      customer.openingBalance || '0.00',
+      customer.status === 'active' ? t('Active') : t('Inactive')
+    ]);
+
+    // Create table
+    autoTable(doc, {
+      head: [[
+        '#',
+        t('Customer Code'),
+        t('Customer Name'),
+        t('Email'),
+        t('Mobile'),
+        t('Account'),
+        t('Opening Balance'),
+        t('Status')
+      ]],
+      body: pdfData,
+      startY: 35,
+      styles: {
+        fontSize: 8,
+        cellPadding: 2,
+      },
+      headStyles: {
+        fillColor: [20, 184, 166], // Teal color
+        textColor: 255,
+      },
+      alternateRowStyles: {
+        fillColor: [245, 245, 245],
+      },
+    });
+
+    // Save the PDF
+    const fileName = `customers_${new Date().toISOString().split('T')[0]}.pdf`;
+    doc.save(fileName);
+
+    toast({
+      title: t("Success"),
+      description: t("PDF file downloaded successfully"),
+    });
+  };
+
   const formatCurrency = (amount: string | number) => {
     const num = typeof amount === 'string' ? parseFloat(amount) : amount;
     return new Intl.NumberFormat('en-SA', {
@@ -280,13 +379,23 @@ export function CustomerList({ onLogout }: CustomerListProps) {
       <div className="bg-white px-6 py-4 border-b">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <Button variant="outline" size="sm" className="border-gray-300">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="border-gray-300"
+              onClick={handleDownloadExcel}
+            >
               <FileText className="w-4 h-4 mr-2" />
-              {t('Export')}
+              {t('Download Excel')}
             </Button>
-            <Button variant="outline" size="sm" className="border-gray-300">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="border-gray-300"
+              onClick={handleDownloadPDF}
+            >
               <Copy className="w-4 h-4 mr-2" />
-              {t('Copy')}
+              {t('Download PDF')}
             </Button>
             <Button variant="outline" size="sm" className="border-gray-300">
               <Printer className="w-4 h-4 mr-2" />
