@@ -26,7 +26,8 @@ import {
   MoreHorizontal,
   ArrowLeft,
   FileText,
-  Copy
+  Copy,
+  Upload
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useToast } from "@/hooks/use-toast";
@@ -70,6 +71,7 @@ export function CustomerList({ onLogout }: CustomerListProps) {
   const [showFilters, setShowFilters] = useState(false);
   const [viewingCustomer, setViewingCustomer] = useState<Customer | null>(null);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
+  const [importingFile, setImportingFile] = useState(false);
 
   // Fetch customers from the API
   const { data: customers = [], isLoading } = useQuery<Customer[]>({
@@ -452,6 +454,144 @@ export function CustomerList({ onLogout }: CustomerListProps) {
     printWindow.document.close();
   };
 
+  const handleImport = () => {
+    // Create a hidden file input
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.xlsx,.xls,.csv';
+    input.style.display = 'none';
+    
+    input.onchange = async (event) => {
+      const file = (event.target as HTMLInputElement).files?.[0];
+      if (!file) return;
+
+      setImportingFile(true);
+      
+      try {
+        const fileExtension = file.name.split('.').pop()?.toLowerCase();
+        let data: any[][] = [];
+
+        if (fileExtension === 'csv') {
+          // Handle CSV files
+          const text = await file.text();
+          const rows = text.split('\n').map(row => row.split(',').map(cell => cell.trim().replace(/"/g, '')));
+          data = rows;
+        } else if (fileExtension === 'xlsx' || fileExtension === 'xls') {
+          // Handle Excel files
+          const arrayBuffer = await file.arrayBuffer();
+          const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+          const sheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[sheetName];
+          data = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+        } else {
+          throw new Error(t('Unsupported file format. Please use CSV or Excel files.'));
+        }
+
+        if (data.length < 2) {
+          throw new Error(t('File must contain at least a header row and one data row.'));
+        }
+
+        // Expected columns: Customer Code, Customer Name, Account, Phone, Email, VAT Number, Opening Balance, Street, City, Country, Postal Code, Status
+        const headers = data[0];
+        const expectedColumns = [
+          'Customer Code', 'Customer Name', 'Account', 'Phone', 'Email', 
+          'VAT Registration Number', 'Opening Balance', 'Street Name', 
+          'City', 'Country', 'Postal Code', 'Status'
+        ];
+
+        // Validate headers
+        const missingColumns = expectedColumns.filter(col => !headers.includes(col));
+        if (missingColumns.length > 0) {
+          throw new Error(t('Missing required columns: ') + missingColumns.join(', '));
+        }
+
+        // Process data rows
+        const customersToImport = [];
+        for (let i = 1; i < data.length; i++) {
+          const row = data[i];
+          if (row.every(cell => !cell || cell.toString().trim() === '')) {
+            continue; // Skip empty rows
+          }
+
+          const customerData = {
+            code: row[headers.indexOf('Customer Code')] || '',
+            customerName: row[headers.indexOf('Customer Name')] || '',
+            account: row[headers.indexOf('Account')] || '',
+            phone: row[headers.indexOf('Phone')] || '',
+            email: row[headers.indexOf('Email')] || '',
+            vatRegistrationNumber: row[headers.indexOf('VAT Registration Number')] || '',
+            openingBalance: row[headers.indexOf('Opening Balance')] || '0',
+            streetName: row[headers.indexOf('Street Name')] || '',
+            city: row[headers.indexOf('City')] || '',
+            country: row[headers.indexOf('Country')] || '',
+            postalCode: row[headers.indexOf('Postal Code')] || '',
+            status: row[headers.indexOf('Status')] || 'active'
+          };
+
+          // Validate required fields
+          if (!customerData.customerName || !customerData.account) {
+            throw new Error(t('Row ') + (i + 1) + t(': Customer Name and Account are required fields.'));
+          }
+
+          customersToImport.push(customerData);
+        }
+
+        if (customersToImport.length === 0) {
+          throw new Error(t('No valid customer data found in the file.'));
+        }
+
+        // Import customers one by one
+        let successCount = 0;
+        let failCount = 0;
+        const errors = [];
+
+        for (const customerData of customersToImport) {
+          try {
+            await apiRequest("/api/customers", "POST", customerData);
+            successCount++;
+          } catch (error) {
+            failCount++;
+            errors.push(`${customerData.customerName}: ${error instanceof Error ? error.message : 'Unknown error'}`);
+          }
+        }
+
+        // Show results
+        if (successCount > 0) {
+          await queryClient.invalidateQueries({ queryKey: ["/api/customers"] });
+          await queryClient.invalidateQueries({ queryKey: ["/api/customers/total-outstanding"] });
+        }
+
+        if (failCount === 0) {
+          toast({
+            title: t("Import Successful"),
+            description: t("Successfully imported ") + successCount + t(" customers."),
+          });
+        } else {
+          toast({
+            title: t("Import Completed with Errors"),
+            description: t("Successfully imported ") + successCount + t(" customers. ") + failCount + t(" customers failed to import."),
+            variant: failCount > successCount ? "destructive" : "default",
+          });
+        }
+
+      } catch (error) {
+        console.error('Import error:', error);
+        toast({
+          title: t("Import Failed"),
+          description: error instanceof Error ? error.message : t("An error occurred during import."),
+          variant: "destructive",
+        });
+      } finally {
+        setImportingFile(false);
+      }
+    };
+
+    // Trigger file selection
+    document.body.appendChild(input);
+    input.click();
+    document.body.removeChild(input);
+  };
+
   const formatCurrency = (amount: string | number) => {
     const num = typeof amount === 'string' ? parseFloat(amount) : amount;
     return new Intl.NumberFormat('en-SA', {
@@ -566,9 +706,15 @@ export function CustomerList({ onLogout }: CustomerListProps) {
             </Button>
           </div>
           <div className="flex items-center space-x-2">
-            <Button variant="outline" size="sm" className="border-gray-300">
-              <Download className="w-4 h-4 mr-2" />
-              {t('Import')}
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="border-gray-300"
+              onClick={handleImport}
+              disabled={importingFile}
+            >
+              <Upload className="w-4 h-4 mr-2" />
+              {importingFile ? t('Importing...') : t('Import')}
             </Button>
             <Link href="/sales/customers/create">
               <Button className="bg-teal-600 hover:bg-teal-700 text-white">
