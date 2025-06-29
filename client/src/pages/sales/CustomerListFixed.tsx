@@ -62,6 +62,9 @@ export function CustomerList({ onLogout }: CustomerListProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [entriesPerPage, setEntriesPerPage] = useState("10");
+  const [balanceFromFilter, setBalanceFromFilter] = useState("");
+  const [balanceToFilter, setBalanceToFilter] = useState("");
+  const [showFilters, setShowFilters] = useState(false);
   const [viewingCustomer, setViewingCustomer] = useState<Customer | null>(null);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
 
@@ -180,6 +183,18 @@ export function CustomerList({ onLogout }: CustomerListProps) {
     deleteCustomerMutation.mutate(customerId);
   };
 
+  const handleApplyFilters = () => {
+    // Filters are applied automatically through the filteredCustomers computed value
+    setShowFilters(false);
+  };
+
+  const handleClearFilters = () => {
+    setStatusFilter("all");
+    setBalanceFromFilter("");
+    setBalanceToFilter("");
+    setSearchTerm("");
+  };
+
   const formatCurrency = (amount: string | number) => {
     const num = typeof amount === 'string' ? parseFloat(amount) : amount;
     return new Intl.NumberFormat('en-SA', {
@@ -216,7 +231,21 @@ export function CustomerList({ onLogout }: CustomerListProps) {
                          customer.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          customer.email?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = statusFilter === "all" || customer.status === statusFilter;
-    return matchesSearch && matchesStatus;
+    
+    // Balance range filtering
+    const customerBalance = parseFloat(customer.openingBalance || "0");
+    const balanceFrom = balanceFromFilter ? parseFloat(balanceFromFilter) : null;
+    const balanceTo = balanceToFilter ? parseFloat(balanceToFilter) : null;
+    
+    let matchesBalance = true;
+    if (balanceFrom !== null && customerBalance < balanceFrom) {
+      matchesBalance = false;
+    }
+    if (balanceTo !== null && customerBalance > balanceTo) {
+      matchesBalance = false;
+    }
+    
+    return matchesSearch && matchesStatus && matchesBalance;
   });
 
   return (
@@ -283,8 +312,78 @@ export function CustomerList({ onLogout }: CustomerListProps) {
       <div className="bg-teal-600 px-6 py-3">
         <div className="flex items-center justify-between">
           <h3 className="text-white font-medium">{t('Filter')}</h3>
+          <button 
+            onClick={() => setShowFilters(!showFilters)}
+            className="text-white hover:text-teal-200"
+          >
+            <Filter className="w-5 h-5" />
+          </button>
         </div>
       </div>
+
+      {/* Expanded Filter Controls */}
+      {showFilters && (
+        <div className="bg-white px-6 py-4 border-b">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* Status Filter */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700">{t('Status')}</label>
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger>
+                  <SelectValue placeholder={t('All')} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t('All')}</SelectItem>
+                  <SelectItem value="active">{t('Active')}</SelectItem>
+                  <SelectItem value="inactive">{t('Inactive')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Outstanding Balance Range */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700">{t('Outstanding Balance')}</label>
+              <div className="flex items-center space-x-2">
+                <Input
+                  type="number"
+                  placeholder={t('From')}
+                  value={balanceFromFilter}
+                  onChange={(e) => setBalanceFromFilter(e.target.value)}
+                  className="flex-1"
+                />
+                <span className="text-gray-500">-</span>
+                <Input
+                  type="number"
+                  placeholder={t('To')}
+                  value={balanceToFilter}
+                  onChange={(e) => setBalanceToFilter(e.target.value)}
+                  className="flex-1"
+                />
+              </div>
+            </div>
+
+            {/* Filter Actions */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700 invisible">{t('Actions')}</label>
+              <div className="flex items-center space-x-2">
+                <Button 
+                  onClick={handleApplyFilters}
+                  className="bg-teal-600 hover:bg-teal-700 text-white flex-1"
+                >
+                  ✓ {t('Apply')}
+                </Button>
+                <Button 
+                  onClick={handleClearFilters}
+                  variant="destructive"
+                  className="flex-1"
+                >
+                  ✗ {t('Clear')}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Controls */}
       <div className="bg-white px-6 py-4 border-b">

@@ -145,6 +145,10 @@ const translations = {
     'All rights reserved © 2025 Second Support': 'All rights reserved © 2025 Second Support',
     'Second Support Accounting': 'Second Support Accounting',
     'Second Support': 'Second Support',
+    'From': 'From',
+    'To': 'To',
+    'Apply': 'Apply',
+    'Clear': 'Clear',
     
     // Sidebar Navigation
     'Sales': 'Sales',
@@ -296,6 +300,10 @@ const translations = {
     'All rights reserved © 2025 Second Support': 'جميع الحقوق محفوظة © 2025 Second Support',
     'Second Support Accounting': 'محاسبة Second Support',
     'Second Support': 'Second Support',
+    'From': 'من',
+    'To': 'إلى',
+    'Apply': 'تطبيق',
+    'Clear': 'مسح',
     
     // Sidebar Navigation
     'Sales': 'المبيعات',
