@@ -18,13 +18,18 @@ import {
   Circle,
   HelpCircle,
   ShoppingBag,
-  Calculator
+  Calculator,
+  LogOut
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 
-export function Sidebar() {
+interface SidebarProps {
+  onLogout?: () => void;
+}
+
+export function Sidebar({ onLogout }: SidebarProps) {
   const [location] = useLocation();
   const { t } = useLanguage();
   const [salesExpanded, setSalesExpanded] = useState(true);
@@ -105,15 +110,15 @@ export function Sidebar() {
           <CollapsibleContent className="pl-4 mt-1 space-y-1">
             {salesItems.map((item) => (
               <Link key={item.href} href={item.href}>
-                <a className={cn(
-                  "flex items-center space-x-2 px-3 py-2 text-sm rounded transition-colors",
+                <div className={cn(
+                  "flex items-center space-x-2 px-3 py-2 text-sm rounded transition-colors cursor-pointer",
                   isActive(item.href) 
                     ? "bg-teal-100 text-teal-700" 
                     : "text-gray-600 hover:bg-gray-100"
                 )}>
                   <item.icon className="w-3 h-3" />
                   <span>{item.label}</span>
-                </a>
+                </div>
               </Link>
             ))}
           </CollapsibleContent>
@@ -142,15 +147,15 @@ export function Sidebar() {
           <CollapsibleContent className="pl-4 mt-1 space-y-1">
             {purchaseItems.map((item) => (
               <Link key={item.href} href={item.href}>
-                <a className={cn(
-                  "flex items-center space-x-2 px-3 py-2 text-sm rounded transition-colors",
+                <div className={cn(
+                  "flex items-center space-x-2 px-3 py-2 text-sm rounded transition-colors cursor-pointer",
                   isActive(item.href) 
                     ? "bg-orange-100 text-orange-700" 
                     : "text-gray-600 hover:bg-gray-100"
                 )}>
                   <item.icon className="w-3 h-3" />
                   <span>{item.label}</span>
-                </a>
+                </div>
               </Link>
             ))}
           </CollapsibleContent>
@@ -210,15 +215,15 @@ export function Sidebar() {
           <CollapsibleContent className="pl-4 mt-1 space-y-1">
             {accountingItems.map((item) => (
               <Link key={item.href} href={item.href}>
-                <a className={cn(
-                  "flex items-center space-x-2 px-3 py-2 text-sm rounded transition-colors",
+                <div className={cn(
+                  "flex items-center space-x-2 px-3 py-2 text-sm rounded transition-colors cursor-pointer",
                   isActive(item.href) 
                     ? "bg-purple-100 text-purple-700" 
                     : "text-gray-600 hover:bg-gray-100"
                 )}>
                   <item.icon className="w-3 h-3" />
                   <span>{item.label}</span>
-                </a>
+                </div>
               </Link>
             ))}
           </CollapsibleContent>
@@ -236,6 +241,22 @@ export function Sidebar() {
             </div>
           </Button>
         </div>
+
+        {/* Logout Section */}
+        {onLogout && (
+          <div className="mt-4">
+            <Button
+              variant="ghost"
+              onClick={onLogout}
+              className="w-full justify-start px-3 py-2 text-left font-medium text-red-600 hover:bg-red-50 hover:text-red-700 rounded-lg"
+            >
+              <div className="flex items-center space-x-2">
+                <LogOut className="w-4 h-4" />
+                <span>{t('Logout')}</span>
+              </div>
+            </Button>
+          </div>
+        )}
       </nav>
     </aside>
   );

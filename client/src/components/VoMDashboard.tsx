@@ -42,7 +42,7 @@ export function VoMDashboard({ onLogout }: VoMDashboardProps) {
   return (
     <div className="min-h-screen bg-gray-50 flex">
       {/* VoM Sidebar */}
-      <Sidebar />
+      <Sidebar onLogout={handleLogout} />
       
       {/* Main Content */}
       <div className="flex-1">

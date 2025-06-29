@@ -18,6 +18,7 @@ const translations = {
     'Password': 'Password',
     "I'm not a robot": "I'm not a robot",
     'Sign In': 'Sign In',
+    'Logout': 'Logout',
     'Forgot your password?': 'Forgot your password?',
     'Test Credentials': 'Test Credentials',
     
@@ -171,6 +172,7 @@ const translations = {
     'Password': 'كلمة المرور',
     "I'm not a robot": 'لست روبوت',
     'Sign In': 'تسجيل الدخول',
+    'Logout': 'تسجيل الخروج',
     'Forgot your password?': 'نسيت كلمة المرور؟',
     'Test Credentials': 'بيانات الاعتماد التجريبية',
     
