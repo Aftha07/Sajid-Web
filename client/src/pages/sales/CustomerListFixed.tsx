@@ -568,7 +568,7 @@ export function CustomerList({ onLogout }: CustomerListProps) {
 
         for (const customerData of customersToImport) {
           try {
-            await apiRequest("/api/customers", "POST", customerData);
+            await apiRequest("POST", "/api/customers", customerData);
             successCount++;
           } catch (error) {
             failCount++;
