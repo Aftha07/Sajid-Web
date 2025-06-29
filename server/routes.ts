@@ -5,9 +5,11 @@ import { setupAuth, isAuthenticated } from "./replitAuth";
 import { 
   companyLoginSchema, 
   insertCustomerSchema,
+  insertProformaInvoiceSchema,
   type CompanyLoginData,
   type Customer,
-  type InsertCustomer 
+  type InsertCustomer,
+  type InsertProformaInvoice
 } from "@shared/schema";
 import bcrypt from "bcrypt";
 import { nanoid } from "nanoid";

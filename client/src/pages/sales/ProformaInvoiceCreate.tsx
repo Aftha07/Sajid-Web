@@ -112,8 +112,8 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
     
     items.forEach((item, index) => {
       const qty = Number(item.qty) || 0;
-      const unitPrice = parseFloat(item.unitPrice) || 0;
-      const vatPercent = parseFloat(item.vatPercent) || 0;
+      const unitPrice = parseFloat(item.unitPrice || "0") || 0;
+      const vatPercent = parseFloat(item.vatPercent || "15") || 15;
       
       const amount = qty * unitPrice;
       const vatValue = (amount * vatPercent) / 100;
@@ -126,7 +126,7 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
       form.setValue(`items.${index}.vatValue`, vatValue.toFixed(2));
     });
 
-    const discountPercent = parseFloat(form.getValues("discountPercent")) || 0;
+    const discountPercent = parseFloat(form.getValues("discountPercent") || "0") || 0;
     const discount = (subtotal * discountPercent) / 100;
     const total = subtotal - discount + totalVat;
 

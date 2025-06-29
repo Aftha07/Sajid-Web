@@ -116,10 +116,7 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
 
   return (
     <div className={`min-h-screen bg-gray-50 ${isRTL ? 'rtl' : 'ltr'}`}>
-      <div className="flex">
-        <Sidebar onLogout={onLogout} />
-        
-        <div className="flex-1 p-6">
+      <div className="flex-1 p-6">
           {/* Header */}
           <div className="mb-6">
             <div className="flex items-center text-sm text-gray-500 mb-2">
@@ -339,7 +336,6 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
             </CardContent>
           </Card>
         </div>
-      </div>
     </div>
   );
 }
