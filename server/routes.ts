@@ -188,6 +188,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/customers/total-outstanding', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      const totalOutstanding = await storage.getTotalOutstanding(userId, req.isCompanyUser);
+      res.json({ totalOutstanding });
+    } catch (error) {
+      console.error("Error fetching total outstanding:", error);
+      res.status(500).json({ message: "Failed to fetch total outstanding" });
+    }
+  });
+
   app.get('/api/customers/next-code', requireAuth, async (req: any, res) => {
     try {
       const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;

@@ -141,6 +141,7 @@ const translations = {
     'No customers found matching your search': 'No customers found matching your search',
     'Try adjusting your search terms': 'Try adjusting your search terms',
     'Create your first customer to get started': 'Create your first customer to get started',
+    'Total Outstanding': 'Total Outstanding',
     
     // Sidebar Navigation
     'Sales': 'Sales',
@@ -288,6 +289,7 @@ const translations = {
     'No customers found matching your search': 'لم يتم العثور على عملاء مطابقين لبحثك',
     'Try adjusting your search terms': 'جرب تعديل شروط البحث',
     'Create your first customer to get started': 'أنشئ أول عميل للبدء',
+    'Total Outstanding': 'إجمالي المستحقات',
     
     // Sidebar Navigation
     'Sales': 'المبيعات',

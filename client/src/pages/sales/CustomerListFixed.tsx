@@ -70,6 +70,11 @@ export function CustomerList({ onLogout }: CustomerListProps) {
     queryKey: ["/api/customers"],
   });
 
+  // Fetch total outstanding
+  const { data: totalOutstandingData } = useQuery<{ totalOutstanding: string }>({
+    queryKey: ["/api/customers/total-outstanding"],
+  });
+
   // Delete customer mutation
   const deleteCustomerMutation = useMutation({
     mutationFn: async (customerId: string) => {
@@ -416,6 +421,13 @@ export function CustomerList({ onLogout }: CustomerListProps) {
                 <div className="text-gray-500 text-sm">{t('No customers found.')}</div>
               </div>
             )}
+
+            {/* Total Outstanding Section */}
+            <div className="flex items-center justify-between py-4 border-t bg-gray-50">
+              <div className="font-medium text-gray-900">
+                {t('Total Outstanding')}: {totalOutstandingData ? parseFloat(totalOutstandingData.totalOutstanding).toLocaleString() : '0.00'}
+              </div>
+            </div>
 
             {/* Pagination Info */}
             <div className="flex items-center justify-between py-4">

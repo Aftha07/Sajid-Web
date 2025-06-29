@@ -40,6 +40,7 @@ export interface IStorage {
   updateCustomer(id: string, customer: Partial<InsertCustomer>): Promise<Customer>;
   deleteCustomer(id: string): Promise<void>;
   getNextCustomerCode(userId: string, isCompanyUser: boolean): Promise<string>;
+  getTotalOutstanding(userId: string, isCompanyUser: boolean): Promise<string>;
   
   // Expense operations
   getExpenses(userId: string, isCompanyUser: boolean): Promise<Expense[]>;
@@ -264,6 +265,19 @@ export class DatabaseStorage implements IStorage {
       totalCustomers,
       monthlyExpenses: monthlyExpenses.toFixed(2),
     };
+  }
+
+  async getTotalOutstanding(userId: string, isCompanyUser: boolean): Promise<string> {
+    // Get all customers for the user
+    const customers = await this.getCustomers(userId, isCompanyUser);
+    
+    // Calculate total outstanding from opening balances
+    const totalOutstanding = customers.reduce((sum, customer) => {
+      const balance = parseFloat(customer.openingBalance || '0');
+      return sum + balance;
+    }, 0);
+    
+    return totalOutstanding.toFixed(2);
   }
 }
 
