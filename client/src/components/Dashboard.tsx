@@ -3,10 +3,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Bell, LogOut, BarChart3 } from "lucide-react";
+import { Bell, LogOut, BarChart3, User } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { StatsCards } from "./StatsCards";
+import { Sidebar } from "./Sidebar";
 import { apiRequest } from "@/lib/queryClient";
 
 interface DashboardProps {
