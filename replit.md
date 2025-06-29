@@ -1,0 +1,125 @@
+# replit.md
+
+## Overview
+
+This is a full-stack web application built with React (frontend) and Express.js (backend), featuring a comprehensive VoM (Values of Money) accounting platform. The application supports dual authentication systems - both Replit OAuth and company-specific user login - and provides a complete financial management solution with ZATCA compliance for Saudi Arabian businesses.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React 18 with TypeScript and Vite for fast development
+- **UI Components**: Shadcn/ui components built on Radix UI primitives with "new-york" style
+- **Styling**: Tailwind CSS with CSS custom properties for theming and dark mode support
+- **State Management**: TanStack Query (React Query) for server state management
+- **Routing**: Wouter for lightweight client-side routing
+- **Form Handling**: React Hook Form with Zod validation and @hookform/resolvers
+- **Internationalization**: Custom i18n system supporting English and Arabic with RTL layout
+
+### Backend Architecture
+- **Framework**: Express.js with TypeScript running on Node.js
+- **Database**: PostgreSQL with Drizzle ORM for type-safe database operations
+- **Authentication**: Dual authentication system:
+  - Replit OAuth (OpenID Connect) for platform integration
+  - Company user authentication with bcrypt password hashing
+- **Session Management**: Express sessions with PostgreSQL storage using connect-pg-simple
+- **Security**: reCAPTCHA integration for bot protection (currently mocked for demo)
+
+### Database Design
+- **ORM**: Drizzle with PostgreSQL dialect using @neondatabase/serverless
+- **Schema Location**: `shared/schema.ts` for type sharing between frontend and backend
+- **Key Tables**:
+  - `sessions`: Required for session storage (Replit Auth compliance)
+  - `users`: Replit OAuth users (mandatory for Replit Auth)
+  - `company_users`: Company-specific user accounts with authentication
+  - `invoices`: Invoice management with ZATCA compliance features
+  - `expenses`: Expense tracking and categorization
+
+## Key Components
+
+### Authentication System
+The application implements a sophisticated dual authentication approach:
+
+1. **Replit OAuth**: Full OpenID Connect integration using `openid-client` and Passport.js
+2. **Company Authentication**: Traditional email/password system with secure password hashing
+
+**Rationale**: This design allows seamless integration with the Replit platform while supporting external company users, providing maximum flexibility for different deployment scenarios.
+
+### UI Component System
+- **Design System**: Shadcn/ui with comprehensive component library
+- **Theme Configuration**: Neutral color palette with CSS custom properties
+- **Accessibility**: WCAG-compliant components built on Radix UI primitives
+- **Responsive Design**: Mobile-first approach with Tailwind breakpoints
+- **Internationalization**: Full RTL support for Arabic language
+
+### Financial Management Features
+- **Invoice Management**: Create, track, and manage invoices with ZATCA compliance
+- **Expense Tracking**: Categorize and monitor business expenses
+- **Dashboard Analytics**: Financial overview with key performance indicators
+- **ZATCA Integration**: Saudi Arabian tax authority compliance features
+- **Multi-language Support**: English and Arabic with automatic text direction
+
+## Data Flow
+
+### Authentication Flow
+1. **Replit OAuth**: Standard OpenID Connect flow with session management
+2. **Company Login**: Email/password validation with bcrypt comparison
+3. **Session Storage**: PostgreSQL-backed sessions with configurable TTL
+
+### API Architecture
+- **REST Endpoints**: Express routes with TypeScript type safety
+- **Error Handling**: Centralized error handling with appropriate HTTP status codes
+- **Data Validation**: Zod schemas shared between frontend and backend
+- **Query Management**: TanStack Query for efficient data fetching and caching
+
+## External Dependencies
+
+### Core Dependencies
+- **Database**: PostgreSQL via Neon serverless (@neondatabase/serverless)
+- **Authentication**: OpenID Connect (openid-client, passport)
+- **Security**: bcrypt for password hashing, reCAPTCHA for bot protection
+- **Session Storage**: connect-pg-simple for PostgreSQL session management
+- **Validation**: Zod for schema validation across the stack
+
+### Development Tools
+- **Build Tools**: Vite with React plugin and TypeScript support
+- **Code Quality**: ESBuild for production builds
+- **Development**: TSX for TypeScript execution, Replit-specific plugins
+- **Database**: Drizzle Kit for schema management and migrations
+
+## Deployment Strategy
+
+### Development Environment
+- **Hot Reload**: Vite development server with HMR
+- **TypeScript**: Incremental compilation with path mapping
+- **Database**: Drizzle push for schema synchronization
+
+### Production Build
+- **Frontend**: Vite build to `dist/public` directory
+- **Backend**: ESBuild bundle to `dist/index.js`
+- **Static Assets**: Served via Express static middleware
+- **Environment**: NODE_ENV-based configuration
+
+### Replit Integration
+- **Development Banner**: Automatic Replit development banner injection
+- **Cartographer Plugin**: Development-only Replit tooling integration
+- **Runtime Error Overlay**: Enhanced error reporting for development
+
+### Environment Variables
+- `DATABASE_URL`: PostgreSQL connection string (required)
+- `SESSION_SECRET`: Session encryption key (required)
+- `REPL_ID`: Replit application identifier
+- `ISSUER_URL`: OpenID Connect issuer (defaults to Replit)
+- `REPLIT_DOMAINS`: Allowed Replit domains
+
+## Changelog
+
+```
+Changelog:
+- June 29, 2025. Initial setup
+```
+
+## User Preferences
+
+```
+Preferred communication style: Simple, everyday language.
+```

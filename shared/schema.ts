@@ -1,0 +1,133 @@
+import {
+  pgTable,
+  text,
+  varchar,
+  timestamp,
+  jsonb,
+  index,
+  decimal,
+  integer,
+  boolean,
+} from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+// Session storage table - mandatory for Replit Auth
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
+// User storage table - mandatory for Replit Auth
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().notNull(),
+  email: varchar("email").unique(),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Company users table for company authentication
+export const companyUsers = pgTable("company_users", {
+  id: varchar("id").primaryKey().notNull(),
+  email: varchar("email").unique().notNull(),
+  password: text("password").notNull(),
+  companyId: varchar("company_id").notNull(),
+  companyName: varchar("company_name").notNull(),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Password reset tokens table
+export const passwordResetTokens = pgTable("password_reset_tokens", {
+  id: varchar("id").primaryKey().notNull(),
+  email: varchar("email").notNull(),
+  token: text("token").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Invoices table
+export const invoices = pgTable("invoices", {
+  id: varchar("id").primaryKey().notNull(),
+  companyUserId: varchar("company_user_id").references(() => companyUsers.id),
+  replitUserId: varchar("replit_user_id").references(() => users.id),
+  invoiceNumber: varchar("invoice_number").notNull().unique(),
+  clientName: varchar("client_name").notNull(),
+  clientEmail: varchar("client_email"),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  vatAmount: decimal("vat_amount", { precision: 10, scale: 2 }).notNull(),
+  totalAmount: decimal("total_amount", { precision: 10, scale: 2 }).notNull(),
+  status: varchar("status").notNull().default("pending"), // pending, paid, overdue
+  dueDate: timestamp("due_date"),
+  paidAt: timestamp("paid_at"),
+  qrCode: text("qr_code"),
+  zatcaCompliant: boolean("zatca_compliant").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Expenses table
+export const expenses = pgTable("expenses", {
+  id: varchar("id").primaryKey().notNull(),
+  companyUserId: varchar("company_user_id").references(() => companyUsers.id),
+  replitUserId: varchar("replit_user_id").references(() => users.id),
+  description: text("description").notNull(),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  category: varchar("category").notNull(),
+  date: timestamp("date").notNull(),
+  receiptUrl: text("receipt_url"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Export types
+export type UpsertUser = typeof users.$inferInsert;
+export type User = typeof users.$inferSelect;
+
+export type InsertCompanyUser = typeof companyUsers.$inferInsert;
+export type CompanyUser = typeof companyUsers.$inferSelect;
+
+export type InsertInvoice = typeof invoices.$inferInsert;
+export type Invoice = typeof invoices.$inferSelect;
+
+export type InsertExpense = typeof expenses.$inferInsert;
+export type Expense = typeof expenses.$inferSelect;
+
+// Zod schemas
+export const insertCompanyUserSchema = createInsertSchema(companyUsers).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertInvoiceSchema = createInsertSchema(invoices).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertExpenseSchema = createInsertSchema(expenses).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// Login schema
+export const companyLoginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(6),
+  recaptchaToken: z.string().min(1),
+});
+
+export type CompanyLoginData = z.infer<typeof companyLoginSchema>;

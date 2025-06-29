@@ -1,0 +1,57 @@
+import { useState } from "react";
+import { useLocation } from "wouter";
+import { Dashboard } from "@/components/Dashboard";
+import { Sidebar } from "@/components/Sidebar";
+import { InvoiceManagement } from "@/components/InvoiceManagement";
+import { ZATCACompliance } from "@/components/ZATCACompliance";
+import { queryClient } from "@/lib/queryClient";
+
+export default function Home() {
+  const [location] = useLocation();
+
+  const handleLogout = () => {
+    queryClient.clear();
+    // Force a page reload to reset authentication state
+    window.location.href = "/";
+  };
+
+  const renderContent = () => {
+    switch (location) {
+      case "/invoices":
+        return <InvoiceManagement />;
+      case "/zatca":
+        return <ZATCACompliance />;
+      case "/expenses":
+        return (
+          <div className="text-center py-12">
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">Expenses</h2>
+            <p className="text-gray-600">Expense management coming soon...</p>
+          </div>
+        );
+      case "/reports":
+        return (
+          <div className="text-center py-12">
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">Reports</h2>
+            <p className="text-gray-600">Financial reports coming soon...</p>
+          </div>
+        );
+      default:
+        return <Dashboard onLogout={handleLogout} />;
+    }
+  };
+
+  // For non-dashboard routes, show full layout with sidebar
+  if (location !== "/") {
+    return (
+      <div className="min-h-screen bg-gray-50 flex">
+        <Sidebar />
+        <main className="flex-1 p-6">
+          {renderContent()}
+        </main>
+      </div>
+    );
+  }
+
+  // For dashboard route, show integrated layout
+  return renderContent();
+}

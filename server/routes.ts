@@ -1,0 +1,181 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
+import { companyLoginSchema, type CompanyLoginData } from "@shared/schema";
+import bcrypt from "bcrypt";
+import { nanoid } from "nanoid";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Company authentication routes
+  app.post('/api/auth/company/login', async (req, res) => {
+    try {
+      const loginData = companyLoginSchema.parse(req.body);
+      
+      // TODO: Verify reCAPTCHA token
+      // const isRecaptchaValid = await verifyRecaptcha(loginData.recaptchaToken);
+      // if (!isRecaptchaValid) {
+      //   return res.status(400).json({ message: "reCAPTCHA verification failed" });
+      // }
+
+      const user = await storage.getCompanyUserByEmail(loginData.email);
+      if (!user || !user.isActive) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+
+      const isPasswordValid = await bcrypt.compare(loginData.password, user.password);
+      if (!isPasswordValid) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+
+      // Set session
+      (req.session as any).companyUser = {
+        id: user.id,
+        email: user.email,
+        companyId: user.companyId,
+        companyName: user.companyName,
+        firstName: user.firstName,
+        lastName: user.lastName,
+      };
+
+      res.json({
+        user: {
+          id: user.id,
+          email: user.email,
+          companyId: user.companyId,
+          companyName: user.companyName,
+          firstName: user.firstName,
+          lastName: user.lastName,
+        }
+      });
+    } catch (error) {
+      console.error("Company login error:", error);
+      res.status(400).json({ message: "Invalid request data" });
+    }
+  });
+
+  app.post('/api/auth/company/logout', (req, res) => {
+    (req.session as any).companyUser = null;
+    res.json({ message: "Logged out successfully" });
+  });
+
+  app.get('/api/auth/company/user', (req, res) => {
+    const companyUser = (req.session as any).companyUser;
+    if (!companyUser) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    res.json(companyUser);
+  });
+
+  // Protected routes
+  const requireAuth = (req: any, res: any, next: any) => {
+    const companyUser = (req.session as any).companyUser;
+    const replitUser = req.user;
+    
+    if (!companyUser && !replitUser) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+    
+    req.currentUser = companyUser || replitUser;
+    req.isCompanyUser = !!companyUser;
+    next();
+  };
+
+  // Dashboard statistics
+  app.get('/api/dashboard/stats', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      const stats = await storage.getFinancialStats(userId, req.isCompanyUser);
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching dashboard stats:", error);
+      res.status(500).json({ message: "Failed to fetch dashboard statistics" });
+    }
+  });
+
+  // Invoice routes
+  app.get('/api/invoices', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      const invoices = await storage.getInvoices(userId, req.isCompanyUser);
+      res.json(invoices);
+    } catch (error) {
+      console.error("Error fetching invoices:", error);
+      res.status(500).json({ message: "Failed to fetch invoices" });
+    }
+  });
+
+  app.post('/api/invoices', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      const invoiceData = {
+        ...req.body,
+        id: nanoid(),
+        companyUserId: req.isCompanyUser ? userId : null,
+        replitUserId: req.isCompanyUser ? null : userId,
+        invoiceNumber: `INV-${new Date().getFullYear()}-${nanoid(6)}`,
+        qrCode: generateQRCode(req.body), // TODO: Implement QR code generation
+      };
+      
+      const invoice = await storage.createInvoice(invoiceData);
+      res.json(invoice);
+    } catch (error) {
+      console.error("Error creating invoice:", error);
+      res.status(500).json({ message: "Failed to create invoice" });
+    }
+  });
+
+  // Expense routes
+  app.get('/api/expenses', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      const expenses = await storage.getExpenses(userId, req.isCompanyUser);
+      res.json(expenses);
+    } catch (error) {
+      console.error("Error fetching expenses:", error);
+      res.status(500).json({ message: "Failed to fetch expenses" });
+    }
+  });
+
+  app.post('/api/expenses', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      const expenseData = {
+        ...req.body,
+        id: nanoid(),
+        companyUserId: req.isCompanyUser ? userId : null,
+        replitUserId: req.isCompanyUser ? null : userId,
+      };
+      
+      const expense = await storage.createExpense(expenseData);
+      res.json(expense);
+    } catch (error) {
+      console.error("Error creating expense:", error);
+      res.status(500).json({ message: "Failed to create expense" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
+
+function generateQRCode(invoiceData: any): string {
+  // TODO: Implement ZATCA-compliant QR code generation
+  // This should generate a QR code with invoice details for ZATCA compliance
+  return `QR-${nanoid()}`;
+}
