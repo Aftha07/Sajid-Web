@@ -492,6 +492,182 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Proforma Invoice routes
+  app.get('/api/proforma-invoices', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      const proformaInvoices = await storage.getProformaInvoices(userId, req.isCompanyUser);
+      res.json(proformaInvoices);
+    } catch (error) {
+      console.error("Error fetching proforma invoices:", error);
+      res.status(500).json({ message: "Failed to fetch proforma invoices" });
+    }
+  });
+
+  app.get('/api/proforma-invoices/next-reference', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      const nextReference = await storage.getNextProformaInvoiceReference(userId, req.isCompanyUser);
+      res.json({ reference: nextReference });
+    } catch (error) {
+      console.error("Error getting next proforma invoice reference:", error);
+      res.status(500).json({ message: "Failed to get next proforma invoice reference" });
+    }
+  });
+
+  app.get('/api/proforma-invoices/:id', requireAuth, async (req: any, res) => {
+    try {
+      const proformaInvoice = await storage.getProformaInvoice(req.params.id);
+      if (!proformaInvoice) {
+        return res.status(404).json({ message: "Proforma invoice not found" });
+      }
+      res.json(proformaInvoice);
+    } catch (error) {
+      console.error("Error fetching proforma invoice:", error);
+      res.status(500).json({ message: "Failed to fetch proforma invoice" });
+    }
+  });
+
+  app.post('/api/proforma-invoices', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      const proformaInvoiceData = {
+        ...req.body,
+        companyUserId: req.isCompanyUser ? userId : null,
+        replitUserId: req.isCompanyUser ? null : userId,
+      };
+      
+      const proformaInvoice = await storage.createProformaInvoice(proformaInvoiceData);
+      res.json(proformaInvoice);
+    } catch (error) {
+      console.error("Error creating proforma invoice:", error);
+      res.status(500).json({ message: "Failed to create proforma invoice" });
+    }
+  });
+
+  app.put('/api/proforma-invoices/:id', requireAuth, async (req: any, res) => {
+    try {
+      const proformaInvoice = await storage.updateProformaInvoice(req.params.id, req.body);
+      res.json(proformaInvoice);
+    } catch (error) {
+      console.error("Error updating proforma invoice:", error);
+      res.status(500).json({ message: "Failed to update proforma invoice" });
+    }
+  });
+
+  app.delete('/api/proforma-invoices/:id', requireAuth, async (req: any, res) => {
+    try {
+      await storage.deleteProformaInvoice(req.params.id);
+      res.json({ message: "Proforma invoice deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting proforma invoice:", error);
+      res.status(500).json({ message: "Failed to delete proforma invoice" });
+    }
+  });
+
+  // Initialize sample proforma invoices
+  app.post('/api/init-sample-proforma-invoices', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      
+      // Get customers for the user
+      const customers = await storage.getCustomers(userId, req.isCompanyUser);
+      if (customers.length === 0) {
+        return res.status(400).json({ message: "No customers found. Please create customers first." });
+      }
+
+      const sampleProformaInvoices = [
+        {
+          id: nanoid(),
+          companyUserId: req.isCompanyUser ? userId : null,
+          replitUserId: req.isCompanyUser ? null : userId,
+          referenceId: "PROFORMA0001",
+          customerId: customers[0].id,
+          description: "YES YES TECHNICAL SERVICES CO LTD شركة يسس يسس للخدمات التقنية المحدودة",
+          issueDate: new Date("2023-10-19"),
+          items: [
+            {
+              product: "Technical Consulting",
+              qty: 10,
+              unitPrice: "91.30",
+              vatPercent: "15",
+              vatValue: "136.95", 
+              amount: "913.00"
+            }
+          ],
+          subtotal: "913.00",
+          discount: "0.00",
+          discountPercent: "0.00",
+          vatAmount: "136.95",
+          vatPercent: "15.00",
+          totalAmount: "1049.95",
+          status: "sent",
+        },
+        {
+          id: nanoid(),
+          companyUserId: req.isCompanyUser ? userId : null,
+          replitUserId: req.isCompanyUser ? null : userId,
+          referenceId: "PROFORMA0002",
+          customerId: customers[Math.min(1, customers.length - 1)].id,
+          description: "Lac Systems Saudi Arabia Company شركة لاك سيستمز السعودية المحدودة",
+          issueDate: new Date("2023-10-19"),
+          items: [
+            {
+              product: "Software License",
+              qty: 5,
+              unitPrice: "549.78",
+              vatPercent: "15",
+              vatValue: "412.34",
+              amount: "2748.90"
+            }
+          ],
+          subtotal: "2748.90",
+          discount: "0.00",
+          discountPercent: "0.00",
+          vatAmount: "412.34",
+          vatPercent: "15.00",
+          totalAmount: "3161.24",
+          status: "draft",
+        },
+        {
+          id: nanoid(),
+          companyUserId: req.isCompanyUser ? userId : null,
+          replitUserId: req.isCompanyUser ? null : userId,
+          referenceId: "PROFORMA0003",
+          customerId: customers[Math.min(2, customers.length - 1)].id,
+          description: "Lac Systems Saudi Arabia Company شركة لاك سيستمز السعودية المحدودة",
+          issueDate: new Date("2023-10-27"),
+          items: [
+            {
+              product: "Support Services", 
+              qty: 12,
+              unitPrice: "156.25",
+              vatPercent: "15",
+              vatValue: "281.25",
+              amount: "1875.00"
+            }
+          ],
+          subtotal: "1875.00",
+          discount: "0.00",
+          discountPercent: "0.00",
+          vatAmount: "281.25",
+          vatPercent: "15.00",
+          totalAmount: "2156.25",
+          status: "accepted",
+        }
+      ];
+
+      for (const proformaInvoiceData of sampleProformaInvoices) {
+        await storage.createProformaInvoice(proformaInvoiceData as InsertProformaInvoice);
+      }
+      
+      res.json({ message: "Sample proforma invoices initialized successfully", count: sampleProformaInvoices.length });
+    } catch (error) {
+      console.error("Error initializing sample proforma invoices:", error);
+      res.status(500).json({ message: "Failed to initialize sample proforma invoices" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

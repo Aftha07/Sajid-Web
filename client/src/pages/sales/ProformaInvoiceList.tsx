@@ -1,0 +1,345 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useToast } from "@/hooks/use-toast";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { apiRequest } from "@/lib/queryClient";
+import { isUnauthorizedError } from "@/lib/authUtils";
+import { Sidebar } from "@/components/Sidebar";
+import { Plus, Search, Filter, Copy, FileDown, Printer, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import type { ProformaInvoice } from "@shared/schema";
+
+interface ProformaInvoiceListProps {
+  onLogout: () => void;
+}
+
+export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
+  const { t, language, isRTL } = useLanguage();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [entriesPerPage, setEntriesPerPage] = useState("10");
+
+  const { data: proformaInvoices = [], isLoading } = useQuery<ProformaInvoice[]>({
+    queryKey: ["/api/proforma-invoices"],
+    retry: false,
+  });
+
+  const deleteProformaInvoiceMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest(`/api/proforma-invoices/${id}`, "DELETE");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/proforma-invoices"] });
+      toast({
+        title: t("Success"),
+        description: t("Proforma invoice deleted successfully"),
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: t("Error"),
+        description: t("Failed to delete proforma invoice"),
+        variant: "destructive",
+      });
+    },
+  });
+
+  const getStatusBadge = (status: string) => {
+    const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
+      draft: "secondary",
+      sent: "outline", 
+      accepted: "default",
+      declined: "destructive",
+      expired: "destructive",
+    };
+
+    return (
+      <Badge variant={variants[status] || "outline"}>
+        {t(status.charAt(0).toUpperCase() + status.slice(1))}
+      </Badge>
+    );
+  };
+
+  const formatDate = (dateString: string | Date) => {
+    const date = typeof dateString === 'string' ? new Date(dateString) : dateString;
+    return date.toLocaleDateString();
+  };
+
+  const formatCurrency = (amount: string) => {
+    return parseFloat(amount).toLocaleString();
+  };
+
+  const filteredProformaInvoices = (proformaInvoices as (ProformaInvoice & { customer?: any })[]).filter((invoice: ProformaInvoice & { customer?: any }) => {
+    const matchesSearch = 
+      invoice.referenceId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      invoice.customer?.customerName?.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    const matchesStatus = statusFilter === "all" || invoice.status === statusFilter;
+    
+    return matchesSearch && matchesStatus;
+  });
+
+  const paginatedProformaInvoices = filteredProformaInvoices.slice(0, parseInt(entriesPerPage));
+
+  const handleDelete = (id: string) => {
+    deleteProformaInvoiceMutation.mutate(id);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`min-h-screen bg-gray-50 ${isRTL ? 'rtl' : 'ltr'}`}>
+      <div className="flex">
+        <Sidebar onLogout={onLogout} />
+        
+        <div className="flex-1 p-6">
+          {/* Header */}
+          <div className="mb-6">
+            <div className="flex items-center text-sm text-gray-500 mb-2">
+              <span className="text-teal-600">{t('Sales')}</span>
+              <span className="mx-2">/</span>
+              <span>{t('Proforma invoices')}</span>
+            </div>
+            <h1 className="text-2xl font-semibold text-gray-900">
+              {t('Proforma invoices')}
+            </h1>
+          </div>
+
+          <Card>
+            <CardHeader>
+              <div className="flex justify-between items-center">
+                <CardTitle className="text-lg">{t('Proforma invoices')}</CardTitle>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm">
+                    <Copy className="w-4 h-4 mr-2" />
+                    {t('Copy')}
+                  </Button>
+                  <Button variant="outline" size="sm">
+                    <FileDown className="w-4 h-4 mr-2" />
+                    {t('Export')}
+                  </Button>
+                  <Button variant="outline" size="sm">
+                    <Printer className="w-4 h-4 mr-2" />
+                    {t('Print')}
+                  </Button>
+                  <Button 
+                    className="bg-teal-600 hover:bg-teal-700" 
+                    size="sm"
+                    onClick={() => window.location.href = "/sales/proforma-invoices/create"}
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    {t('Add Proforma Invoice')}
+                  </Button>
+                </div>
+              </div>
+            </CardHeader>
+
+            <CardContent>
+              {/* Filter Section */}
+              <div className="bg-teal-600 text-white p-4 rounded-lg mb-6">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Filter className="w-4 h-4" />
+                    <span className="font-medium">{t('Filter')}</span>
+                  </div>
+                  <button className="text-white/80 hover:text-white">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              {/* Controls */}
+              <div className="flex justify-between items-center mb-4">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-gray-600">{t('Show')}</span>
+                  <Select value={entriesPerPage} onValueChange={setEntriesPerPage}>
+                    <SelectTrigger className="w-20">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="10">10</SelectItem>
+                      <SelectItem value="25">25</SelectItem>
+                      <SelectItem value="50">50</SelectItem>
+                      <SelectItem value="100">100</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <span className="text-sm text-gray-600">{t('entries')}</span>
+                </div>
+
+                <div className="flex items-center gap-4">
+                  <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger className="w-40">
+                      <SelectValue placeholder={t('All Status')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{t('All Status')}</SelectItem>
+                      <SelectItem value="draft">{t('Draft')}</SelectItem>
+                      <SelectItem value="sent">{t('Sent')}</SelectItem>
+                      <SelectItem value="accepted">{t('Accepted')}</SelectItem>
+                      <SelectItem value="declined">{t('Declined')}</SelectItem>
+                      <SelectItem value="expired">{t('Expired')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                    <Input
+                      placeholder={t('Search proforma invoices...')}
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-9 w-64"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Table */}
+              <div className="border rounded-lg overflow-hidden">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-gray-50">
+                      <TableHead className="w-12">#</TableHead>
+                      <TableHead>{t('Reference ID')}</TableHead>
+                      <TableHead>{t('Customer')}</TableHead>
+                      <TableHead>{t('Issue Date')}</TableHead>
+                      <TableHead>{t('Discount %')}</TableHead>
+                      <TableHead>{t('Vat %')}</TableHead>
+                      <TableHead>{t('Amount')}</TableHead>
+                      <TableHead>{t('Actions')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {paginatedProformaInvoices.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={8} className="text-center py-8 text-gray-500">
+                          {t('No proforma invoices found')}
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      paginatedProformaInvoices.map((invoice: ProformaInvoice & { customer?: any }, index: number) => (
+                        <TableRow key={invoice.id} className="hover:bg-gray-50">
+                          <TableCell className="font-medium">{index + 1}</TableCell>
+                          <TableCell className="text-blue-600 font-medium">
+                            {invoice.referenceId}
+                          </TableCell>
+                          <TableCell>
+                            <div>
+                              <div className="font-medium text-gray-900">
+                                {invoice.customer?.customerName || "Unknown Customer"}
+                              </div>
+                              {invoice.customer?.email && (
+                                <div className="text-sm text-gray-500">
+                                  {invoice.customer.email}
+                                </div>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>{formatDate(invoice.issueDate)}</TableCell>
+                          <TableCell>{invoice.discountPercent}%</TableCell>
+                          <TableCell>{invoice.vatPercent}%</TableCell>
+                          <TableCell className="font-medium">
+                            {formatCurrency(invoice.totalAmount)}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              {getStatusBadge(invoice.status)}
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="sm">
+                                    <MoreHorizontal className="w-4 h-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuItem>
+                                    <Pencil className="w-4 h-4 mr-2" />
+                                    {t('Edit')}
+                                  </DropdownMenuItem>
+                                  <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                      <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                        <Trash2 className="w-4 h-4 mr-2 text-red-500" />
+                                        <span className="text-red-500">{t('Delete')}</span>
+                                      </DropdownMenuItem>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                      <AlertDialogHeader>
+                                        <AlertDialogTitle>{t('Delete Proforma Invoice')}</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                          {t('Are you sure you want to delete this proforma invoice? This action cannot be undone.')}
+                                        </AlertDialogDescription>
+                                      </AlertDialogHeader>
+                                      <AlertDialogFooter>
+                                        <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
+                                        <AlertDialogAction 
+                                          onClick={() => handleDelete(invoice.id)}
+                                          className="bg-red-600 hover:bg-red-700"
+                                        >
+                                          {t('Delete')}
+                                        </AlertDialogAction>
+                                      </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                  </AlertDialog>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Pagination Info */}
+              <div className="flex justify-between items-center mt-4">
+                <div className="text-sm text-gray-600">
+                  Showing {Math.min(paginatedProformaInvoices.length, parseInt(entriesPerPage))} of {filteredProformaInvoices.length} entries
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" disabled>
+                    {t('Previous')}
+                  </Button>
+                  <Button variant="outline" size="sm" className="bg-teal-600 text-white">
+                    1
+                  </Button>
+                  <Button variant="outline" size="sm" disabled>
+                    {t('Next')}
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

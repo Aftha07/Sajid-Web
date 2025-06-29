@@ -15,6 +15,7 @@ import CustomerCreate from "@/pages/sales/CustomerCreate";
 import CustomerReceiptCreate from "@/pages/sales/CustomerReceiptCreate";
 import QuotationCreate from "@/pages/sales/QuotationCreate";
 import { QuotationList } from "@/pages/sales/QuotationList";
+import ProformaInvoiceCreate from "@/pages/sales/ProformaInvoiceCreate";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -40,6 +41,7 @@ function Router() {
           <Route path="/sales/customers/create" component={CustomerCreate} />
           <Route path="/sales/customer-receipts/create" component={CustomerReceiptCreate} />
           <Route path="/sales/quotations/create" component={QuotationCreate} />
+          <Route path="/sales/proforma-invoices/create" component={ProformaInvoiceCreate} />
           
           {/* Fallback sales routes to home for now */}
           <Route path="/sales/quotations" component={Home} />

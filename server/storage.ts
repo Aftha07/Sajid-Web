@@ -5,6 +5,7 @@ import {
   expenses,
   customers,
   quotations,
+  proformaInvoices,
   type User,
   type UpsertUser,
   type CompanyUser,
@@ -17,6 +18,8 @@ import {
   type InsertCustomer,
   type Quotation,
   type InsertQuotation,
+  type ProformaInvoice,
+  type InsertProformaInvoice,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, sql } from "drizzle-orm";
@@ -53,6 +56,14 @@ export interface IStorage {
   updateQuotation(id: string, quotation: Partial<InsertQuotation>): Promise<Quotation>;
   deleteQuotation(id: string): Promise<void>;
   getNextQuotationReference(userId: string, isCompanyUser: boolean): Promise<string>;
+
+  // Proforma Invoice operations
+  getProformaInvoices(userId: string, isCompanyUser: boolean): Promise<ProformaInvoice[]>;
+  getProformaInvoice(id: string): Promise<ProformaInvoice | undefined>;
+  createProformaInvoice(proformaInvoice: InsertProformaInvoice): Promise<ProformaInvoice>;
+  updateProformaInvoice(id: string, proformaInvoice: Partial<InsertProformaInvoice>): Promise<ProformaInvoice>;
+  deleteProformaInvoice(id: string): Promise<void>;
+  getNextProformaInvoiceReference(userId: string, isCompanyUser: boolean): Promise<string>;
 
   // Expense operations
   getExpenses(userId: string, isCompanyUser: boolean): Promise<Expense[]>;
@@ -353,6 +364,75 @@ export class DatabaseStorage implements IStorage {
 
     const count = result[0]?.count || 0;
     return `QU${String(count + 1).padStart(5, '0')}`;
+  }
+
+  // Proforma Invoice operations
+  async getProformaInvoices(userId: string, isCompanyUser: boolean): Promise<ProformaInvoice[]> {
+    const proformaInvoicesWithCustomers = await db
+      .select({
+        proformaInvoice: proformaInvoices,
+        customer: customers,
+      })
+      .from(proformaInvoices)
+      .leftJoin(customers, eq(proformaInvoices.customerId, customers.id))
+      .where(
+        isCompanyUser 
+          ? eq(proformaInvoices.companyUserId, userId)
+          : eq(proformaInvoices.replitUserId, userId)
+      )
+      .orderBy(desc(proformaInvoices.createdAt));
+
+    return proformaInvoicesWithCustomers.map(({ proformaInvoice, customer }) => ({
+      ...proformaInvoice,
+      customer: customer || undefined,
+    })) as ProformaInvoice[];
+  }
+
+  async getProformaInvoice(id: string): Promise<ProformaInvoice | undefined> {
+    const [proformaInvoice] = await db.select().from(proformaInvoices).where(eq(proformaInvoices.id, id));
+    return proformaInvoice;
+  }
+
+  async createProformaInvoice(proformaInvoiceData: InsertProformaInvoice): Promise<ProformaInvoice> {
+    const [proformaInvoice] = await db
+      .insert(proformaInvoices)
+      .values({
+        ...proformaInvoiceData,
+        id: nanoid(),
+      })
+      .returning();
+    return proformaInvoice;
+  }
+
+  async updateProformaInvoice(id: string, proformaInvoiceData: Partial<InsertProformaInvoice>): Promise<ProformaInvoice> {
+    const [proformaInvoice] = await db
+      .update(proformaInvoices)
+      .set({
+        ...proformaInvoiceData,
+        updatedAt: new Date(),
+      })
+      .where(eq(proformaInvoices.id, id))
+      .returning();
+    return proformaInvoice;
+  }
+
+  async deleteProformaInvoice(id: string): Promise<void> {
+    await db.delete(proformaInvoices).where(eq(proformaInvoices.id, id));
+  }
+
+  async getNextProformaInvoiceReference(userId: string, isCompanyUser: boolean): Promise<string> {
+    const result = await db.select({
+      count: sql<number>`COUNT(*)`
+    })
+    .from(proformaInvoices)
+    .where(
+      isCompanyUser 
+        ? eq(proformaInvoices.companyUserId, userId)
+        : eq(proformaInvoices.replitUserId, userId)
+    );
+
+    const count = result[0]?.count || 0;
+    return `PROFORMA${String(count + 1).padStart(4, '0')}`;
   }
 }
 

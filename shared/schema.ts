@@ -134,6 +134,27 @@ export const expenses = pgTable("expenses", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Proforma Invoices table
+export const proformaInvoices = pgTable("proforma_invoices", {
+  id: varchar("id").primaryKey().notNull(),
+  companyUserId: varchar("company_user_id").references(() => companyUsers.id),
+  replitUserId: varchar("replit_user_id").references(() => users.id),
+  referenceId: varchar("reference_id").notNull(),
+  customerId: varchar("customer_id").references(() => customers.id),
+  description: text("description"),
+  issueDate: timestamp("issue_date").notNull(),
+  items: jsonb("items").notNull().default([]), // Array of proforma invoice items
+  subtotal: decimal("subtotal", { precision: 10, scale: 2 }).notNull().default("0"),
+  discount: decimal("discount", { precision: 10, scale: 2 }).notNull().default("0"),
+  discountPercent: decimal("discount_percent", { precision: 5, scale: 2 }).notNull().default("0"),
+  vatAmount: decimal("vat_amount", { precision: 10, scale: 2 }).notNull().default("0"),
+  vatPercent: decimal("vat_percent", { precision: 5, scale: 2 }).notNull().default("15"),
+  totalAmount: decimal("total_amount", { precision: 10, scale: 2 }).notNull().default("0"),
+  status: varchar("status").notNull().default("draft"), // draft, sent, accepted, declined, expired
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Export types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -152,6 +173,9 @@ export type Quotation = typeof quotations.$inferSelect;
 
 export type InsertExpense = typeof expenses.$inferInsert;
 export type Expense = typeof expenses.$inferSelect;
+
+export type InsertProformaInvoice = typeof proformaInvoices.$inferInsert;
+export type ProformaInvoice = typeof proformaInvoices.$inferSelect;
 
 // Zod schemas
 export const insertCompanyUserSchema = createInsertSchema(companyUsers).omit({
@@ -179,6 +203,12 @@ export const insertQuotationSchema = createInsertSchema(quotations).omit({
 });
 
 export const insertExpenseSchema = createInsertSchema(expenses).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertProformaInvoiceSchema = createInsertSchema(proformaInvoices).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
