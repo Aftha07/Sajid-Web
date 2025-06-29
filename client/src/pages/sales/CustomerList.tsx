@@ -24,7 +24,6 @@ import {
   Copy
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { Sidebar } from "@/components/Sidebar";
 import { type Customer } from "@shared/schema";
 
 interface CustomerListProps {
@@ -88,40 +87,36 @@ export function CustomerList({ onLogout }: CustomerListProps) {
 
   return (
     <div className={`min-h-screen bg-gray-50 ${isRTL ? 'rtl' : 'ltr'}`}>
-      <div className="flex">
-        <Sidebar onLogout={onLogout} />
-        
-        <div className="flex-1">
-          {/* Header */}
-          <div className="bg-white border-b px-6 py-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-4">
-                <div>
-                  <div className="text-2xl font-bold text-gray-900">{t('Welcome')}</div>
-                  <div className="text-sm text-gray-500">{t('Last visit today 1 day ago')}</div>
-                </div>
-              </div>
-              <div className="flex items-center space-x-4">
-                <div className="text-right">
-                  <div className="text-3xl font-bold text-teal-600">VoM</div>
-                </div>
-              </div>
+      {/* Header */}
+      <div className="bg-white border-b px-6 py-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-4">
+            <div>
+              <div className="text-2xl font-bold text-gray-900">{t('Welcome')}</div>
+              <div className="text-sm text-gray-500">{t('Last visit today 1 day ago')}</div>
             </div>
           </div>
-
-          {/* Breadcrumb */}
-          <div className="bg-white px-6 py-3 border-b">
-            <div className="flex items-center space-x-2 text-sm text-gray-600">
-              <span>{t('Sales')}</span>
-              <span>/</span>
-              <span className="text-teal-600 font-medium">{t('Customers')}</span>
+          <div className="flex items-center space-x-4">
+            <div className="text-right">
+              <div className="text-3xl font-bold text-teal-600">VoM</div>
             </div>
           </div>
+        </div>
+      </div>
 
-          {/* Action Buttons */}
-          <div className="bg-white px-6 py-4 border-b">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2">
+      {/* Breadcrumb */}
+      <div className="bg-white px-6 py-3 border-b">
+        <div className="flex items-center space-x-2 text-sm text-gray-600">
+          <span>{t('Sales')}</span>
+          <span>/</span>
+          <span className="text-teal-600 font-medium">{t('Customers')}</span>
+        </div>
+      </div>
+
+      {/* Action Buttons */}
+      <div className="bg-white px-6 py-4 border-b">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-2">
                 <Button variant="outline" size="sm" className="border-gray-300">
                   <FileText className="w-4 h-4 mr-2" />
                   {t('Export')}
@@ -344,8 +339,6 @@ export function CustomerList({ onLogout }: CustomerListProps) {
               </>
             )}
           </div>
-        </div>
-      </div>
     </div>
   );
 }

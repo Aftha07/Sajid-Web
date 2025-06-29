@@ -4,7 +4,7 @@ import { VoMDashboard } from "@/components/VoMDashboard";
 import { Sidebar } from "@/components/Sidebar";
 import { InvoiceManagement } from "@/components/InvoiceManagement";
 import { ZATCACompliance } from "@/components/ZATCACompliance";
-import { CustomerList } from "@/pages/sales/CustomerList";
+import { CustomerList } from "@/pages/sales/CustomerListFixed";
 import { CustomerCreate } from "@/pages/sales/CustomerCreate";
 import { queryClient } from "@/lib/queryClient";
 

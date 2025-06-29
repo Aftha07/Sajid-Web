@@ -10,6 +10,7 @@ import Home from "@/pages/Home";
 import NotFound from "@/pages/not-found";
 
 // Sales Pages
+import { CustomerList } from "@/pages/sales/CustomerList";
 import CustomerCreate from "@/pages/sales/CustomerCreate";
 import CustomerReceiptCreate from "@/pages/sales/CustomerReceiptCreate";
 import QuotationCreate from "@/pages/sales/QuotationCreate";
@@ -34,12 +35,12 @@ function Router() {
           <Route path="/" component={Home} />
           
           {/* Sales Routes */}
+          <Route path="/sales/customers" component={Home} />
           <Route path="/sales/customers/create" component={CustomerCreate} />
           <Route path="/sales/customer-receipts/create" component={CustomerReceiptCreate} />
           <Route path="/sales/quotations/create" component={QuotationCreate} />
           
           {/* Fallback sales routes to home for now */}
-          <Route path="/sales/customers" component={Home} />
           <Route path="/sales/quotations" component={Home} />
           <Route path="/sales/proforma-invoices" component={Home} />
           <Route path="/sales/invoices" component={Home} />
