@@ -243,6 +243,161 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Initialize sample data (for demo purposes)
+  app.post('/api/init-sample-data', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      
+      const sampleCustomers = [
+        {
+          id: nanoid(),
+          companyUserId: req.isCompanyUser ? userId : null,
+          replitUserId: req.isCompanyUser ? null : userId,
+          code: "1",
+          customerName: "Abdullah R. Khalifa & Sons Company",
+          email: null,
+          phone: null,
+          account: "Accounts Receivables",
+          vatRegistrationNumber: null,
+          openingBalance: "10000.00",
+          streetName: null,
+          city: null,
+          country: null,
+          postalCode: null,
+          status: "active",
+        },
+        {
+          id: nanoid(),
+          companyUserId: req.isCompanyUser ? userId : null,
+          replitUserId: req.isCompanyUser ? null : userId,
+          code: "2",
+          customerName: "Abdullah R. Khalifa & Sons Company",
+          email: null,
+          phone: null,
+          account: "Accounts Receivables",
+          vatRegistrationNumber: null,
+          openingBalance: "16670.08",
+          streetName: null,
+          city: null,
+          country: null,
+          postalCode: null,
+          status: "active",
+        },
+        {
+          id: nanoid(),
+          companyUserId: req.isCompanyUser ? userId : null,
+          replitUserId: req.isCompanyUser ? null : userId,
+          code: "3",
+          customerName: "Effective Solution Contracting Est.",
+          email: null,
+          phone: null,
+          account: "Customer",
+          vatRegistrationNumber: null,
+          openingBalance: "34145.15",
+          streetName: null,
+          city: null,
+          country: null,
+          postalCode: null,
+          status: "active",
+        },
+        {
+          id: nanoid(),
+          companyUserId: req.isCompanyUser ? userId : null,
+          replitUserId: req.isCompanyUser ? null : userId,
+          code: "4",
+          customerName: "Ahmad Yousef Al Najeeb Trading Est.",
+          email: null,
+          phone: null,
+          account: "Customer",
+          vatRegistrationNumber: null,
+          openingBalance: "7532.50",
+          streetName: null,
+          city: null,
+          country: null,
+          postalCode: null,
+          status: "active",
+        },
+        {
+          id: nanoid(),
+          companyUserId: req.isCompanyUser ? userId : null,
+          replitUserId: req.isCompanyUser ? null : userId,
+          code: "5",
+          customerName: "Gio Systems Saudi Arabia Company",
+          email: null,
+          phone: null,
+          account: "Customer",
+          vatRegistrationNumber: null,
+          openingBalance: "232121.92",
+          streetName: null,
+          city: null,
+          country: null,
+          postalCode: null,
+          status: "active",
+        },
+        {
+          id: nanoid(),
+          companyUserId: req.isCompanyUser ? userId : null,
+          replitUserId: req.isCompanyUser ? null : userId,
+          code: "6",
+          customerName: "YES YES TECH INDUSTRIAL SERVICES CO. LTD",
+          email: null,
+          phone: null,
+          account: "Customer",
+          vatRegistrationNumber: null,
+          openingBalance: "0.00",
+          streetName: null,
+          city: null,
+          country: null,
+          postalCode: null,
+          status: "active",
+        },
+        {
+          id: nanoid(),
+          companyUserId: req.isCompanyUser ? userId : null,
+          replitUserId: req.isCompanyUser ? null : userId,
+          code: "7",
+          customerName: "شركة يوسف مصدق الدحوم الدحوم المحدودة",
+          email: null,
+          phone: "09986-233174057",
+          account: "Accounts Receivables",
+          vatRegistrationNumber: null,
+          openingBalance: "109394.17",
+          streetName: null,
+          city: null,
+          country: null,
+          postalCode: null,
+          status: "active",
+        },
+        {
+          id: nanoid(),
+          companyUserId: req.isCompanyUser ? userId : null,
+          replitUserId: req.isCompanyUser ? null : userId,
+          code: "8",
+          customerName: "Oil Events Saudi Co. Ltd. One Person Company",
+          email: null,
+          phone: null,
+          account: "Accounts Receivables",
+          vatRegistrationNumber: null,
+          openingBalance: "0.00",
+          streetName: null,
+          city: null,
+          country: null,
+          postalCode: null,
+          status: "active",
+        }
+      ];
+
+      for (const customerData of sampleCustomers) {
+        await storage.createCustomer(customerData as InsertCustomer);
+      }
+      
+      res.json({ message: "Sample data initialized successfully", count: sampleCustomers.length });
+    } catch (error) {
+      console.error("Error initializing sample data:", error);
+      res.status(500).json({ message: "Failed to initialize sample data" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
