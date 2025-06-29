@@ -169,6 +169,7 @@ const translations = {
     ': Customer Name and Account are required fields.': ': Customer Name and Account are required fields.',
     'No valid customer data found in the file.': 'No valid customer data found in the file.',
     'An error occurred during import.': 'An error occurred during import.',
+    'Required columns not found. Please ensure your file has columns for Customer Name and Account.': 'Required columns not found. Please ensure your file has columns for Customer Name and Account.',
     
     // Sidebar Navigation
     'Sales': 'Sales',
@@ -344,6 +345,7 @@ const translations = {
     ': Customer Name and Account are required fields.': ': اسم العميل والحساب حقول مطلوبة.',
     'No valid customer data found in the file.': 'لم يتم العثور على بيانات عميل صالحة في الملف.',
     'An error occurred during import.': 'حدث خطأ أثناء الاستيراد.',
+    'Required columns not found. Please ensure your file has columns for Customer Name and Account.': 'الأعمدة المطلوبة غير موجودة. يرجى التأكد من أن ملفك يحتوي على أعمدة لاسم العميل والحساب.',
     
     // Sidebar Navigation
     'Sales': 'المبيعات',

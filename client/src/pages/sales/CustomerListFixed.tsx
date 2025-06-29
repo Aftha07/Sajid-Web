@@ -491,18 +491,39 @@ export function CustomerList({ onLogout }: CustomerListProps) {
           throw new Error(t('File must contain at least a header row and one data row.'));
         }
 
-        // Expected columns: Customer Code, Customer Name, Account, Phone, Email, VAT Number, Opening Balance, Street, City, Country, Postal Code, Status
-        const headers = data[0];
-        const expectedColumns = [
-          'Customer Code', 'Customer Name', 'Account', 'Phone', 'Email', 
-          'VAT Registration Number', 'Opening Balance', 'Street Name', 
-          'City', 'Country', 'Postal Code', 'Status'
-        ];
+        // Map column headers (case-insensitive and flexible)
+        const headers = data[0].map((h: string) => h?.toString().trim());
+        
+        // Create a flexible column mapping
+        const getColumnIndex = (possibleNames: string[]) => {
+          for (const name of possibleNames) {
+            const index = headers.findIndex(h => 
+              h && h.toLowerCase().includes(name.toLowerCase())
+            );
+            if (index !== -1) return index;
+          }
+          return -1;
+        };
 
-        // Validate headers
-        const missingColumns = expectedColumns.filter(col => !headers.includes(col));
-        if (missingColumns.length > 0) {
-          throw new Error(t('Missing required columns: ') + missingColumns.join(', '));
+        // Required columns with flexible name matching
+        const columnMap = {
+          customerName: getColumnIndex(['customer name', 'name', 'client name']),
+          account: getColumnIndex(['account', 'account name', 'acc']),
+          code: getColumnIndex(['customer code', 'code', 'id', 'customer id']),
+          phone: getColumnIndex(['phone', 'mobile', 'contact', 'telephone']),
+          email: getColumnIndex(['email', 'e-mail', 'mail']),
+          vatRegistrationNumber: getColumnIndex(['vat', 'tax', 'vat number', 'tax number']),
+          openingBalance: getColumnIndex(['opening balance', 'balance', 'amount', 'opening']),
+          streetName: getColumnIndex(['street', 'address', 'street name']),
+          city: getColumnIndex(['city', 'location']),
+          country: getColumnIndex(['country', 'nation']),
+          postalCode: getColumnIndex(['postal', 'zip', 'postal code', 'zip code']),
+          status: getColumnIndex(['status', 'state', 'active'])
+        };
+
+        // Check for required columns
+        if (columnMap.customerName === -1 || columnMap.account === -1) {
+          throw new Error(t('Required columns not found. Please ensure your file has columns for Customer Name and Account.'));
         }
 
         // Process data rows
@@ -514,18 +535,18 @@ export function CustomerList({ onLogout }: CustomerListProps) {
           }
 
           const customerData = {
-            code: row[headers.indexOf('Customer Code')] || '',
-            customerName: row[headers.indexOf('Customer Name')] || '',
-            account: row[headers.indexOf('Account')] || '',
-            phone: row[headers.indexOf('Phone')] || '',
-            email: row[headers.indexOf('Email')] || '',
-            vatRegistrationNumber: row[headers.indexOf('VAT Registration Number')] || '',
-            openingBalance: row[headers.indexOf('Opening Balance')] || '0',
-            streetName: row[headers.indexOf('Street Name')] || '',
-            city: row[headers.indexOf('City')] || '',
-            country: row[headers.indexOf('Country')] || '',
-            postalCode: row[headers.indexOf('Postal Code')] || '',
-            status: row[headers.indexOf('Status')] || 'active'
+            code: columnMap.code !== -1 ? row[columnMap.code]?.toString().trim() || '' : '',
+            customerName: columnMap.customerName !== -1 ? row[columnMap.customerName]?.toString().trim() || '' : '',
+            account: columnMap.account !== -1 ? row[columnMap.account]?.toString().trim() || '' : '',
+            phone: columnMap.phone !== -1 ? row[columnMap.phone]?.toString().trim() || '' : '',
+            email: columnMap.email !== -1 ? row[columnMap.email]?.toString().trim() || '' : '',
+            vatRegistrationNumber: columnMap.vatRegistrationNumber !== -1 ? row[columnMap.vatRegistrationNumber]?.toString().trim() || '' : '',
+            openingBalance: columnMap.openingBalance !== -1 ? row[columnMap.openingBalance]?.toString().trim() || '0' : '0',
+            streetName: columnMap.streetName !== -1 ? row[columnMap.streetName]?.toString().trim() || '' : '',
+            city: columnMap.city !== -1 ? row[columnMap.city]?.toString().trim() || '' : '',
+            country: columnMap.country !== -1 ? row[columnMap.country]?.toString().trim() || '' : '',
+            postalCode: columnMap.postalCode !== -1 ? row[columnMap.postalCode]?.toString().trim() || '' : '',
+            status: columnMap.status !== -1 ? (row[columnMap.status]?.toString().toLowerCase().trim() === 'inactive' ? 'inactive' : 'active') : 'active'
           };
 
           // Validate required fields
