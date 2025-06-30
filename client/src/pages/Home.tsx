@@ -100,7 +100,7 @@ export default function Home() {
           </div>
         );
       default:
-        return <EnterpriseVoMDashboard onLogout={handleLogout} />;
+        return <VoMDashboard onLogout={handleLogout} />;
     }
   };
 
