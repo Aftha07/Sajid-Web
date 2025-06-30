@@ -5,7 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { useAuth } from "@/hooks/useAuth";
-import Landing from "@/pages/Landing";
+import LandingPage from "@/components/LandingPage";
 import Home from "@/pages/Home";
 import NotFound from "@/pages/not-found";
 
@@ -32,7 +32,7 @@ function Router() {
   return (
     <Switch>
       {!isAuthenticated ? (
-        <Route path="/" component={Landing} />
+        <Route path="/" component={() => <LandingPage />} />
       ) : (
         <>
           <Route path="/" component={Home} />

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { VoMDashboard } from "@/components/VoMDashboard";
+import EnterpriseVoMDashboard from "@/components/EnterpriseVoMDashboard";
 import { Sidebar } from "@/components/Sidebar";
 import { InvoiceManagement } from "@/components/InvoiceManagement";
 import { ZATCACompliance } from "@/components/ZATCACompliance";
@@ -99,7 +100,7 @@ export default function Home() {
           </div>
         );
       default:
-        return <VoMDashboard onLogout={handleLogout} />;
+        return <EnterpriseVoMDashboard onLogout={handleLogout} />;
     }
   };
 
