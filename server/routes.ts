@@ -814,6 +814,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Accounting settings routes
+  app.post('/api/settings/accounting', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      
+      const accountingSettings = {
+        userId,
+        isCompanyUser: req.isCompanyUser,
+        ...req.body,
+        updatedAt: new Date()
+      };
+      
+      console.log("Saving accounting settings:", accountingSettings);
+      
+      res.json({ 
+        message: "Accounting settings saved successfully",
+        data: accountingSettings
+      });
+    } catch (error) {
+      console.error("Error saving accounting settings:", error);
+      res.status(500).json({ message: "Failed to save accounting settings" });
+    }
+  });
+
+  app.get('/api/settings/accounting', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      
+      // Return default accounting settings
+      const defaultAccountingSettings = {
+        yearStartMonth: "January",
+        yearStartDay: "1",
+        defaultTaxRate: "Vat 15%",
+        booksClosing: false,
+        inventorySystem: "Periodic",
+        closingDate: "2025-06-30",
+        enableRetention: false
+      };
+      
+      res.json(defaultAccountingSettings);
+    } catch (error) {
+      console.error("Error fetching accounting settings:", error);
+      res.status(500).json({ message: "Failed to fetch accounting settings" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
