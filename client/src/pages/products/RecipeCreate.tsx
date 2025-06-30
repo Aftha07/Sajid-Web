@@ -47,7 +47,7 @@ export default function RecipeCreate() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [containedProducts, setContainedProducts] = useState([
-    { productId: "", description: "", unit: "0", quantity: 1, cost: 0 }
+    { productId: "none", description: "", unit: "0", quantity: 1, cost: 0 }
   ]);
 
   const form = useForm<RecipeFormData>({
@@ -101,7 +101,7 @@ export default function RecipeCreate() {
   };
 
   const addNewProduct = () => {
-    setContainedProducts([...containedProducts, { productId: "", description: "", unit: "0", quantity: 1, cost: 0 }]);
+    setContainedProducts([...containedProducts, { productId: "none", description: "", unit: "0", quantity: 1, cost: 0 }]);
   };
 
   const removeProduct = (index: number) => {
@@ -115,7 +115,7 @@ export default function RecipeCreate() {
   };
 
   const clearAll = () => {
-    setContainedProducts([{ productId: "", description: "", unit: "0", quantity: 1, cost: 0 }]);
+    setContainedProducts([{ productId: "none", description: "", unit: "0", quantity: 1, cost: 0 }]);
   };
 
   return (
@@ -521,7 +521,7 @@ export default function RecipeCreate() {
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="">Select Product</SelectItem>
+                              <SelectItem value="none">Select Product</SelectItem>
                               <SelectItem value="prod1">Product 1</SelectItem>
                               <SelectItem value="prod2">Product 2</SelectItem>
                             </SelectContent>
