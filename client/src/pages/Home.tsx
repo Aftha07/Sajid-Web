@@ -8,6 +8,8 @@ import { ZATCACompliance } from "@/components/ZATCACompliance";
 import ProductList from "@/pages/products/ProductList";
 import ProductCreate from "@/pages/products/ProductCreate";
 import ServiceCreate from "@/pages/products/ServiceCreate";
+import ExpenseCreate from "@/pages/products/ExpenseCreate";
+import RecipeCreate from "@/pages/products/RecipeCreate";
 import { CustomerList } from "@/pages/sales/CustomerListFixed";
 import { CustomerCreate } from "@/pages/sales/CustomerCreate";
 import { QuotationList } from "@/pages/sales/QuotationList";
@@ -90,6 +92,12 @@ export default function Home() {
     }
     if (location === "/services/create") {
       return <ServiceCreate />;
+    }
+    if (location === "/expenses/create") {
+      return <ExpenseCreate />;
+    }
+    if (location === "/recipes/create") {
+      return <RecipeCreate />;
     }
     
     switch (location) {

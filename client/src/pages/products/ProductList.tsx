@@ -98,11 +98,15 @@ function ProductList() {
                     Service
                   </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem>
-                  Expense
+                <DropdownMenuItem asChild>
+                  <Link href="/expenses/create" className="w-full cursor-pointer">
+                    Expense
+                  </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem>
-                  Recipe
+                <DropdownMenuItem asChild>
+                  <Link href="/recipes/create" className="w-full cursor-pointer">
+                    Recipe
+                  </Link>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
