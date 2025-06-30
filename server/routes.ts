@@ -804,8 +804,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         mobile: "530155514",
         country: "Saudi Arabia",
         language: "English",
-        commercialNumber: "2055115472",
-        enableVatMobile: true
+        commercialNumber: "2055115472"
       };
       
       res.json(defaultSettings);

@@ -21,10 +21,11 @@ export function GeneralSettings({ onLogout }: GeneralSettingsProps) {
     mobile: "530155514",
     country: "Saudi Arabia",
     language: "English",
-    commercialNumber: "2055115472",
-    enableVatMobile: true
+    commercialNumber: "2055115472"
   });
   const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [hasLogo, setHasLogo] = useState(true);
 
   const saveSettingsMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -64,6 +65,26 @@ export function GeneralSettings({ onLogout }: GeneralSettingsProps) {
     const file = event.target.files?.[0];
     if (file) {
       setLogoFile(file);
+      setHasLogo(true);
+      
+      // Create preview URL
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setLogoPreview(e.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleDeleteLogo = () => {
+    setLogoFile(null);
+    setLogoPreview(null);
+    setHasLogo(false);
+    
+    // Clear the file input
+    const fileInput = document.getElementById('logo-upload') as HTMLInputElement;
+    if (fileInput) {
+      fileInput.value = '';
     }
   };
 
@@ -106,12 +127,27 @@ export function GeneralSettings({ onLogout }: GeneralSettingsProps) {
                 <div className="mb-8">
                   <div className="flex items-center justify-center mb-4">
                     <div className="relative">
-                      <div className="w-32 h-20 bg-gradient-to-br from-blue-400 via-blue-500 to-orange-500 rounded-lg flex items-center justify-center shadow-lg">
-                        <span className="text-white font-bold text-lg">Second Support</span>
-                      </div>
-                      <div className="absolute -top-1 -right-1 w-6 h-6 bg-red-500 rounded-full flex items-center justify-center">
-                        <span className="text-white text-xs font-bold">×</span>
-                      </div>
+                      {hasLogo && !logoPreview ? (
+                        <div className="w-32 h-20 bg-gradient-to-br from-blue-400 via-blue-500 to-orange-500 rounded-lg flex items-center justify-center shadow-lg">
+                          <span className="text-white font-bold text-lg">Second Support</span>
+                        </div>
+                      ) : logoPreview ? (
+                        <div className="w-32 h-20 rounded-lg overflow-hidden shadow-lg">
+                          <img src={logoPreview} alt="Logo Preview" className="w-full h-full object-cover" />
+                        </div>
+                      ) : (
+                        <div className="w-32 h-20 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center bg-gray-50">
+                          <span className="text-gray-400 text-sm">No Logo</span>
+                        </div>
+                      )}
+                      {(hasLogo || logoPreview) && (
+                        <button 
+                          onClick={handleDeleteLogo}
+                          className="absolute -top-1 -right-1 w-6 h-6 bg-red-500 rounded-full flex items-center justify-center hover:bg-red-600 transition-colors"
+                        >
+                          <span className="text-white text-xs font-bold">×</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                   <div className="text-center">
@@ -195,8 +231,7 @@ export function GeneralSettings({ onLogout }: GeneralSettingsProps) {
                     <div className="flex items-center">
                       <input 
                         type="checkbox" 
-                        checked={formData.enableVatMobile}
-                        onChange={(e) => handleInputChange('enableVatMobile', e.target.checked)}
+                        defaultChecked
                         className="mr-2 w-4 h-4 text-teal-600 border-gray-300 rounded focus:ring-teal-500"
                       />
                       <span className="text-sm text-gray-700">Enable VAT</span>
@@ -285,38 +320,10 @@ export function GeneralSettings({ onLogout }: GeneralSettingsProps) {
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Enable VAT in Mobile?
-                    </label>
-                    <div className="flex items-center">
-                      <div className="relative">
-                        <input 
-                          type="checkbox" 
-                          checked={formData.enableVatMobile}
-                          onChange={(e) => handleInputChange('enableVatMobile', e.target.checked)}
-                          className="sr-only"
-                        />
-                        <div className={`w-11 h-6 rounded-full transition-colors ${formData.enableVatMobile ? 'bg-orange-400' : 'bg-gray-300'}`}>
-                          <div className={`w-5 h-5 bg-white rounded-full shadow transform transition-transform ${formData.enableVatMobile ? 'translate-x-5' : 'translate-x-0'} mt-0.5 ml-0.5`}></div>
-                        </div>
-                      </div>
-                      <span className="ml-3 text-sm text-gray-700">Enable</span>
-                    </div>
-                  </div>
+
                 </div>
 
-                {/* Footer */}
-                <div className="mt-8 pt-6 border-t border-gray-200">
-                  <div className="flex justify-between items-center">
-                    <div className="text-sm text-blue-600">
-                      Value of Money
-                    </div>
-                    <div className="text-sm text-gray-500">
-                      All rights reserved © 2025 VoM.
-                    </div>
-                  </div>
-                </div>
+
               </div>
             </div>
           </div>
