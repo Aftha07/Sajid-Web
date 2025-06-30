@@ -2,17 +2,25 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 import { 
   companyLoginSchema, 
   insertCustomerSchema,
   insertProformaInvoiceSchema,
   insertInvoiceSchema,
+  generalSettings,
+  accountingSettings,
   type CompanyLoginData,
   type Customer,
   type InsertCustomer,
   type InsertProformaInvoice,
   type InsertInvoice,
-  type Invoice
+  type Invoice,
+  type GeneralSettings,
+  type InsertGeneralSettings,
+  type AccountingSettings,
+  type InsertAccountingSettings
 } from "@shared/schema";
 import bcrypt from "bcrypt";
 import { nanoid } from "nanoid";
@@ -817,20 +825,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Accounting settings routes
   app.post('/api/settings/accounting', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
-      
-      const accountingSettings = {
-        userId,
-        isCompanyUser: req.isCompanyUser,
+      await db.insert(accountingSettings).values({
+        id: 'default',
         ...req.body,
         updatedAt: new Date()
-      };
-      
-      console.log("Saving accounting settings:", accountingSettings);
+      }).onConflictDoUpdate({
+        target: accountingSettings.id,
+        set: {
+          ...req.body,
+          updatedAt: new Date()
+        }
+      });
       
       res.json({ 
-        message: "Accounting settings saved successfully",
-        data: accountingSettings
+        message: "Accounting settings saved successfully"
       });
     } catch (error) {
       console.error("Error saving accounting settings:", error);
@@ -840,10 +848,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/settings/accounting', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
-      
-      // Return default accounting settings
-      const defaultAccountingSettings = {
+      const result = await db.select().from(accountingSettings).where(eq(accountingSettings.id, 'default')).limit(1);
+      const settings = result[0] || {
         yearStartMonth: "January",
         yearStartDay: "1",
         defaultTaxRate: "Vat 15%",
@@ -853,7 +859,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         enableRetention: false
       };
       
-      res.json(defaultAccountingSettings);
+      res.json(settings);
     } catch (error) {
       console.error("Error fetching accounting settings:", error);
       res.status(500).json({ message: "Failed to fetch accounting settings" });

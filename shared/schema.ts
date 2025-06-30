@@ -8,6 +8,7 @@ import {
   decimal,
   integer,
   boolean,
+  date,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -184,6 +185,46 @@ export type Expense = typeof expenses.$inferSelect;
 
 export type InsertProformaInvoice = typeof proformaInvoices.$inferInsert;
 export type ProformaInvoice = typeof proformaInvoices.$inferSelect;
+
+// Settings tables
+export const generalSettings = pgTable("general_settings", {
+  id: varchar("id").primaryKey().default("default"),
+  companyName: varchar("company_name"),
+  companyLogoUrl: varchar("company_logo_url", { length: 500 }),
+  industry: varchar("industry"),
+  companyType: varchar("company_type"),
+  contactPerson: varchar("contact_person"),
+  contactEmail: varchar("contact_email"),
+  contactPhone: varchar("contact_phone"),
+  address: text("address"),
+  city: varchar("city"),
+  country: varchar("country"),
+  postalCode: varchar("postal_code", { length: 50 }),
+  website: varchar("website"),
+  taxNumber: varchar("tax_number"),
+  registrationNumber: varchar("registration_number"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const accountingSettings = pgTable("accounting_settings", {
+  id: varchar("id").primaryKey().default("default"),
+  yearStartMonth: varchar("year_start_month", { length: 50 }).default("January"),
+  yearStartDay: varchar("year_start_day", { length: 10 }).default("1"),
+  defaultTaxRate: varchar("default_tax_rate", { length: 50 }).default("Vat 15%"),
+  booksClosing: boolean("books_closing").default(false),
+  inventorySystem: varchar("inventory_system", { length: 50 }).default("Periodic"),
+  closingDate: date("closing_date"),
+  enableRetention: boolean("enable_retention").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export type InsertGeneralSettings = typeof generalSettings.$inferInsert;
+export type GeneralSettings = typeof generalSettings.$inferSelect;
+
+export type InsertAccountingSettings = typeof accountingSettings.$inferInsert;
+export type AccountingSettings = typeof accountingSettings.$inferSelect;
 
 // Zod schemas
 export const insertCompanyUserSchema = createInsertSchema(companyUsers).omit({
