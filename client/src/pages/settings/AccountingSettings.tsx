@@ -32,10 +32,8 @@ export function AccountingSettings({ onLogout }: AccountingSettingsProps) {
   // Save settings mutation
   const saveSettingsMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
-      return await apiRequest('/api/settings/accounting', {
-        method: 'POST',
-        body: data,
-      });
+      const response = await apiRequest('POST', '/api/settings/accounting', data);
+      return await response.json();
     },
     onSuccess: () => {
       toast({
@@ -162,20 +160,12 @@ export function AccountingSettings({ onLogout }: AccountingSettingsProps) {
                       Books Closing <span className="text-blue-500 text-sm">ⓘ</span>
                     </label>
                     <div className="flex items-center">
-                      <div className="relative">
-                        <input 
-                          type="checkbox" 
-                          checked={formData.booksClosing}
-                          onChange={(e) => handleInputChange('booksClosing', e.target.checked)}
-                          className="sr-only"
-                        />
-                        <div 
-                          onClick={() => handleInputChange('booksClosing', !formData.booksClosing)}
-                          className={`w-11 h-6 rounded-full transition-colors cursor-pointer ${formData.booksClosing ? 'bg-teal-400' : 'bg-gray-300'}`}
-                        >
-                          <div className={`w-5 h-5 bg-white rounded-full shadow transform transition-transform ${formData.booksClosing ? 'translate-x-5' : 'translate-x-0'} mt-0.5 ml-0.5`}></div>
-                        </div>
-                      </div>
+                      <input 
+                        type="checkbox"
+                        checked={formData.booksClosing}
+                        onChange={(e) => handleInputChange('booksClosing', e.target.checked)}
+                        className="w-4 h-4 text-teal-600 border-gray-300 rounded focus:ring-teal-500"
+                      />
                     </div>
                   </div>
 
