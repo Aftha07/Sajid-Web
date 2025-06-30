@@ -1,6 +1,9 @@
 import { useLanguage } from "@/contexts/LanguageContext";
-import { ChevronLeft, Upload } from "lucide-react";
+import { ChevronLeft, Upload, Save } from "lucide-react";
 import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 interface GeneralSettingsProps {
   onLogout: () => void;
@@ -8,6 +11,7 @@ interface GeneralSettingsProps {
 
 export function GeneralSettings({ onLogout }: GeneralSettingsProps) {
   const { t, language } = useLanguage();
+  const { toast } = useToast();
   const [formData, setFormData] = useState({
     companyNameArabic: "مؤسسة السيارة الثانية للمقاولات العامة",
     companyNameEnglish: "Second Support for General Cont. Est",
@@ -20,12 +24,51 @@ export function GeneralSettings({ onLogout }: GeneralSettingsProps) {
     commercialNumber: "2055115472",
     enableVatMobile: true
   });
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+
+  const saveSettingsMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await fetch('/api/settings/general', {
+        method: 'POST',
+        body: JSON.stringify(data),
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+      if (!response.ok) throw new Error('Failed to save settings');
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "General settings saved successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: "Failed to save settings",
+        variant: "destructive",
+      });
+    },
+  });
 
   const handleInputChange = (field: string, value: string | boolean) => {
     setFormData(prev => ({
       ...prev,
       [field]: value
     }));
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setLogoFile(file);
+    }
+  };
+
+  const handleSave = () => {
+    saveSettingsMutation.mutate(formData);
   };
 
   return (
@@ -43,7 +86,14 @@ export function GeneralSettings({ onLogout }: GeneralSettingsProps) {
               </div>
             </div>
             <div className="flex items-center space-x-2">
-              <img src="/api/placeholder/120/40" alt="VoM Logo" className="h-8" />
+              <button 
+                onClick={handleSave}
+                disabled={saveSettingsMutation.isPending}
+                className="flex items-center space-x-2 px-4 py-2 bg-teal-500 text-white rounded-md hover:bg-teal-600 transition-colors disabled:opacity-50"
+              >
+                <Save className="w-4 h-4" />
+                <span>{saveSettingsMutation.isPending ? 'Saving...' : 'Save'}</span>
+              </button>
             </div>
           </div>
         </div>
@@ -55,31 +105,47 @@ export function GeneralSettings({ onLogout }: GeneralSettingsProps) {
                 {/* Logo Section */}
                 <div className="mb-8">
                   <div className="flex items-center justify-center mb-4">
-                    <div className="w-32 h-20 bg-gradient-to-r from-blue-500 to-orange-500 rounded-lg flex items-center justify-center">
-                      <span className="text-white font-bold text-lg">Second Support</span>
+                    <div className="relative">
+                      <div className="w-32 h-20 bg-gradient-to-br from-blue-400 via-blue-500 to-orange-500 rounded-lg flex items-center justify-center shadow-lg">
+                        <span className="text-white font-bold text-lg">Second Support</span>
+                      </div>
+                      <div className="absolute -top-1 -right-1 w-6 h-6 bg-red-500 rounded-full flex items-center justify-center">
+                        <span className="text-white text-xs font-bold">×</span>
+                      </div>
                     </div>
                   </div>
                   <div className="text-center">
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-3">
                       Logo
                     </label>
-                    <div className="flex items-center justify-center">
+                    <div className="flex items-center justify-center space-x-0">
                       <input 
                         type="file" 
                         id="logo-upload"
                         accept="image/*"
+                        onChange={handleFileChange}
                         className="hidden"
                       />
                       <label 
                         htmlFor="logo-upload"
-                        className="flex items-center space-x-2 px-4 py-2 bg-teal-500 text-white rounded cursor-pointer hover:bg-teal-600"
+                        className="flex items-center justify-center px-6 py-2 bg-white border border-gray-300 text-teal-500 rounded-l cursor-pointer hover:bg-gray-50 transition-colors"
+                        style={{ minWidth: '120px' }}
                       >
-                        <span>Choose file</span>
+                        <span className="text-sm">Choose file</span>
                       </label>
-                      <button className="ml-2 px-4 py-2 bg-teal-500 text-white rounded hover:bg-teal-600">
-                        Browse
+                      <button 
+                        onClick={() => document.getElementById('logo-upload')?.click()}
+                        className="px-6 py-2 bg-teal-500 text-white rounded-r hover:bg-teal-600 transition-colors"
+                        style={{ minWidth: '80px' }}
+                      >
+                        <span className="text-sm">Browse</span>
                       </button>
                     </div>
+                    {logoFile && (
+                      <p className="mt-2 text-sm text-gray-600">
+                        Selected: {logoFile.name}
+                      </p>
+                    )}
                   </div>
                 </div>
 

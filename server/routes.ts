@@ -764,6 +764,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Settings routes
+  app.post('/api/settings/general', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      
+      // Here you would save the settings to database
+      // For now, we'll just return success
+      const settingsData = {
+        userId,
+        isCompanyUser: req.isCompanyUser,
+        ...req.body,
+        updatedAt: new Date()
+      };
+      
+      console.log("Saving general settings:", settingsData);
+      
+      res.json({ 
+        message: "General settings saved successfully",
+        data: settingsData
+      });
+    } catch (error) {
+      console.error("Error saving general settings:", error);
+      res.status(500).json({ message: "Failed to save general settings" });
+    }
+  });
+
+  app.get('/api/settings/general', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      
+      // Return default settings for now
+      const defaultSettings = {
+        companyNameArabic: "مؤسسة السيارة الثانية للمقاولات العامة",
+        companyNameEnglish: "Second Support for General Cont. Est",
+        vatName: "",
+        vatNumber: "310183597800003",
+        address: "P.O. Box 2017 - Al-Jubayl 31951 King Khalid IBn Abdulaziz St, Kingdom of Saudi Arabia",
+        mobile: "530155514",
+        country: "Saudi Arabia",
+        language: "English",
+        commercialNumber: "2055115472",
+        enableVatMobile: true
+      };
+      
+      res.json(defaultSettings);
+    } catch (error) {
+      console.error("Error fetching general settings:", error);
+      res.status(500).json({ message: "Failed to fetch general settings" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
