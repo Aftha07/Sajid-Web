@@ -93,8 +93,10 @@ function ProductList() {
                     Product
                   </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem>
-                  Service
+                <DropdownMenuItem asChild>
+                  <Link href="/services/create" className="w-full cursor-pointer">
+                    Service
+                  </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem>
                   Expense

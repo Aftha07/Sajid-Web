@@ -7,6 +7,7 @@ import { InvoiceManagement } from "@/components/InvoiceManagement";
 import { ZATCACompliance } from "@/components/ZATCACompliance";
 import ProductList from "@/pages/products/ProductList";
 import ProductCreate from "@/pages/products/ProductCreate";
+import ServiceCreate from "@/pages/products/ServiceCreate";
 import { CustomerList } from "@/pages/sales/CustomerListFixed";
 import { CustomerCreate } from "@/pages/sales/CustomerCreate";
 import { QuotationList } from "@/pages/sales/QuotationList";
@@ -86,6 +87,9 @@ export default function Home() {
     }
     if (location === "/products/create") {
       return <ProductCreate />;
+    }
+    if (location === "/services/create") {
+      return <ServiceCreate />;
     }
     
     switch (location) {

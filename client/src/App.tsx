@@ -57,6 +57,7 @@ function Router() {
           {/* Products/Services Routes */}
           <Route path="/products/services" component={Home} />
           <Route path="/products/create" component={Home} />
+          <Route path="/services/create" component={Home} />
           <Route path="/products/categories" component={Home} />
           <Route path="/products/units" component={Home} />
           
