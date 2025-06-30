@@ -1,59 +1,257 @@
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Sidebar } from "@/components/Sidebar";
+import { ChevronLeft, Upload } from "lucide-react";
+import { useState } from "react";
 
 interface GeneralSettingsProps {
   onLogout: () => void;
 }
 
 export function GeneralSettings({ onLogout }: GeneralSettingsProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const [formData, setFormData] = useState({
+    companyNameArabic: "مؤسسة السيارة الثانية للمقاولات العامة",
+    companyNameEnglish: "Second Support for General Cont. Est",
+    vatName: "",
+    vatNumber: "310183597800003",
+    address: "P.O. Box 2017 - Al-Jubayl 31951 King Khalid IBn Abdulaziz St, Kingdom of Saudi Arabia",
+    mobile: "530155514",
+    country: "Saudi Arabia",
+    language: "English",
+    commercialNumber: "2055115472",
+    enableVatMobile: true
+  });
+
+  const handleInputChange = (field: string, value: string | boolean) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
 
   return (
     <div className="flex h-screen bg-gray-50">
       <Sidebar onLogout={onLogout} />
       <div className="flex-1 flex flex-col overflow-hidden">
-        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50">
-          <div className="container mx-auto px-6 py-8">
-            <div className="bg-white rounded-lg shadow-sm">
-              <div className="px-6 py-4 border-b border-gray-200">
-                <h1 className="text-2xl font-semibold text-gray-900">{t('General Settings')}</h1>
+        <div className="bg-white border-b border-gray-200">
+          <div className="px-6 py-4 flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <button className="p-2 hover:bg-gray-100 rounded-md">
+                <ChevronLeft className="w-5 h-5 text-gray-600" />
+              </button>
+              <div>
+                <nav className="text-sm text-gray-500">
+                  Settings / General Settings
+                </nav>
               </div>
+            </div>
+            <div className="flex items-center space-x-2">
+              <img src="/api/placeholder/120/40" alt="VoM Logo" className="h-8" />
+            </div>
+          </div>
+        </div>
+
+        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50 p-6">
+          <div className="max-w-4xl mx-auto">
+            <div className="bg-white rounded-lg shadow-sm">
               <div className="p-6">
-                <p className="text-gray-600 mb-4">Configure general application settings</p>
-                <div className="space-y-6">
+                {/* Logo Section */}
+                <div className="mb-8">
+                  <div className="flex items-center justify-center mb-4">
+                    <div className="w-32 h-20 bg-gradient-to-r from-blue-500 to-orange-500 rounded-lg flex items-center justify-center">
+                      <span className="text-white font-bold text-lg">Second Support</span>
+                    </div>
+                  </div>
+                  <div className="text-center">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Logo
+                    </label>
+                    <div className="flex items-center justify-center">
+                      <input 
+                        type="file" 
+                        id="logo-upload"
+                        accept="image/*"
+                        className="hidden"
+                      />
+                      <label 
+                        htmlFor="logo-upload"
+                        className="flex items-center space-x-2 px-4 py-2 bg-teal-500 text-white rounded cursor-pointer hover:bg-teal-600"
+                      >
+                        <span>Choose file</span>
+                      </label>
+                      <button className="ml-2 px-4 py-2 bg-teal-500 text-white rounded hover:bg-teal-600">
+                        Browse
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Form Fields */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Company Name
+                      Company Name in Arabic *
                     </label>
                     <input 
                       type="text" 
+                      value={formData.companyNameArabic}
+                      onChange={(e) => handleInputChange('companyNameArabic', e.target.value)}
                       className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
-                      placeholder="Enter company name"
+                      dir="rtl"
                     />
                   </div>
+
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Currency
+                      Company Name in English *
                     </label>
-                    <select className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500">
-                      <option value="SAR">Saudi Riyal (SAR)</option>
-                      <option value="USD">US Dollar (USD)</option>
-                      <option value="EUR">Euro (EUR)</option>
-                    </select>
+                    <input 
+                      type="text" 
+                      value={formData.companyNameEnglish}
+                      onChange={(e) => handleInputChange('companyNameEnglish', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
                   </div>
+
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Time Zone
+                      VAT Name
                     </label>
-                    <select className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500">
-                      <option value="Asia/Riyadh">Asia/Riyadh</option>
-                      <option value="UTC">UTC</option>
+                    <input 
+                      type="text" 
+                      value={formData.vatName}
+                      onChange={(e) => handleInputChange('vatName', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Taxable?
+                    </label>
+                    <div className="flex items-center">
+                      <input 
+                        type="checkbox" 
+                        checked={formData.enableVatMobile}
+                        onChange={(e) => handleInputChange('enableVatMobile', e.target.checked)}
+                        className="mr-2 w-4 h-4 text-teal-600 border-gray-300 rounded focus:ring-teal-500"
+                      />
+                      <span className="text-sm text-gray-700">Enable VAT</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Vat Registration Number *
+                    </label>
+                    <input 
+                      type="text" 
+                      value={formData.vatNumber}
+                      onChange={(e) => handleInputChange('vatNumber', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                  </div>
+
+                  <div className="lg:col-span-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Address *
+                    </label>
+                    <textarea 
+                      rows={3}
+                      value={formData.address}
+                      onChange={(e) => handleInputChange('address', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Mobile
+                    </label>
+                    <div className="flex">
+                      <select className="px-3 py-2 border border-gray-300 border-r-0 rounded-l-md focus:outline-none focus:ring-2 focus:ring-teal-500 bg-gray-50">
+                        <option value="+966">Saudi Arabia (+966)</option>
+                      </select>
+                      <input 
+                        type="text" 
+                        value={formData.mobile}
+                        onChange={(e) => handleInputChange('mobile', e.target.value)}
+                        className="flex-1 px-3 py-2 border border-gray-300 rounded-r-md focus:outline-none focus:ring-2 focus:ring-teal-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Country *
+                    </label>
+                    <select 
+                      value={formData.country}
+                      onChange={(e) => handleInputChange('country', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    >
+                      <option value="Saudi Arabia">🇸🇦 Saudi Arabia (المملكة العربية السعودية)</option>
+                      <option value="UAE">🇦🇪 United Arab Emirates</option>
+                      <option value="Kuwait">🇰🇼 Kuwait</option>
                     </select>
                   </div>
-                  <div className="pt-4">
-                    <button className="bg-teal-500 text-white px-6 py-2 rounded-md hover:bg-teal-600 transition-colors">
-                      Save Settings
-                    </button>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Preferred language
+                    </label>
+                    <select 
+                      value={formData.language}
+                      onChange={(e) => handleInputChange('language', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    >
+                      <option value="English">English</option>
+                      <option value="Arabic">العربية</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Commercial number
+                    </label>
+                    <input 
+                      type="text" 
+                      value={formData.commercialNumber}
+                      onChange={(e) => handleInputChange('commercialNumber', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Enable VAT in Mobile?
+                    </label>
+                    <div className="flex items-center">
+                      <div className="relative">
+                        <input 
+                          type="checkbox" 
+                          checked={formData.enableVatMobile}
+                          onChange={(e) => handleInputChange('enableVatMobile', e.target.checked)}
+                          className="sr-only"
+                        />
+                        <div className={`w-11 h-6 rounded-full transition-colors ${formData.enableVatMobile ? 'bg-orange-400' : 'bg-gray-300'}`}>
+                          <div className={`w-5 h-5 bg-white rounded-full shadow transform transition-transform ${formData.enableVatMobile ? 'translate-x-5' : 'translate-x-0'} mt-0.5 ml-0.5`}></div>
+                        </div>
+                      </div>
+                      <span className="ml-3 text-sm text-gray-700">Enable</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Footer */}
+                <div className="mt-8 pt-6 border-t border-gray-200">
+                  <div className="flex justify-between items-center">
+                    <div className="text-sm text-blue-600">
+                      Value of Money
+                    </div>
+                    <div className="text-sm text-gray-500">
+                      All rights reserved © 2025 VoM.
+                    </div>
                   </div>
                 </div>
               </div>
