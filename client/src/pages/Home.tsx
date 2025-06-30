@@ -81,6 +81,12 @@ export default function Home() {
     if (location === "/settings/taxes") {
       return <Taxes onLogout={handleLogout} />;
     }
+    if (location === "/products/services") {
+      return <ProductList />;
+    }
+    if (location === "/products/create") {
+      return <ProductCreate />;
+    }
     
     switch (location) {
       case "/invoices":
@@ -101,10 +107,7 @@ export default function Home() {
             <p className="text-gray-600">Financial reports coming soon...</p>
           </div>
         );
-      case "/products/services":
-        return <ProductList />;
-      case "/products/create":
-        return <ProductCreate />;
+
       default:
         return <VoMDashboard onLogout={handleLogout} />;
     }
