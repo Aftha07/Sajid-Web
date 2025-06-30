@@ -9,10 +9,12 @@ import {
   insertCustomerSchema,
   insertProformaInvoiceSchema,
   insertInvoiceSchema,
+  insertProductSchema,
   generalSettings,
   accountingSettings,
   type CompanyLoginData,
   type Customer,
+  type InsertProduct,
   type InsertCustomer,
   type InsertProformaInvoice,
   type InsertInvoice,
@@ -863,6 +865,74 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching accounting settings:", error);
       res.status(500).json({ message: "Failed to fetch accounting settings" });
+    }
+  });
+
+  // Product routes
+  app.get('/api/products', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      const products = await storage.getProducts(userId, req.isCompanyUser);
+      res.json(products);
+    } catch (error) {
+      console.error("Error fetching products:", error);
+      res.status(500).json({ message: "Failed to fetch products" });
+    }
+  });
+
+  app.get('/api/products/:id', requireAuth, async (req, res) => {
+    try {
+      const product = await storage.getProduct(req.params.id);
+      if (!product) {
+        return res.status(404).json({ message: "Product not found" });
+      }
+      res.json(product);
+    } catch (error) {
+      console.error("Error fetching product:", error);
+      res.status(500).json({ message: "Failed to fetch product" });
+    }
+  });
+
+  app.post('/api/products', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      
+      // Get next product ID
+      const nextProductId = await storage.getNextProductId(userId, req.isCompanyUser);
+      
+      const productData: InsertProduct = {
+        ...insertProductSchema.parse(req.body),
+        productId: nextProductId,
+        companyUserId: req.isCompanyUser ? userId : null,
+        replitUserId: req.isCompanyUser ? null : userId,
+      };
+
+      const product = await storage.createProduct(productData);
+      res.status(201).json(product);
+    } catch (error) {
+      console.error("Error creating product:", error);
+      res.status(500).json({ message: "Failed to create product" });
+    }
+  });
+
+  app.patch('/api/products/:id', requireAuth, async (req, res) => {
+    try {
+      const productData = insertProductSchema.partial().parse(req.body);
+      const product = await storage.updateProduct(req.params.id, productData);
+      res.json(product);
+    } catch (error) {
+      console.error("Error updating product:", error);
+      res.status(500).json({ message: "Failed to update product" });
+    }
+  });
+
+  app.delete('/api/products/:id', requireAuth, async (req, res) => {
+    try {
+      await storage.deleteProduct(req.params.id);
+      res.json({ message: "Product deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting product:", error);
+      res.status(500).json({ message: "Failed to delete product" });
     }
   });
 

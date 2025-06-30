@@ -6,6 +6,7 @@ import {
   customers,
   quotations,
   proformaInvoices,
+  products,
   type User,
   type UpsertUser,
   type CompanyUser,
@@ -20,6 +21,8 @@ import {
   type InsertQuotation,
   type ProformaInvoice,
   type InsertProformaInvoice,
+  type Product,
+  type InsertProduct,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, sql } from "drizzle-orm";
@@ -70,6 +73,14 @@ export interface IStorage {
   // Expense operations
   getExpenses(userId: string, isCompanyUser: boolean): Promise<Expense[]>;
   createExpense(expense: InsertExpense): Promise<Expense>;
+
+  // Product operations
+  getProducts(userId: string, isCompanyUser: boolean): Promise<Product[]>;
+  getProduct(id: string): Promise<Product | undefined>;
+  createProduct(product: InsertProduct): Promise<Product>;
+  updateProduct(id: string, product: Partial<InsertProduct>): Promise<Product>;
+  deleteProduct(id: string): Promise<void>;
+  getNextProductId(userId: string, isCompanyUser: boolean): Promise<string>;
   
   // Statistics
   getFinancialStats(userId: string, isCompanyUser: boolean): Promise<{
@@ -445,6 +456,75 @@ export class DatabaseStorage implements IStorage {
 
     const count = result[0]?.count || 0;
     return `PROFORMA${String(count + 1).padStart(4, '0')}`;
+  }
+
+  // Product operations
+  async getProducts(userId: string, isCompanyUser: boolean): Promise<Product[]> {
+    const condition = isCompanyUser
+      ? eq(products.companyUserId, userId)
+      : eq(products.replitUserId, userId);
+    
+    return await db
+      .select()
+      .from(products)
+      .where(condition)
+      .orderBy(desc(products.createdAt));
+  }
+
+  async getProduct(id: string): Promise<Product | undefined> {
+    const [product] = await db
+      .select()
+      .from(products)
+      .where(eq(products.id, id));
+    return product;
+  }
+
+  async createProduct(productData: InsertProduct): Promise<Product> {
+    const id = nanoid();
+    const [product] = await db
+      .insert(products)
+      .values({
+        ...productData,
+        id,
+      })
+      .returning();
+    return product;
+  }
+
+  async updateProduct(id: string, productData: Partial<InsertProduct>): Promise<Product> {
+    const [product] = await db
+      .update(products)
+      .set({
+        ...productData,
+        updatedAt: new Date(),
+      })
+      .where(eq(products.id, id))
+      .returning();
+    return product;
+  }
+
+  async deleteProduct(id: string): Promise<void> {
+    await db.delete(products).where(eq(products.id, id));
+  }
+
+  async getNextProductId(userId: string, isCompanyUser: boolean): Promise<string> {
+    const condition = isCompanyUser
+      ? eq(products.companyUserId, userId)
+      : eq(products.replitUserId, userId);
+    
+    const lastProduct = await db
+      .select({ productId: products.productId })
+      .from(products)
+      .where(condition)
+      .orderBy(desc(products.createdAt))
+      .limit(1);
+    
+    if (lastProduct.length === 0) {
+      return "Prod-001";
+    }
+    
+    const lastNumber = parseInt(lastProduct[0].productId.split('-')[1]) || 0;
+    return `Prod-${String(lastNumber + 1).padStart(3, '0')}`;
   }
 }
 

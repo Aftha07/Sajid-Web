@@ -5,6 +5,8 @@ import EnterpriseVoMDashboard from "@/components/EnterpriseVoMDashboard";
 import { Sidebar } from "@/components/Sidebar";
 import { InvoiceManagement } from "@/components/InvoiceManagement";
 import { ZATCACompliance } from "@/components/ZATCACompliance";
+import ProductList from "@/pages/products/ProductList";
+import ProductCreate from "@/pages/products/ProductCreate";
 import { CustomerList } from "@/pages/sales/CustomerListFixed";
 import { CustomerCreate } from "@/pages/sales/CustomerCreate";
 import { QuotationList } from "@/pages/sales/QuotationList";
@@ -99,6 +101,10 @@ export default function Home() {
             <p className="text-gray-600">Financial reports coming soon...</p>
           </div>
         );
+      case "/products/services":
+        return <ProductList />;
+      case "/products/create":
+        return <ProductCreate />;
       default:
         return <VoMDashboard onLogout={handleLogout} />;
     }

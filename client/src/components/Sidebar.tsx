@@ -62,9 +62,9 @@ export function Sidebar({ onLogout }: SidebarProps) {
   ];
 
   const productItems = [
-    { href: "/products/items", icon: Circle, label: t('Items') },
-    { href: "/products/services", icon: Circle, label: t('Services') },
-    { href: "/products/inventory", icon: Circle, label: t('Inventory') },
+    { href: "/products/services", icon: Circle, label: t('Products') },
+    { href: "/products/categories", icon: Circle, label: t('Categories') },
+    { href: "/products/units", icon: Circle, label: t('Units') },
   ];
 
   const accountingItems = [
