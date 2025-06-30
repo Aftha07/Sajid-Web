@@ -54,6 +54,13 @@ function Router() {
           <Route path="/sales/customer-receipts" component={Home} />
           <Route path="/sales/transactions" component={Home} />
           
+          {/* Settings Routes */}
+          <Route path="/settings/general" component={Home} />
+          <Route path="/settings/accounting" component={Home} />
+          <Route path="/settings/financial-years" component={Home} />
+          <Route path="/settings/forms-design" component={Home} />
+          <Route path="/settings/taxes" component={Home} />
+          
           {/* Other existing routes */}
           <Route path="/invoices" component={Home} />
           <Route path="/expenses" component={Home} />
