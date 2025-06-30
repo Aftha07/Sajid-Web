@@ -230,6 +230,13 @@ const translations = {
     'Language': 'Language',
     'English': 'English',
     'العربية': 'Arabic',
+    
+    // Settings Menu
+    'General Settings': 'General Settings',
+    'Accounting Settings': 'Accounting Settings',
+    'Financial Years': 'Financial Years',
+    'Forms Design': 'Forms Design',
+    'Taxes': 'Taxes',
   },
   ar: {
     // Login page
@@ -451,6 +458,13 @@ const translations = {
     'Language': 'اللغة',
     'English': 'English',
     'العربية': 'العربية',
+    
+    // Settings Menu
+    'General Settings': 'الإعدادات العامة',
+    'Accounting Settings': 'إعدادات المحاسبة',
+    'Financial Years': 'السنوات المالية',
+    'Forms Design': 'تصميم النماذج',
+    'Taxes': 'الضرائب',
   }
 };
 

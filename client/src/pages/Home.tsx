@@ -11,6 +11,11 @@ import { ProformaInvoiceList } from "@/pages/sales/ProformaInvoiceList";
 import ProformaInvoiceCreate from "@/pages/sales/ProformaInvoiceCreate";
 import { InvoiceList } from "@/pages/sales/InvoiceList";
 import InvoiceCreate from "@/pages/sales/InvoiceCreate";
+import { GeneralSettings } from "@/pages/settings/GeneralSettings";
+import { AccountingSettings } from "@/pages/settings/AccountingSettings";
+import { FinancialYears } from "@/pages/settings/FinancialYears";
+import { FormsDesign } from "@/pages/settings/FormsDesign";
+import { Taxes } from "@/pages/settings/Taxes";
 import { queryClient } from "@/lib/queryClient";
 
 export default function Home() {
@@ -55,6 +60,23 @@ export default function Home() {
           <p className="text-sm text-gray-500 mt-2">Current path: {location}</p>
         </div>
       );
+    }
+    
+    // Settings pages
+    if (location === "/settings/general") {
+      return <GeneralSettings onLogout={handleLogout} />;
+    }
+    if (location === "/settings/accounting") {
+      return <AccountingSettings onLogout={handleLogout} />;
+    }
+    if (location === "/settings/financial-years") {
+      return <FinancialYears onLogout={handleLogout} />;
+    }
+    if (location === "/settings/forms-design") {
+      return <FormsDesign onLogout={handleLogout} />;
+    }
+    if (location === "/settings/taxes") {
+      return <Taxes onLogout={handleLogout} />;
     }
     
     switch (location) {

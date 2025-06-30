@@ -19,7 +19,12 @@ import {
   HelpCircle,
   ShoppingBag,
   Calculator,
-  LogOut
+  LogOut,
+  Settings,
+  Cog,
+  Calendar,
+  FileEdit,
+  DollarSign
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { cn } from "@/lib/utils";
@@ -36,6 +41,7 @@ export function Sidebar({ onLogout }: SidebarProps) {
   const [purchasesExpanded, setPurchasesExpanded] = useState(false);
   const [productsExpanded, setProductsExpanded] = useState(false);
   const [accountingExpanded, setAccountingExpanded] = useState(false);
+  const [settingsExpanded, setSettingsExpanded] = useState(false);
 
   const salesItems = [
     { href: "/sales/customers", icon: Circle, label: t('Customers') },
@@ -65,6 +71,14 @@ export function Sidebar({ onLogout }: SidebarProps) {
     { href: "/accounting/chart-of-accounts", icon: Circle, label: t('Chart of Accounts') },
     { href: "/accounting/journal-entries", icon: Circle, label: t('Journal Entries') },
     { href: "/accounting/trial-balance", icon: Circle, label: t('Trial Balance') },
+  ];
+
+  const settingsItems = [
+    { href: "/settings/general", icon: Circle, label: t('General Settings') },
+    { href: "/settings/accounting", icon: Circle, label: t('Accounting Settings') },
+    { href: "/settings/financial-years", icon: Circle, label: t('Financial Years') },
+    { href: "/settings/forms-design", icon: Circle, label: t('Forms Design') },
+    { href: "/settings/taxes", icon: Circle, label: t('Taxes') },
   ];
 
   const isActive = (href: string) => location === href;
@@ -220,6 +234,40 @@ export function Sidebar({ onLogout }: SidebarProps) {
                   isActive(item.href) 
                     ? "bg-purple-100 text-purple-700" 
                     : "text-gray-600 hover:bg-gray-100"
+                )}>
+                  <item.icon className="w-3 h-3" />
+                  <span>{item.label}</span>
+                </div>
+              </Link>
+            ))}
+          </CollapsibleContent>
+        </Collapsible>
+
+        {/* Settings Section */}
+        <Collapsible open={settingsExpanded} onOpenChange={setSettingsExpanded}>
+          <CollapsibleTrigger asChild>
+            <Button
+              variant="ghost"
+              className={cn(
+                "w-full justify-between px-3 py-2 text-left font-medium mt-1",
+                (settingsExpanded || isParentActive(settingsItems)) && "bg-teal-500 text-white"
+              )}
+            >
+              <div className="flex items-center space-x-2">
+                <Settings className="w-4 h-4" />
+                <span>{t('Settings')}</span>
+              </div>
+              <ChevronDown className={cn("w-4 h-4 transition-transform", settingsExpanded && "rotate-180")} />
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="pl-4 mt-1 space-y-1 bg-teal-100">
+            {settingsItems.map((item) => (
+              <Link key={item.href} href={item.href}>
+                <div className={cn(
+                  "flex items-center space-x-2 px-3 py-2 text-sm rounded transition-colors cursor-pointer",
+                  isActive(item.href) 
+                    ? "bg-teal-200 text-teal-800" 
+                    : "text-teal-700 hover:bg-teal-200"
                 )}>
                   <item.icon className="w-3 h-3" />
                   <span>{item.label}</span>
