@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -19,11 +19,12 @@ import { Link } from "wouter";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { FileUpload } from "@/components/ui/file-upload";
+import type { Customer } from "@shared/schema";
 
 const quotationSchema = z.object({
   referenceId: z.string().min(1, "Reference ID is required"),
   description: z.string().optional(),
-  customer: z.string().min(1, "Customer is required"),
+  customerId: z.string().min(1, "Customer is required"),
   issueDate: z.string().min(1, "Issue date is required"),
   dueDate: z.string().min(1, "Due date is required"),
   items: z.array(z.object({
@@ -49,6 +50,12 @@ export default function QuotationCreate() {
   const [termsExpanded, setTermsExpanded] = useState(false);
   const [notesExpanded, setNotesExpanded] = useState(false);
   const [attachmentsExpanded, setAttachmentsExpanded] = useState(false);
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+
+  // Fetch customers
+  const { data: customers = [] } = useQuery<Customer[]>({
+    queryKey: ["/api/customers"],
+  });
   const [termsContent, setTermsContent] = useState("");
   const [notesContent, setNotesContent] = useState("");
 
@@ -57,7 +64,7 @@ export default function QuotationCreate() {
       // Transform form data to match backend schema
       const quotationData = {
         referenceId: data.referenceId,
-        customerId: data.customer,
+        customerId: data.customerId,
         description: data.description || "",
         issueDate: new Date(data.issueDate).toISOString(),
         dueDate: new Date(data.dueDate).toISOString(),
@@ -93,6 +100,7 @@ export default function QuotationCreate() {
     resolver: zodResolver(quotationSchema),
     defaultValues: {
       referenceId: "QUO0003",
+      customerId: "",
       issueDate: "22-06-2025",
       dueDate: "22-06-2025",
       termsAndConditions: "",
@@ -111,6 +119,17 @@ export default function QuotationCreate() {
       ],
     },
   });
+
+  // Update selected customer when customerId changes
+  const watchedCustomerId = form.watch("customerId");
+  useEffect(() => {
+    if (watchedCustomerId && customers.length > 0) {
+      const customer = customers.find((c: Customer) => c.id === watchedCustomerId);
+      setSelectedCustomer(customer || null);
+    } else {
+      setSelectedCustomer(null);
+    }
+  }, [watchedCustomerId, customers]);
 
   const addNewItem = () => {
     const currentItems = form.getValues("items");
@@ -214,14 +233,16 @@ export default function QuotationCreate() {
                     <Label htmlFor="customer">
                       {t('Customer')} <span className="text-red-500">*</span>
                     </Label>
-                    <Select value={form.watch("customer")} onValueChange={(value) => form.setValue("customer", value)}>
+                    <Select value={form.watch("customerId")} onValueChange={(value) => form.setValue("customerId", value)}>
                       <SelectTrigger className="mt-1">
                         <SelectValue placeholder={t('Please select customer')} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="customer1">Customer 1</SelectItem>
-                        <SelectItem value="customer2">Customer 2</SelectItem>
-                        <SelectItem value="customer3">Customer 3</SelectItem>
+                        {customers.map((customer: Customer) => (
+                          <SelectItem key={customer.id} value={customer.id}>
+                            {customer.customerName}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -448,16 +469,29 @@ export default function QuotationCreate() {
                   <h3 className="font-semibold text-lg mb-4">{t('Customer Details')}:</h3>
                 </div>
                 <div>
+                  <Label className="text-sm font-medium">{t('Customer Name')}:</Label>
+                  <p className="text-sm text-gray-600 mt-1">{selectedCustomer?.customerName || "-"}</p>
+                </div>
+                <div>
                   <Label className="text-sm font-medium">{t('Phone')}:</Label>
-                  <p className="text-sm text-gray-600 mt-1">-</p>
+                  <p className="text-sm text-gray-600 mt-1">{selectedCustomer?.phoneNumber || "-"}</p>
                 </div>
                 <div>
                   <Label className="text-sm font-medium">{t('Email')}:</Label>
-                  <p className="text-sm text-gray-600 mt-1">-</p>
+                  <p className="text-sm text-gray-600 mt-1">{selectedCustomer?.email || "-"}</p>
                 </div>
                 <div>
-                  <Label className="text-sm font-medium">{t('Outstanding Balance')}:</Label>
-                  <p className="text-sm text-gray-600 mt-1">-</p>
+                  <Label className="text-sm font-medium">{t('Address')}:</Label>
+                  <p className="text-sm text-gray-600 mt-1">
+                    {selectedCustomer?.address ? 
+                      `${selectedCustomer.address}${selectedCustomer.city ? `, ${selectedCustomer.city}` : ''}` 
+                      : "-"
+                    }
+                  </p>
+                </div>
+                <div>
+                  <Label className="text-sm font-medium">{t('Status')}:</Label>
+                  <p className="text-sm text-gray-600 mt-1">{selectedCustomer?.status || "-"}</p>
                 </div>
               </CardContent>
             </Card>
