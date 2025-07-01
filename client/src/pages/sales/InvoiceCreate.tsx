@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -123,7 +123,7 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
   }, [form.watch("customerId"), customers]);
 
   // Calculate totals when items change
-  const calculateTotals = () => {
+  const calculateTotals = useCallback(() => {
     let subtotal = 0;
     let totalVat = 0;
 
@@ -140,28 +140,36 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
       subtotal += amount;
       totalVat += vatValue;
 
-      // Update individual item calculations
-      form.setValue(`items.${index}.amount`, amount.toFixed(2));
-      form.setValue(`items.${index}.vatValue`, vatValue.toFixed(2));
+      // Update individual item calculations without triggering watch
+      const currentAmount = form.getValues(`items.${index}.amount`);
+      const currentVatValue = form.getValues(`items.${index}.vatValue`);
+      
+      if (currentAmount !== amount.toFixed(2)) {
+        form.setValue(`items.${index}.amount`, amount.toFixed(2), { shouldValidate: false, shouldDirty: false });
+      }
+      if (currentVatValue !== vatValue.toFixed(2)) {
+        form.setValue(`items.${index}.vatValue`, vatValue.toFixed(2), { shouldValidate: false, shouldDirty: false });
+      }
     });
 
     const discountPercent = parseFloat(form.getValues("discountPercent") || "0") || 0;
     const discount = (subtotal * discountPercent) / 100;
     const total = subtotal - discount + totalVat;
 
-    form.setValue("subtotal", subtotal.toFixed(2));
-    form.setValue("discount", discount.toFixed(2));
-    form.setValue("vatAmount", totalVat.toFixed(2));
-    form.setValue("totalAmount", total.toFixed(2));
-  };
-
-  // Watch for changes and recalculate
-  useEffect(() => {
-    const subscription = form.watch(() => {
-      calculateTotals();
-    });
-    return () => subscription.unsubscribe();
+    // Update totals without triggering watch
+    form.setValue("subtotal", subtotal.toFixed(2), { shouldValidate: false, shouldDirty: false });
+    form.setValue("discount", discount.toFixed(2), { shouldValidate: false, shouldDirty: false });
+    form.setValue("vatAmount", totalVat.toFixed(2), { shouldValidate: false, shouldDirty: false });
+    form.setValue("totalAmount", total.toFixed(2), { shouldValidate: false, shouldDirty: false });
   }, [form]);
+
+  // Watch for specific field changes and recalculate
+  const watchedItems = form.watch("items");
+  const watchedDiscountPercent = form.watch("discountPercent");
+  
+  useEffect(() => {
+    calculateTotals();
+  }, [watchedItems, watchedDiscountPercent, calculateTotals]);
 
   const createInvoiceMutation = useMutation({
     mutationFn: async (data: InvoiceFormData) => {
