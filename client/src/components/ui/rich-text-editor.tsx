@@ -2,9 +2,6 @@ import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import TextAlign from '@tiptap/extension-text-align'
 import Underline from '@tiptap/extension-underline'
-import ListItem from '@tiptap/extension-list-item'
-import BulletList from '@tiptap/extension-bullet-list'
-import OrderedList from '@tiptap/extension-ordered-list'
 import { Button } from '@/components/ui/button'
 import { 
   Bold, 
@@ -37,9 +34,6 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
         types: ['heading', 'paragraph'],
       }),
       Underline,
-      ListItem,
-      BulletList,
-      OrderedList,
     ],
     content,
     onUpdate: ({ editor }) => {

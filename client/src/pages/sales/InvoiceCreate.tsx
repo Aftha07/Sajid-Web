@@ -10,12 +10,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { apiRequest } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
-import { ArrowLeft, Calendar as CalendarIcon, Plus, Trash2, FileText, Save } from "lucide-react";
+import { ArrowLeft, Calendar as CalendarIcon, Plus, Trash2, FileText, Save, ChevronDown } from "lucide-react";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
+import { FileUpload } from "@/components/ui/file-upload";
 import { useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -32,6 +35,8 @@ const invoiceFormSchema = insertInvoiceSchema.extend({
     vatValue: z.string().default("0"),
     amount: z.string().default("0"),
   })).min(1, "At least one item is required"),
+  termsAndConditions: z.string().optional(),
+  notes: z.string().optional(),
 });
 
 type InvoiceFormData = z.infer<typeof invoiceFormSchema>;
@@ -47,6 +52,11 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
   const [, setLocation] = useLocation();
 
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const [termsExpanded, setTermsExpanded] = useState(false);
+  const [notesExpanded, setNotesExpanded] = useState(false);
+  const [attachmentsExpanded, setAttachmentsExpanded] = useState(false);
+  const [termsContent, setTermsContent] = useState("");
+  const [notesContent, setNotesContent] = useState("");
 
   const { data: customers = [] } = useQuery<Customer[]>({
     queryKey: ["/api/customers"],
@@ -69,6 +79,8 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
       costCenter: "Main Center",
       paymentTerm: "",
       supplyDate: new Date(),
+      termsAndConditions: "",
+      notes: "",
       items: [
         {
           product: "",
@@ -616,6 +628,83 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
                     </div>
                   </CardContent>
                 </Card>
+
+                {/* Collapsible Sections */}
+                <div className="space-y-4">
+                  {/* Terms and Conditions */}
+                  <Card>
+                    <Collapsible open={termsExpanded} onOpenChange={setTermsExpanded}>
+                      <CollapsibleTrigger asChild>
+                        <Button variant="ghost" className="w-full justify-between p-4">
+                          <span className="font-semibold">{t('Terms and Conditions')}</span>
+                          <ChevronDown className={`w-4 h-4 transition-transform ${termsExpanded ? 'rotate-180' : ''}`} />
+                        </Button>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent>
+                        <CardContent className="pt-0">
+                          <RichTextEditor
+                            content={termsContent}
+                            onChange={(content) => {
+                              setTermsContent(content);
+                              form.setValue("termsAndConditions", content);
+                            }}
+                            placeholder={t('Enter terms and conditions')}
+                          />
+                        </CardContent>
+                      </CollapsibleContent>
+                    </Collapsible>
+                  </Card>
+
+                  {/* Notes */}
+                  <Card>
+                    <Collapsible open={notesExpanded} onOpenChange={setNotesExpanded}>
+                      <CollapsibleTrigger asChild>
+                        <Button variant="ghost" className="w-full justify-between p-4">
+                          <span className="font-semibold">{t('Notes')}</span>
+                          <ChevronDown className={`w-4 h-4 transition-transform ${notesExpanded ? 'rotate-180' : ''}`} />
+                        </Button>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent>
+                        <CardContent className="pt-0">
+                          <RichTextEditor
+                            content={notesContent}
+                            onChange={(content) => {
+                              setNotesContent(content);
+                              form.setValue("notes", content);
+                            }}
+                            placeholder={t('Enter additional notes')}
+                          />
+                        </CardContent>
+                      </CollapsibleContent>
+                    </Collapsible>
+                  </Card>
+
+                  {/* Attachments */}
+                  <Card>
+                    <Collapsible open={attachmentsExpanded} onOpenChange={setAttachmentsExpanded}>
+                      <CollapsibleTrigger asChild>
+                        <Button variant="ghost" className="w-full justify-between p-4">
+                          <span className="font-semibold">{t('Attachments')}</span>
+                          <ChevronDown className={`w-4 h-4 transition-transform ${attachmentsExpanded ? 'rotate-180' : ''}`} />
+                        </Button>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent>
+                        <CardContent className="pt-0">
+                          <FileUpload
+                            onFileSelect={(files) => {
+                              if (files) {
+                                console.log("Selected files:", Array.from(files).map(f => f.name));
+                                // TODO: Handle file upload
+                              }
+                            }}
+                            multiple={true}
+                            maxSize={30}
+                          />
+                        </CardContent>
+                      </CollapsibleContent>
+                    </Collapsible>
+                  </Card>
+                </div>
 
                 {/* Submit Button */}
                 <div className="flex justify-end gap-2">
