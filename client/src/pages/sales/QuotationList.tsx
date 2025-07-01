@@ -43,7 +43,7 @@ interface Quotation {
 }
 
 export default function QuotationList() {
-  const [filterExpanded, setFilterExpanded] = useState(true);
+  const [filterExpanded, setFilterExpanded] = useState(false);
   const [customerFilter, setCustomerFilter] = useState("All");
   const [issueDateFrom, setIssueDateFrom] = useState("");
   const [issueDateTo, setIssueDateTo] = useState("");
