@@ -26,10 +26,74 @@ import {
 } from "@shared/schema";
 import bcrypt from "bcrypt";
 import { nanoid } from "nanoid";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
+
+// Configure multer for file uploads
+const storage_config = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const uploadPath = path.join(process.cwd(), 'uploads');
+    if (!fs.existsSync(uploadPath)) {
+      fs.mkdirSync(uploadPath, { recursive: true });
+    }
+    cb(null, uploadPath);
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
+const upload = multer({ 
+  storage: storage_config,
+  limits: {
+    fileSize: 30 * 1024 * 1024, // 30MB limit
+  },
+  fileFilter: (req, file, cb) => {
+    // Allow images
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed!'));
+    }
+  }
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
+
+  // Static files middleware for serving uploaded files
+  app.use('/uploads', (req, res, next) => {
+    const uploadPath = path.join(process.cwd(), 'uploads');
+    return require('express').static(uploadPath)(req, res, next);
+  });
+
+  // File upload endpoint
+  app.post('/api/upload', upload.array('attachments', 10), (req, res) => {
+    try {
+      if (!req.files || !Array.isArray(req.files)) {
+        return res.status(400).json({ message: 'No files uploaded' });
+      }
+
+      const uploadedFiles = req.files.map(file => ({
+        originalName: file.originalname,
+        filename: file.filename,
+        path: `/uploads/${file.filename}`,
+        size: file.size,
+        mimetype: file.mimetype
+      }));
+
+      res.json({ 
+        message: 'Files uploaded successfully',
+        files: uploadedFiles 
+      });
+    } catch (error) {
+      console.error('Upload error:', error);
+      res.status(500).json({ message: 'Upload failed' });
+    }
+  });
 
   // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {

@@ -51,6 +51,7 @@ export default function QuotationCreate() {
   const [notesExpanded, setNotesExpanded] = useState(false);
   const [attachmentsExpanded, setAttachmentsExpanded] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const [attachments, setAttachments] = useState<any[]>([]);
 
   // Fetch customers
   const { data: customers = [] } = useQuery<Customer[]>({
@@ -75,7 +76,10 @@ export default function QuotationCreate() {
         vatAmount: data.items.reduce((sum, item) => sum + item.vatValue, 0),
         vatPercent: 15,
         totalAmount: data.items.reduce((sum, item) => sum + item.amount, 0),
-        status: "draft"
+        status: "draft",
+        termsAndConditions: termsContent,
+        notes: notesContent,
+        attachments: attachments
       };
       
       return await apiRequest("/api/quotations", "POST", quotationData);
@@ -444,16 +448,90 @@ export default function QuotationCreate() {
                   </CollapsibleTrigger>
                   <CollapsibleContent>
                     <CardContent className="pt-0">
-                      <FileUpload
-                        onFileSelect={(files) => {
-                          if (files) {
-                            console.log("Selected files:", Array.from(files).map(f => f.name));
-                            // TODO: Handle file upload
-                          }
-                        }}
-                        multiple={true}
-                        maxSize={30}
-                      />
+                      <div className="space-y-4">
+                        <div className="text-sm text-gray-600 mb-2">
+                          Attachments ( Maximum size is 30MB )
+                        </div>
+                        <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center bg-gray-50">
+                          <input
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            onChange={async (e) => {
+                              const files = e.target.files;
+                              if (files && files.length > 0) {
+                                const formData = new FormData();
+                                Array.from(files).forEach(file => {
+                                  formData.append('attachments', file);
+                                });
+
+                                try {
+                                  const response = await fetch('/api/upload', {
+                                    method: 'POST',
+                                    body: formData
+                                  });
+
+                                  if (response.ok) {
+                                    const result = await response.json();
+                                    setAttachments(prev => [...prev, ...result.files]);
+                                    toast({
+                                      title: "Success",
+                                      description: `${result.files.length} files uploaded successfully`,
+                                    });
+                                  } else {
+                                    throw new Error('Upload failed');
+                                  }
+                                } catch (error) {
+                                  toast({
+                                    title: "Error",
+                                    description: "Failed to upload files",
+                                    variant: "destructive",
+                                  });
+                                }
+                              }
+                            }}
+                            className="hidden"
+                            id="attachment-upload"
+                          />
+                          <label
+                            htmlFor="attachment-upload"
+                            className="cursor-pointer inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500"
+                          >
+                            <Plus className="w-4 h-4 mr-2" />
+                            {t('Choose Files')}
+                          </label>
+                          <p className="text-xs text-gray-500 mt-2">
+                            {t('Upload images to attach to this quotation')}
+                          </p>
+                        </div>
+
+                        {/* Display uploaded attachments */}
+                        {attachments.length > 0 && (
+                          <div className="space-y-2">
+                            <h4 className="text-sm font-medium">{t('Uploaded Files')}:</h4>
+                            <div className="grid grid-cols-2 gap-4">
+                              {attachments.map((file, index) => (
+                                <div key={index} className="relative">
+                                  <img
+                                    src={file.path}
+                                    alt={file.originalName}
+                                    className="w-full h-32 object-cover rounded-lg border"
+                                  />
+                                  <button
+                                    onClick={() => {
+                                      setAttachments(prev => prev.filter((_, i) => i !== index));
+                                    }}
+                                    className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600"
+                                  >
+                                    ×
+                                  </button>
+                                  <p className="text-xs text-gray-600 mt-1 truncate">{file.originalName}</p>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </CardContent>
                   </CollapsibleContent>
                 </Collapsible>
