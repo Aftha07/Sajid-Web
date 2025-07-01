@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -43,6 +44,7 @@ interface Quotation {
 }
 
 export default function QuotationList() {
+  const [, setLocation] = useLocation();
   const [filterExpanded, setFilterExpanded] = useState(false);
   const [customerFilter, setCustomerFilter] = useState("All");
   const [issueDateFrom, setIssueDateFrom] = useState("");
@@ -113,6 +115,7 @@ export default function QuotationList() {
           <Button 
             className="bg-teal-600 hover:bg-teal-700 text-white"
             size="sm"
+            onClick={() => setLocation("/sales/quotations/create")}
           >
             <Plus className="w-4 h-4 mr-2" />
             Add

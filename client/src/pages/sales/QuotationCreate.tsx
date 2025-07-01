@@ -2,6 +2,10 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { useMutation } from "@tanstack/react-query";
+import { useLocation } from "wouter";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,10 +40,48 @@ type QuotationFormData = z.infer<typeof quotationSchema>;
 
 export default function QuotationCreate() {
   const { t } = useLanguage();
-  const [isLoading, setIsLoading] = useState(false);
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
   const [termsExpanded, setTermsExpanded] = useState(false);
   const [notesExpanded, setNotesExpanded] = useState(false);
   const [attachmentsExpanded, setAttachmentsExpanded] = useState(false);
+
+  const createQuotation = useMutation({
+    mutationFn: async (data: QuotationFormData) => {
+      // Transform form data to match backend schema
+      const quotationData = {
+        referenceId: data.referenceId,
+        customerId: data.customer,
+        description: data.description || "",
+        issueDate: new Date(data.issueDate).toISOString(),
+        dueDate: new Date(data.dueDate).toISOString(),
+        items: data.items,
+        subtotal: data.items.reduce((sum, item) => sum + (item.qty * item.unitPrice), 0),
+        discount: data.items.reduce((sum, item) => sum + (item.qty * item.unitPrice * item.discountPercent / 100), 0),
+        discountPercent: 0,
+        vatAmount: data.items.reduce((sum, item) => sum + item.vatValue, 0),
+        vatPercent: 15,
+        totalAmount: data.items.reduce((sum, item) => sum + item.amount, 0),
+        status: "draft"
+      };
+      
+      return await apiRequest("/api/quotations", "POST", quotationData);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Quotation created successfully",
+      });
+      setLocation("/sales/quotations");
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to create quotation",
+        variant: "destructive",
+      });
+    },
+  });
 
   const form = useForm<QuotationFormData>({
     resolver: zodResolver(quotationSchema),
@@ -85,15 +127,7 @@ export default function QuotationCreate() {
   };
 
   const onSubmit = async (data: QuotationFormData) => {
-    setIsLoading(true);
-    try {
-      console.log("Quotation data:", data);
-      // TODO: Implement quotation creation API call
-    } catch (error) {
-      console.error("Error creating quotation:", error);
-    } finally {
-      setIsLoading(false);
-    }
+    createQuotation.mutate(data);
   };
 
   return (
@@ -114,9 +148,15 @@ export default function QuotationCreate() {
             </div>
           </div>
           <div className="flex items-center space-x-2">
-            <Button variant="outline" size="sm">
+            <Button 
+              variant="outline" 
+              size="sm"
+              type="submit"
+              form="quotation-form"
+              disabled={createQuotation.isPending}
+            >
               <Save className="w-4 h-4 mr-2" />
-              {t('Save')}
+              {createQuotation.isPending ? "Saving..." : t('Save')}
             </Button>
             <div className="flex items-center space-x-2 text-sm text-gray-500">
               <span>Thu, 6:41 AM</span>
@@ -135,7 +175,7 @@ export default function QuotationCreate() {
           <div className="lg:col-span-2">
             <Card>
               <CardContent className="p-6 space-y-6">
-                <form onSubmit={form.handleSubmit(onSubmit)}>
+                <form id="quotation-form" onSubmit={form.handleSubmit(onSubmit)}>
                   {/* Reference ID */}
                   <div className="grid grid-cols-2 gap-4">
                     <div>

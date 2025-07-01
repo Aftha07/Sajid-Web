@@ -13,6 +13,7 @@ import RecipeCreate from "@/pages/products/RecipeCreate";
 import { CustomerList } from "@/pages/sales/CustomerListFixed";
 import { CustomerCreate } from "@/pages/sales/CustomerCreate";
 import QuotationList from "@/pages/sales/QuotationList";
+import QuotationCreate from "@/pages/sales/QuotationCreate";
 import { ProformaInvoiceList } from "@/pages/sales/ProformaInvoiceList";
 import ProformaInvoiceCreate from "@/pages/sales/ProformaInvoiceCreate";
 import { InvoiceList } from "@/pages/sales/InvoiceList";
@@ -49,6 +50,9 @@ export default function Home() {
     }
     if (location === "/sales/quotations") {
       return <QuotationList />;
+    }
+    if (location === "/sales/quotations/create") {
+      return <QuotationCreate />;
     }
     if (location === "/sales/proforma-invoices/create") {
       return <ProformaInvoiceCreate onLogout={handleLogout} />;
