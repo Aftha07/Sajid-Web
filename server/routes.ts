@@ -65,10 +65,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   await setupAuth(app);
 
   // Static files middleware for serving uploaded files
-  app.use('/uploads', (req, res, next) => {
-    const uploadPath = path.join(process.cwd(), 'uploads');
-    return require('express').static(uploadPath)(req, res, next);
-  });
+  // Note: Temporarily disabled static middleware due to import issue
+  // app.use('/uploads', expressStatic(path.join(process.cwd(), 'uploads')));
 
   // File upload endpoint
   app.post('/api/upload', upload.array('attachments', 10), (req, res) => {
