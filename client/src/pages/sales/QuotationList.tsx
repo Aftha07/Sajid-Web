@@ -23,17 +23,23 @@ import { Calendar, ChevronDown, FileText, Eye, Edit, Trash2, Plus } from "lucide
 import { cn } from "@/lib/utils";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
+interface Customer {
+  id: string;
+  customerName: string;
+  email?: string;
+  phone?: string;
+}
+
 interface Quotation {
   id: string;
   referenceId: string;
   customerId: string;
-  customerName: string;
-  issueDate: Date;
-  dueDate: Date;
-  status: 'Draft' | 'Sent' | 'Accepted' | 'Rejected' | 'Expired';
-  discountAmount: number;
-  vatPercentage: number;
-  amount: number;
+  issueDate: string;
+  dueDate: string;
+  status: 'draft' | 'sent' | 'accepted' | 'declined' | 'expired';
+  discount: number;
+  vatPercent: number;
+  totalAmount: number;
 }
 
 export default function QuotationList() {
@@ -45,11 +51,11 @@ export default function QuotationList() {
   const [dueDateTo, setDueDateTo] = useState("");
   const [amountFilter, setAmountFilter] = useState("");
 
-  const { data: quotations = [], isLoading } = useQuery({
+  const { data: quotations = [], isLoading } = useQuery<Quotation[]>({
     queryKey: ["/api/quotations"],
   });
 
-  const { data: customers = [] } = useQuery({
+  const { data: customers = [] } = useQuery<Customer[]>({
     queryKey: ["/api/customers"],
   });
 
@@ -135,9 +141,9 @@ export default function QuotationList() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="All">All</SelectItem>
-                      {customers.map((customer: any) => (
+                      {Array.isArray(customers) && customers.map((customer: any) => (
                         <SelectItem key={customer.id} value={customer.id}>
-                          {customer.companyName || customer.name}
+                          {customer.customerName || 'Unknown Customer'}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -274,24 +280,24 @@ export default function QuotationList() {
                   </TableCell>
                 </TableRow>
               ) : (
-                quotations.map((quotation: any) => (
+                quotations.map((quotation: Quotation) => (
                   <TableRow key={quotation.id}>
                     <TableCell className="text-xs">{quotation.referenceId}</TableCell>
                     <TableCell className="text-xs">
-                      {customers.find((c: any) => c.id === quotation.customerId)?.companyName || 
-                       customers.find((c: any) => c.id === quotation.customerId)?.name || 
-                       'Unknown Customer'}
+                      {Array.isArray(customers) ? 
+                        customers.find((c: any) => c.id === quotation.customerId)?.customerName || 'Unknown Customer'
+                        : 'Unknown Customer'}
                     </TableCell>
                     <TableCell className="text-xs">{formatDate(quotation.issueDate)}</TableCell>
                     <TableCell className="text-xs">{formatDate(quotation.dueDate)}</TableCell>
                     <TableCell>
                       <Badge className={cn("text-xs", getStatusColor(quotation.status))}>
-                        {quotation.status}
+                        {quotation.status.charAt(0).toUpperCase() + quotation.status.slice(1)}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-xs">{formatAmount(quotation.discountAmount || 0)}</TableCell>
-                    <TableCell className="text-xs">{(quotation.vatPercentage || 0).toFixed(2)}%</TableCell>
-                    <TableCell className="text-xs font-medium">{formatAmount(quotation.amount)}</TableCell>
+                    <TableCell className="text-xs">{formatAmount(quotation.discount || 0)}</TableCell>
+                    <TableCell className="text-xs">{(quotation.vatPercent || 0).toFixed(2)}%</TableCell>
+                    <TableCell className="text-xs font-medium">{formatAmount(quotation.totalAmount || 0)}</TableCell>
                     <TableCell>
                       <div className="flex items-center space-x-1">
                         <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-blue-600 hover:text-blue-800">
