@@ -17,6 +17,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { ArrowLeft, Save, Calendar, Plus, Trash2, ChevronDown } from "lucide-react";
 import { Link } from "wouter";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
+import { FileUpload } from "@/components/ui/file-upload";
 
 const quotationSchema = z.object({
   referenceId: z.string().min(1, "Reference ID is required"),
@@ -34,6 +36,8 @@ const quotationSchema = z.object({
     vatValue: z.number(),
     amount: z.number(),
   })),
+  termsAndConditions: z.string().optional(),
+  notes: z.string().optional(),
 });
 
 type QuotationFormData = z.infer<typeof quotationSchema>;
@@ -45,6 +49,8 @@ export default function QuotationCreate() {
   const [termsExpanded, setTermsExpanded] = useState(false);
   const [notesExpanded, setNotesExpanded] = useState(false);
   const [attachmentsExpanded, setAttachmentsExpanded] = useState(false);
+  const [termsContent, setTermsContent] = useState("");
+  const [notesContent, setNotesContent] = useState("");
 
   const createQuotation = useMutation({
     mutationFn: async (data: QuotationFormData) => {
@@ -89,6 +95,8 @@ export default function QuotationCreate() {
       referenceId: "QUO0003",
       issueDate: "22-06-2025",
       dueDate: "22-06-2025",
+      termsAndConditions: "",
+      notes: "",
       items: [
         {
           productService: "",
@@ -367,10 +375,13 @@ export default function QuotationCreate() {
                   </CollapsibleTrigger>
                   <CollapsibleContent>
                     <CardContent className="pt-0">
-                      <Textarea 
+                      <RichTextEditor
+                        content={termsContent}
+                        onChange={(content) => {
+                          setTermsContent(content);
+                          form.setValue("termsAndConditions", content);
+                        }}
                         placeholder={t('Enter terms and conditions')}
-                        rows={4}
-                        className="w-full"
                       />
                     </CardContent>
                   </CollapsibleContent>
@@ -388,10 +399,13 @@ export default function QuotationCreate() {
                   </CollapsibleTrigger>
                   <CollapsibleContent>
                     <CardContent className="pt-0">
-                      <Textarea 
+                      <RichTextEditor
+                        content={notesContent}
+                        onChange={(content) => {
+                          setNotesContent(content);
+                          form.setValue("notes", content);
+                        }}
                         placeholder={t('Enter additional notes')}
-                        rows={4}
-                        className="w-full"
                       />
                     </CardContent>
                   </CollapsibleContent>
@@ -409,15 +423,16 @@ export default function QuotationCreate() {
                   </CollapsibleTrigger>
                   <CollapsibleContent>
                     <CardContent className="pt-0">
-                      <div className="text-sm text-gray-500 mb-4">
-                        {t('Attachments ( Maximum size is 50MB )')}
-                      </div>
-                      <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
-                        <Button variant="outline">
-                          {t('Choose Files')}
-                        </Button>
-                        <p className="text-sm text-gray-500 mt-2">{t('No file chosen')}</p>
-                      </div>
+                      <FileUpload
+                        onFileSelect={(files) => {
+                          if (files) {
+                            console.log("Selected files:", Array.from(files).map(f => f.name));
+                            // TODO: Handle file upload
+                          }
+                        }}
+                        multiple={true}
+                        maxSize={30}
+                      />
                     </CardContent>
                   </CollapsibleContent>
                 </Collapsible>
