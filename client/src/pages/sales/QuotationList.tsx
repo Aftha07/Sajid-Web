@@ -53,9 +53,44 @@ export default function QuotationList() {
   const [dueDateTo, setDueDateTo] = useState("");
   const [amountFilter, setAmountFilter] = useState("");
 
+  const [filterParams, setFilterParams] = useState<URLSearchParams>(new URLSearchParams());
+
   const { data: quotations = [], isLoading } = useQuery<Quotation[]>({
-    queryKey: ["/api/quotations"],
+    queryKey: ["/api/quotations", filterParams.toString()],
+    queryFn: async () => {
+      const url = `/api/quotations${filterParams.toString() ? `?${filterParams.toString()}` : ''}`;
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error('Failed to fetch quotations');
+      }
+      return response.json();
+    },
   });
+
+  const handleApplyFilters = () => {
+    const params = new URLSearchParams();
+    
+    if (customerFilter && customerFilter !== "All") {
+      params.append("customerId", customerFilter);
+    }
+    if (issueDateFrom) {
+      params.append("issueDateFrom", issueDateFrom);
+    }
+    if (issueDateTo) {
+      params.append("issueDateTo", issueDateTo);
+    }
+    if (dueDateFrom) {
+      params.append("dueDateFrom", dueDateFrom);
+    }
+    if (dueDateTo) {
+      params.append("dueDateTo", dueDateTo);
+    }
+    if (amountFilter) {
+      params.append("minAmount", amountFilter);
+    }
+
+    setFilterParams(params);
+  };
 
   const { data: customers = [] } = useQuery<Customer[]>({
     queryKey: ["/api/customers"],
@@ -96,6 +131,7 @@ export default function QuotationList() {
     setDueDateFrom("");
     setDueDateTo("");
     setAmountFilter("");
+    setFilterParams(new URLSearchParams());
   };
 
   return (
@@ -230,7 +266,10 @@ export default function QuotationList() {
 
               {/* Action Buttons */}
               <div className="flex space-x-2 pt-2">
-                <Button className="bg-teal-600 hover:bg-teal-700 text-white px-6">
+                <Button 
+                  className="bg-teal-600 hover:bg-teal-700 text-white px-6"
+                  onClick={handleApplyFilters}
+                >
                   Apply
                 </Button>
                 <Button 
@@ -316,16 +355,75 @@ export default function QuotationList() {
                     <TableCell className="text-xs font-medium">{formatAmount(quotation.totalAmount || 0)}</TableCell>
                     <TableCell>
                       <div className="flex items-center space-x-1">
-                        <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-blue-600 hover:text-blue-800">
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="h-6 w-6 p-0 text-blue-600 hover:text-blue-800"
+                          title="View"
+                        >
                           <Eye className="w-3 h-3" />
                         </Button>
-                        <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-green-600 hover:text-green-800">
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="h-6 w-6 p-0 text-green-600 hover:text-green-800"
+                          title="Edit"
+                        >
                           <Edit className="w-3 h-3" />
                         </Button>
-                        <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-orange-600 hover:text-orange-800">
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="h-6 w-6 p-0 text-orange-600 hover:text-orange-800"
+                          title="Export PDF"
+                          onClick={async () => {
+                            try {
+                              const response = await fetch(`/api/quotations/${quotation.id}/pdf`);
+                              if (response.ok) {
+                                const blob = await response.blob();
+                                const url = window.URL.createObjectURL(blob);
+                                const link = document.createElement('a');
+                                link.href = url;
+                                link.download = `quotation-${quotation.referenceId}.pdf`;
+                                document.body.appendChild(link);
+                                link.click();
+                                document.body.removeChild(link);
+                                window.URL.revokeObjectURL(url);
+                              } else {
+                                alert('Failed to generate PDF');
+                              }
+                            } catch (error) {
+                              console.error('Error downloading PDF:', error);
+                              alert('Error downloading PDF');
+                            }
+                          }}
+                        >
                           <FileText className="w-3 h-3" />
                         </Button>
-                        <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-red-600 hover:text-red-800">
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="h-6 w-6 p-0 text-red-600 hover:text-red-800"
+                          title="Delete"
+                          onClick={async () => {
+                            if (window.confirm('Are you sure you want to delete this quotation?')) {
+                              try {
+                                const response = await fetch(`/api/quotations/${quotation.id}`, {
+                                  method: 'DELETE'
+                                });
+                                if (response.ok) {
+                                  // Refresh the list
+                                  window.location.reload();
+                                } else {
+                                  alert('Failed to delete quotation');
+                                }
+                              } catch (error) {
+                                console.error('Error deleting quotation:', error);
+                                alert('Error deleting quotation');
+                              }
+                            }
+                          }}
+                        >
                           <Trash2 className="w-3 h-3" />
                         </Button>
                       </div>

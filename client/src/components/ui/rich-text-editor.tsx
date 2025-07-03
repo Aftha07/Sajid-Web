@@ -2,6 +2,8 @@ import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import TextAlign from '@tiptap/extension-text-align'
 import Underline from '@tiptap/extension-underline'
+import Link from '@tiptap/extension-link'
+import Image from '@tiptap/extension-image'
 import { Button } from '@/components/ui/button'
 import { 
   Bold, 
@@ -13,8 +15,8 @@ import {
   AlignJustify,
   List,
   ListOrdered,
-  Link,
-  Image,
+  Link as LinkIcon,
+  Image as ImageIcon,
   Maximize2,
   Undo,
   Redo
@@ -34,6 +36,17 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
         types: ['heading', 'paragraph'],
       }),
       Underline,
+      Link.configure({
+        openOnClick: false,
+        HTMLAttributes: {
+          class: 'text-blue-600 underline',
+        },
+      }),
+      Image.configure({
+        HTMLAttributes: {
+          class: 'max-w-full h-auto rounded-lg',
+        },
+      }),
     ],
     content,
     onUpdate: ({ editor }) => {
@@ -163,15 +176,48 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
           variant="ghost"
           size="sm"
           className="h-8 w-8 p-0"
+          onClick={() => {
+            const url = window.prompt('Enter URL');
+            if (url) {
+              editor.chain().focus().toggleLink({ href: url }).run();
+            }
+          }}
         >
-          <Link className="h-4 w-4" />
+          <LinkIcon className="h-4 w-4" />
         </Button>
         <Button
           variant="ghost"
           size="sm"
           className="h-8 w-8 p-0"
+          onClick={() => {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*';
+            input.onchange = async (e) => {
+              const file = (e.target as HTMLInputElement).files?.[0];
+              if (file) {
+                const formData = new FormData();
+                formData.append('image', file);
+                
+                try {
+                  const response = await fetch('/api/upload/image', {
+                    method: 'POST',
+                    body: formData
+                  });
+                  
+                  if (response.ok) {
+                    const result = await response.json();
+                    editor.chain().focus().setImage({ src: result.url }).run();
+                  }
+                } catch (error) {
+                  console.error('Image upload failed:', error);
+                }
+              }
+            };
+            input.click();
+          }}
         >
-          <Image className="h-4 w-4" />
+          <ImageIcon className="h-4 w-4" />
         </Button>
         <Button
           variant="ghost"

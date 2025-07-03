@@ -65,8 +65,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   await setupAuth(app);
 
   // Static files middleware for serving uploaded files
-  // Note: Temporarily disabled static middleware due to import issue
-  // app.use('/uploads', expressStatic(path.join(process.cwd(), 'uploads')));
+  app.use('/uploads', (req, res, next) => {
+    const filePath = path.join(process.cwd(), 'uploads', req.path);
+    if (fs.existsSync(filePath)) {
+      res.sendFile(filePath);
+    } else {
+      res.status(404).json({ message: 'File not found' });
+    }
+  });
 
   // File upload endpoint
   app.post('/api/upload', upload.array('attachments', 10), (req, res) => {
@@ -90,6 +96,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Upload error:', error);
       res.status(500).json({ message: 'Upload failed' });
+    }
+  });
+
+  // Image upload endpoint for rich text editor
+  app.post('/api/upload/image', upload.single('image'), (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: 'No image uploaded' });
+      }
+
+      const imageUrl = `/uploads/${req.file.filename}`;
+      
+      res.json({ 
+        message: 'Image uploaded successfully',
+        url: imageUrl
+      });
+    } catch (error) {
+      console.error('Image upload error:', error);
+      res.status(500).json({ message: 'Image upload failed' });
     }
   });
 
@@ -500,7 +525,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/quotations', requireAuth, async (req: any, res) => {
     try {
       const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
-      const quotations = await storage.getQuotations(userId, req.isCompanyUser);
+      let quotations = await storage.getQuotations(userId, req.isCompanyUser);
+      
+      // Apply filters if provided
+      const { customerId, issueDateFrom, issueDateTo, dueDateFrom, dueDateTo, minAmount, maxAmount } = req.query;
+      
+      if (customerId && customerId !== 'All') {
+        quotations = quotations.filter(q => q.customerId === customerId);
+      }
+      
+      if (issueDateFrom) {
+        const fromDate = new Date(issueDateFrom as string);
+        quotations = quotations.filter(q => new Date(q.issueDate) >= fromDate);
+      }
+      
+      if (issueDateTo) {
+        const toDate = new Date(issueDateTo as string);
+        quotations = quotations.filter(q => new Date(q.issueDate) <= toDate);
+      }
+      
+      if (dueDateFrom) {
+        const fromDate = new Date(dueDateFrom as string);
+        quotations = quotations.filter(q => new Date(q.dueDate) >= fromDate);
+      }
+      
+      if (dueDateTo) {
+        const toDate = new Date(dueDateTo as string);
+        quotations = quotations.filter(q => new Date(q.dueDate) <= toDate);
+      }
+      
+      if (minAmount) {
+        const min = parseFloat(minAmount as string);
+        quotations = quotations.filter(q => parseFloat(q.totalAmount) >= min);
+      }
+      
+      if (maxAmount) {
+        const max = parseFloat(maxAmount as string);
+        quotations = quotations.filter(q => parseFloat(q.totalAmount) <= max);
+      }
+      
       res.json(quotations);
     } catch (error) {
       console.error("Error fetching quotations:", error);
@@ -566,6 +629,110 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting quotation:", error);
       res.status(500).json({ message: "Failed to delete quotation" });
+    }
+  });
+
+  // Export quotation as PDF
+  app.get('/api/quotations/:id/pdf', requireAuth, async (req: any, res) => {
+    try {
+      const quotation = await storage.getQuotation(req.params.id);
+      if (!quotation) {
+        return res.status(404).json({ message: "Quotation not found" });
+      }
+
+      // Get customer details
+      const customer = quotation.customerId ? await storage.getCustomer(quotation.customerId) : null;
+
+      // Import jsPDF dynamically
+      const { jsPDF } = await import('jspdf');
+      require('jspdf-autotable');
+
+      const doc = new (jsPDF as any)();
+      
+      // Set font
+      doc.setFont('helvetica');
+      
+      // Header
+      doc.setFontSize(20);
+      doc.text('QUOTATION', 105, 20, { align: 'center' });
+      
+      // Company info (placeholder - should come from settings)
+      doc.setFontSize(12);
+      doc.text('Your Company Name', 20, 40);
+      doc.text('Your Company Address', 20, 50);
+      doc.text('Phone: +1234567890', 20, 60);
+      doc.text('Email: info@yourcompany.com', 20, 70);
+      
+      // Quotation details
+      doc.text(`Quotation #: ${quotation.referenceId}`, 120, 40);
+      doc.text(`Date: ${new Date(quotation.issueDate).toLocaleDateString()}`, 120, 50);
+      doc.text(`Due Date: ${new Date(quotation.dueDate).toLocaleDateString()}`, 120, 60);
+      doc.text(`Status: ${quotation.status.toUpperCase()}`, 120, 70);
+      
+      // Customer details
+      if (customer) {
+        doc.setFontSize(14);
+        doc.text('Bill To:', 20, 90);
+        doc.setFontSize(12);
+        doc.text(customer.customerName, 20, 100);
+        if (customer.email) doc.text(`Email: ${customer.email}`, 20, 110);
+        if (customer.phone) doc.text(`Phone: ${customer.phone}`, 20, 120);
+        if (customer.city) doc.text(`City: ${customer.city}`, 20, 130);
+      }
+      
+      // Items table
+      const items = Array.isArray(quotation.items) ? quotation.items : [];
+      const tableData = items.map((item: any, index: number) => [
+        index + 1,
+        item.description || item.productService || '',
+        item.qty || 0,
+        `$${(item.unitPrice || 0).toFixed(2)}`,
+        `${(item.discountPercent || 0)}%`,
+        `$${(item.amount || 0).toFixed(2)}`
+      ]);
+      
+      (doc as any).autoTable({
+        startY: 150,
+        head: [['#', 'Description', 'Qty', 'Unit Price', 'Discount', 'Amount']],
+        body: tableData,
+        theme: 'grid',
+        styles: { fontSize: 10 },
+        headStyles: { fillColor: [80, 160, 140] }
+      });
+      
+      // Totals
+      let finalY = (doc as any).lastAutoTable.finalY + 20;
+      const subtotal = parseFloat(quotation.subtotal || '0');
+      const discount = parseFloat(quotation.discount || '0');
+      const vatAmount = parseFloat(quotation.vatAmount || '0');
+      const total = parseFloat(quotation.totalAmount || '0');
+      
+      doc.text(`Subtotal: $${subtotal.toFixed(2)}`, 130, finalY);
+      doc.text(`Discount: $${discount.toFixed(2)}`, 130, finalY + 10);
+      doc.text(`VAT (${quotation.vatPercent || 15}%): $${vatAmount.toFixed(2)}`, 130, finalY + 20);
+      doc.setFontSize(14);
+      doc.text(`Total: $${total.toFixed(2)}`, 130, finalY + 35);
+      
+      // Terms and conditions
+      if (quotation.termsAndConditions) {
+        finalY += 50;
+        doc.setFontSize(12);
+        doc.text('Terms and Conditions:', 20, finalY);
+        const terms = quotation.termsAndConditions.replace(/<[^>]*>/g, ''); // Strip HTML
+        const splitTerms = doc.splitTextToSize(terms, 170);
+        doc.text(splitTerms, 20, finalY + 10);
+      }
+      
+      // Generate PDF buffer
+      const pdfBuffer = doc.output('arraybuffer');
+      
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="quotation-${quotation.referenceId}.pdf"`);
+      res.send(Buffer.from(pdfBuffer));
+      
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      res.status(500).json({ message: "Failed to generate PDF" });
     }
   });
 
