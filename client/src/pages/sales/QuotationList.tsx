@@ -38,9 +38,9 @@ interface Quotation {
   issueDate: string;
   dueDate: string;
   status: 'draft' | 'sent' | 'accepted' | 'declined' | 'expired';
-  discount: number;
-  vatPercent: number;
-  totalAmount: number;
+  discount: number | string;
+  vatPercent: number | string;
+  totalAmount: number | string;
 }
 
 export default function QuotationList() {
@@ -117,11 +117,12 @@ export default function QuotationList() {
     return new Date(dateString).toLocaleDateString('en-GB');
   };
 
-  const formatAmount = (amount: number) => {
+  const formatAmount = (amount: number | string) => {
+    const numAmount = typeof amount === 'string' ? parseFloat(amount) : amount;
     return new Intl.NumberFormat('en-US', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
-    }).format(amount);
+    }).format(numAmount || 0);
   };
 
   const handleClearFilters = () => {
@@ -351,7 +352,7 @@ export default function QuotationList() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-xs">{formatAmount(quotation.discount || 0)}</TableCell>
-                    <TableCell className="text-xs">{(quotation.vatPercent || 0).toFixed(2)}%</TableCell>
+                    <TableCell className="text-xs">{(parseFloat(quotation.vatPercent?.toString() || '0') || 0).toFixed(2)}%</TableCell>
                     <TableCell className="text-xs font-medium">{formatAmount(quotation.totalAmount || 0)}</TableCell>
                     <TableCell>
                       <div className="flex items-center space-x-1">
