@@ -89,6 +89,15 @@ export default function QuotationList() {
     }).format(amount);
   };
 
+  const handleClearFilters = () => {
+    setCustomerFilter("All");
+    setIssueDateFrom("");
+    setIssueDateTo("");
+    setDueDateFrom("");
+    setDueDateTo("");
+    setAmountFilter("");
+  };
+
   return (
     <div className="p-6">
       {/* Header */}
@@ -224,7 +233,11 @@ export default function QuotationList() {
                 <Button className="bg-teal-600 hover:bg-teal-700 text-white px-6">
                   Apply
                 </Button>
-                <Button variant="outline" className="px-6 bg-orange-500 hover:bg-orange-600 text-white border-orange-500">
+                <Button 
+                  variant="outline" 
+                  className="px-6 bg-orange-500 hover:bg-orange-600 text-white border-orange-500"
+                  onClick={handleClearFilters}
+                >
                   Clear
                 </Button>
               </div>
