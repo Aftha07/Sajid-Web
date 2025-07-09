@@ -87,7 +87,8 @@ export default function QuotationCreate() {
         attachments: attachments
       };
       
-      return await apiRequest("/api/quotations", "POST", quotationData);
+      const response = await apiRequest("POST", "/api/quotations", quotationData);
+      return response.json();
     },
     onSuccess: () => {
       toast({
