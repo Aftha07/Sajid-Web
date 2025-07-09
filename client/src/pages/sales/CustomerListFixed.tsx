@@ -348,10 +348,18 @@ export function CustomerList({ onLogout }: CustomerListProps) {
             }
             th, td {
               border: 1px solid #ddd;
-              padding: 8px;
+              padding: 6px;
               text-align: left;
-              font-size: 12px;
+              font-size: 10px;
+              word-wrap: break-word;
             }
+            th:nth-child(1) { width: 8%; }  /* Code */
+            th:nth-child(2) { width: 20%; } /* Customer Name */
+            th:nth-child(3) { width: 25%; } /* Billing Address */
+            th:nth-child(4) { width: 12%; } /* Phone */
+            th:nth-child(5) { width: 15%; } /* Email */
+            th:nth-child(6) { width: 12%; } /* Account */
+            th:nth-child(7) { width: 8%; }  /* VAT Registration Number */
             th {
               background-color: #14b8a6;
               color: white;
@@ -398,27 +406,25 @@ export function CustomerList({ onLogout }: CustomerListProps) {
           <table>
             <thead>
               <tr>
-                <th>#</th>
-                <th>${t('Customer Code')}</th>
+                <th>${t('Code')}</th>
                 <th>${t('Customer Name')}</th>
+                <th>${t('Billing Address')}</th>
+                <th>${t('Phone')}</th>
                 <th>${t('Email')}</th>
-                <th>${t('Mobile')}</th>
                 <th>${t('Account')}</th>
-                <th>${t('Opening Balance')}</th>
-                <th>${t('Status')}</th>
+                <th>${t('VAT Registration Number')}</th>
               </tr>
             </thead>
             <tbody>
               ${filteredCustomers.map((customer, index) => `
                 <tr>
-                  <td>${index + 1}</td>
                   <td>${customer.code}</td>
                   <td>${customer.customerName}</td>
-                  <td>${customer.email || '-'}</td>
+                  <td>${[customer.streetName, customer.city, customer.country, customer.postalCode].filter(Boolean).join(', ') || '-'}</td>
                   <td>${customer.phone || '-'}</td>
+                  <td>${customer.email || '-'}</td>
                   <td>${customer.account}</td>
-                  <td>${customer.openingBalance || '0.00'}</td>
-                  <td>${customer.status === 'active' ? t('Active') : t('Inactive')}</td>
+                  <td>${customer.vatRegistrationNumber || '-'}</td>
                 </tr>
               `).join('')}
             </tbody>
