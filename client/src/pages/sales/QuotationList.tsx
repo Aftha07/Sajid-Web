@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -21,8 +20,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, ChevronDown, Printer, Eye, Edit, Trash2, Plus, FileText } from "lucide-react";
+import { Calendar, ChevronDown, Printer, Eye, Edit, Trash2, Plus, FileText, Download, Copy, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
+import * as XLSX from 'xlsx';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 interface Customer {
@@ -222,6 +225,236 @@ export default function QuotationList() {
     setFilterParams(new URLSearchParams());
   };
 
+  // Download Excel functionality
+  const handleDownloadExcel = () => {
+    const excelData = quotations.map((quotation, index) => {
+      const customer = customers.find(c => c.id === quotation.customerId);
+      return {
+        '#': index + 1,
+        'Reference ID': quotation.referenceId,
+        'Customer Name': customer?.customerName || 'Unknown Customer',
+        'Issue Date': formatDate(quotation.issueDate),
+        'Due Date': formatDate(quotation.dueDate),
+        'Status': quotation.status,
+        'Discount': quotation.discount + '%',
+        'VAT': quotation.vatPercent + '%',
+        'Total Amount': formatAmount(quotation.totalAmount)
+      };
+    });
+
+    const workbook = XLSX.utils.book_new();
+    const worksheet = XLSX.utils.json_to_sheet(excelData);
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Quotations');
+    
+    const fileName = `quotations_${new Date().toISOString().split('T')[0]}.xlsx`;
+    XLSX.writeFile(workbook, fileName);
+
+    toast({
+      title: "Success",
+      description: "Excel file downloaded successfully",
+    });
+  };
+
+  // Download PDF functionality
+  const handleDownloadPDF = () => {
+    const doc = new jsPDF();
+    
+    doc.setFontSize(16);
+    doc.text('Quotation List', 14, 22);
+    
+    doc.setFontSize(10);
+    doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 14, 30);
+
+    const pdfData = quotations.map((quotation, index) => {
+      const customer = customers.find(c => c.id === quotation.customerId);
+      return [
+        index + 1,
+        quotation.referenceId,
+        customer?.customerName || 'Unknown Customer',
+        formatDate(quotation.issueDate),
+        formatDate(quotation.dueDate),
+        quotation.status,
+        quotation.discount + '%',
+        quotation.vatPercent + '%',
+        formatAmount(quotation.totalAmount)
+      ];
+    });
+
+    autoTable(doc, {
+      head: [[
+        '#',
+        'Reference ID',
+        'Customer Name',
+        'Issue Date',
+        'Due Date',
+        'Status',
+        'Discount',
+        'VAT',
+        'Total Amount'
+      ]],
+      body: pdfData,
+      startY: 35,
+      styles: {
+        fontSize: 8,
+        cellPadding: 2,
+      },
+      headStyles: {
+        fillColor: [20, 184, 166],
+        textColor: 255,
+      },
+      alternateRowStyles: {
+        fillColor: [245, 245, 245],
+      },
+    });
+
+    const fileName = `quotations_${new Date().toISOString().split('T')[0]}.pdf`;
+    doc.save(fileName);
+
+    toast({
+      title: "Success",
+      description: "PDF file downloaded successfully",
+    });
+  };
+
+  // Print functionality
+  const handlePrintAll = () => {
+    const printWindow = window.open('', '_blank');
+    
+    if (!printWindow) {
+      toast({
+        title: "Error",
+        description: "Please allow pop-ups to enable printing",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const printContent = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Quotation List - Second Support</title>
+          <style>
+            body {
+              font-family: Arial, sans-serif;
+              margin: 20px;
+              color: #333;
+            }
+            .header {
+              text-align: center;
+              margin-bottom: 30px;
+              border-bottom: 2px solid #14b8a6;
+              padding-bottom: 20px;
+            }
+            .company-name {
+              font-size: 24px;
+              font-weight: bold;
+              color: #14b8a6;
+              margin-bottom: 5px;
+            }
+            .report-title {
+              font-size: 18px;
+              margin-bottom: 10px;
+            }
+            .report-date {
+              font-size: 12px;
+              color: #666;
+            }
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              margin-top: 20px;
+            }
+            th, td {
+              border: 1px solid #ddd;
+              padding: 6px;
+              text-align: left;
+              font-size: 10px;
+              word-wrap: break-word;
+            }
+            th {
+              background-color: #14b8a6;
+              color: white;
+              font-weight: bold;
+            }
+            tr:nth-child(even) {
+              background-color: #f9f9f9;
+            }
+            .footer {
+              margin-top: 30px;
+              text-align: center;
+              font-size: 10px;
+              color: #666;
+              border-top: 1px solid #ddd;
+              padding-top: 15px;
+            }
+            @media print {
+              body { margin: 0; }
+              .header { page-break-inside: avoid; }
+              table { page-break-inside: auto; }
+              tr { page-break-inside: avoid; page-break-after: auto; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div class="company-name">Second Support</div>
+            <div class="report-title">Quotation List</div>
+            <div class="report-date">Generated on: ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}</div>
+          </div>
+          
+          <table>
+            <thead>
+              <tr>
+                <th>Reference ID</th>
+                <th>Customer Name</th>
+                <th>Issue Date</th>
+                <th>Due Date</th>
+                <th>Status</th>
+                <th>Discount</th>
+                <th>VAT</th>
+                <th>Total Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${quotations.map((quotation) => {
+                const customer = customers.find(c => c.id === quotation.customerId);
+                return `
+                  <tr>
+                    <td>${quotation.referenceId}</td>
+                    <td>${customer?.customerName || 'Unknown Customer'}</td>
+                    <td>${formatDate(quotation.issueDate)}</td>
+                    <td>${formatDate(quotation.dueDate)}</td>
+                    <td>${quotation.status}</td>
+                    <td>${quotation.discount}%</td>
+                    <td>${quotation.vatPercent}%</td>
+                    <td>${formatAmount(quotation.totalAmount)}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+          
+          <div class="footer">
+            All rights reserved © 2025 Second Support
+          </div>
+          
+          <script>
+            window.onload = function() {
+              window.print();
+              window.onafterprint = function() {
+                window.close();
+              };
+            };
+          </script>
+        </body>
+      </html>
+    `;
+
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+  };
+
   return (
     <div className="p-6">
       {/* Header */}
@@ -236,14 +469,32 @@ export default function QuotationList() {
         </div>
         <div className="flex items-center space-x-2">
           {/* Action Buttons */}
-          <Button variant="outline" size="sm" className="p-2">
-            <FileText className="w-4 h-4" />
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="border-gray-300"
+            onClick={handleDownloadExcel}
+          >
+            <FileText className="w-4 h-4 mr-2" />
+            Download Excel
           </Button>
-          <Button variant="outline" size="sm" className="p-2">
-            <FileText className="w-4 h-4" />
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="border-gray-300"
+            onClick={handleDownloadPDF}
+          >
+            <Copy className="w-4 h-4 mr-2" />
+            Download PDF
           </Button>
-          <Button variant="outline" size="sm" className="p-2">
-            <FileText className="w-4 h-4" />
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="border-gray-300"
+            onClick={handlePrintAll}
+          >
+            <Printer className="w-4 h-4 mr-2" />
+            Print
           </Button>
           <Button 
             className="bg-teal-600 hover:bg-teal-700 text-white"
@@ -251,7 +502,7 @@ export default function QuotationList() {
             onClick={() => setLocation("/sales/quotations/create")}
           >
             <Plus className="w-4 h-4 mr-2" />
-            Add
+            Add Quotation
           </Button>
         </div>
       </div>
