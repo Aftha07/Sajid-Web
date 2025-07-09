@@ -32,10 +32,9 @@ import { useState } from "react";
 
 interface SidebarProps {
   onLogout?: () => void;
-  onPanelOpen?: (panelType: string) => void;
 }
 
-export function Sidebar({ onLogout, onPanelOpen }: SidebarProps) {
+export function Sidebar({ onLogout }: SidebarProps) {
   const [location] = useLocation();
   const { t } = useLanguage();
   const [salesExpanded, setSalesExpanded] = useState(true);
@@ -124,30 +123,17 @@ export function Sidebar({ onLogout, onPanelOpen }: SidebarProps) {
           </CollapsibleTrigger>
           <CollapsibleContent className="pl-4 mt-1 space-y-1">
             {salesItems.map((item) => (
-              item.href === "/sales/quotations" ? (
-                <div key={item.href} 
-                  className={cn(
-                    "flex items-center space-x-2 px-3 py-2 text-sm rounded transition-colors cursor-pointer",
-                    "text-gray-600 hover:bg-gray-100"
-                  )}
-                  onClick={() => onPanelOpen?.("quotations")}
-                >
+              <Link key={item.href} href={item.href}>
+                <div className={cn(
+                  "flex items-center space-x-2 px-3 py-2 text-sm rounded transition-colors cursor-pointer",
+                  isActive(item.href) 
+                    ? "bg-teal-100 text-teal-700" 
+                    : "text-gray-600 hover:bg-gray-100"
+                )}>
                   <item.icon className="w-3 h-3" />
                   <span>{item.label}</span>
                 </div>
-              ) : (
-                <Link key={item.href} href={item.href}>
-                  <div className={cn(
-                    "flex items-center space-x-2 px-3 py-2 text-sm rounded transition-colors cursor-pointer",
-                    isActive(item.href) 
-                      ? "bg-teal-100 text-teal-700" 
-                      : "text-gray-600 hover:bg-gray-100"
-                  )}>
-                    <item.icon className="w-3 h-3" />
-                    <span>{item.label}</span>
-                  </div>
-                </Link>
-              )
+              </Link>
             ))}
           </CollapsibleContent>
         </Collapsible>

@@ -24,25 +24,13 @@ import FinancialYears from "@/pages/settings/FinancialYears";
 import FormsDesign from "@/pages/settings/FormsDesign";
 import Taxes from "@/pages/settings/Taxes";
 import { queryClient } from "@/lib/queryClient";
-import { X } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 export default function Home() {
   const [location] = useLocation();
-  const [sidebarPanel, setSidebarPanel] = useState<string | null>(null);
-
   const handleLogout = () => {
     queryClient.clear();
     // Force a page reload to reset authentication state
     window.location.href = "/";
-  };
-
-  const handleSidebarPanelOpen = (panelType: string) => {
-    setSidebarPanel(panelType);
-  };
-
-  const handleSidebarPanelClose = () => {
-    setSidebarPanel(null);
   };
 
   const renderContent = () => {
@@ -54,7 +42,7 @@ export default function Home() {
       return <CustomerCreate onLogout={handleLogout} />;
     }
     if (location === "/sales/quotations") {
-      return <VoMDashboard />;
+      return <QuotationList onLogout={handleLogout} />;
     }
     if (location === "/sales/proforma-invoices") {
       return <ProformaInvoiceList onLogout={handleLogout} />;
@@ -144,29 +132,10 @@ export default function Home() {
   if (location !== "/") {
     return (
       <div className="min-h-screen bg-gray-50 flex">
-        <Sidebar onLogout={handleLogout} onPanelOpen={handleSidebarPanelOpen} />
+        <Sidebar onLogout={handleLogout} />
         <main className="flex-1">
           {renderContent()}
         </main>
-        
-        {/* Sidebar Panel */}
-        {sidebarPanel && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 z-40" onClick={handleSidebarPanelClose}>
-            <div className="absolute right-0 top-0 h-full w-2/3 bg-white shadow-2xl z-50" onClick={(e) => e.stopPropagation()}>
-              <div className="flex items-center justify-between p-4 border-b">
-                <h2 className="text-xl font-semibold">
-                  {sidebarPanel === "quotations" ? "Quotations" : "Panel"}
-                </h2>
-                <Button variant="ghost" size="sm" onClick={handleSidebarPanelClose}>
-                  <X className="w-4 h-4" />
-                </Button>
-              </div>
-              <div className="h-full overflow-y-auto pb-16">
-                {sidebarPanel === "quotations" && <QuotationList onLogout={handleLogout} />}
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     );
   }
