@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
+import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,7 +21,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, ChevronDown, FileText, Eye, Edit, Trash2, Plus } from "lucide-react";
+import { Calendar, ChevronDown, Printer, Eye, Edit, Trash2, Plus, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
@@ -46,6 +47,8 @@ interface Quotation {
 export default function QuotationList() {
   const [, setLocation] = useLocation();
   const [filterExpanded, setFilterExpanded] = useState(false);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [customerFilter, setCustomerFilter] = useState("All");
   const [issueDateFrom, setIssueDateFrom] = useState("");
   const [issueDateTo, setIssueDateTo] = useState("");
@@ -95,6 +98,90 @@ export default function QuotationList() {
   const { data: customers = [] } = useQuery<Customer[]>({
     queryKey: ["/api/customers"],
   });
+
+  // Delete quotation mutation
+  const deleteQuotation = useMutation({
+    mutationFn: async (quotationId: string) => {
+      const response = await fetch(`/api/quotations/${quotationId}`, {
+        method: 'DELETE',
+        credentials: 'include'
+      });
+      if (!response.ok) {
+        throw new Error('Failed to delete quotation');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Quotation deleted successfully"
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/quotations"] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to delete quotation",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Handle view quotation
+  const handleView = (quotationId: string) => {
+    setLocation(`/sales/quotations/${quotationId}`);
+  };
+
+  // Handle edit quotation
+  const handleEdit = (quotationId: string) => {
+    setLocation(`/sales/quotations/${quotationId}/edit`);
+  };
+
+  // Handle print quotation
+  const handlePrint = async (quotationId: string, referenceId: string) => {
+    try {
+      const response = await fetch(`/api/quotations/${quotationId}/pdf`, {
+        credentials: 'include'
+      });
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        
+        // Open print dialog
+        const printWindow = window.open(url, '_blank');
+        if (printWindow) {
+          printWindow.onload = () => {
+            printWindow.print();
+            // Clean up after a delay
+            setTimeout(() => {
+              printWindow.close();
+              window.URL.revokeObjectURL(url);
+            }, 1000);
+          };
+        }
+      } else {
+        toast({
+          title: "Error",
+          description: "Failed to generate PDF for printing",
+          variant: "destructive"
+        });
+      }
+    } catch (error) {
+      console.error('Error printing quotation:', error);
+      toast({
+        title: "Error",
+        description: "Error printing quotation",
+        variant: "destructive"
+      });
+    }
+  };
+
+  // Handle delete quotation
+  const handleDelete = (quotationId: string, referenceId: string) => {
+    if (window.confirm(`Are you sure you want to delete quotation ${referenceId}?`)) {
+      deleteQuotation.mutate(quotationId);
+    }
+  };
 
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
@@ -361,6 +448,7 @@ export default function QuotationList() {
                           size="sm" 
                           className="h-6 w-6 p-0 text-blue-600 hover:text-blue-800"
                           title="View"
+                          onClick={() => handleView(quotation.id)}
                         >
                           <Eye className="w-3 h-3" />
                         </Button>
@@ -369,6 +457,7 @@ export default function QuotationList() {
                           size="sm" 
                           className="h-6 w-6 p-0 text-green-600 hover:text-green-800"
                           title="Edit"
+                          onClick={() => handleEdit(quotation.id)}
                         >
                           <Edit className="w-3 h-3" />
                         </Button>
@@ -376,54 +465,18 @@ export default function QuotationList() {
                           variant="ghost" 
                           size="sm" 
                           className="h-6 w-6 p-0 text-orange-600 hover:text-orange-800"
-                          title="Export PDF"
-                          onClick={async () => {
-                            try {
-                              const response = await fetch(`/api/quotations/${quotation.id}/pdf`);
-                              if (response.ok) {
-                                const blob = await response.blob();
-                                const url = window.URL.createObjectURL(blob);
-                                const link = document.createElement('a');
-                                link.href = url;
-                                link.download = `quotation-${quotation.referenceId}.pdf`;
-                                document.body.appendChild(link);
-                                link.click();
-                                document.body.removeChild(link);
-                                window.URL.revokeObjectURL(url);
-                              } else {
-                                alert('Failed to generate PDF');
-                              }
-                            } catch (error) {
-                              console.error('Error downloading PDF:', error);
-                              alert('Error downloading PDF');
-                            }
-                          }}
+                          title="Print"
+                          onClick={() => handlePrint(quotation.id, quotation.referenceId)}
                         >
-                          <FileText className="w-3 h-3" />
+                          <Printer className="w-3 h-3" />
                         </Button>
                         <Button 
                           variant="ghost" 
                           size="sm" 
                           className="h-6 w-6 p-0 text-red-600 hover:text-red-800"
                           title="Delete"
-                          onClick={async () => {
-                            if (window.confirm('Are you sure you want to delete this quotation?')) {
-                              try {
-                                const response = await fetch(`/api/quotations/${quotation.id}`, {
-                                  method: 'DELETE'
-                                });
-                                if (response.ok) {
-                                  // Refresh the list
-                                  window.location.reload();
-                                } else {
-                                  alert('Failed to delete quotation');
-                                }
-                              } catch (error) {
-                                console.error('Error deleting quotation:', error);
-                                alert('Error deleting quotation');
-                              }
-                            }
-                          }}
+                          onClick={() => handleDelete(quotation.id, quotation.referenceId)}
+                          disabled={deleteQuotation.isPending}
                         >
                           <Trash2 className="w-3 h-3" />
                         </Button>

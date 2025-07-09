@@ -15,6 +15,8 @@ import CustomerCreate from "@/pages/sales/CustomerCreate";
 import CustomerReceiptCreate from "@/pages/sales/CustomerReceiptCreate";
 import QuotationCreate from "@/pages/sales/QuotationCreate";
 import QuotationList from "@/pages/sales/QuotationList";
+import QuotationView from "@/pages/sales/QuotationView";
+import QuotationEdit from "@/pages/sales/QuotationEdit";
 import ProformaInvoiceCreate from "@/pages/sales/ProformaInvoiceCreate";
 import InvoiceCreate from "@/pages/sales/InvoiceCreate";
 
@@ -42,6 +44,8 @@ function Router() {
           <Route path="/sales/customers/create" component={() => <CustomerCreate onLogout={() => window.location.href = "/api/logout"} />} />
           <Route path="/sales/customer-receipts/create" component={() => <CustomerReceiptCreate onLogout={() => window.location.href = "/api/logout"} />} />
           <Route path="/sales/quotations/create" component={() => <QuotationCreate onLogout={() => window.location.href = "/api/logout"} />} />
+          <Route path="/sales/quotations/:id" component={() => <QuotationView />} />
+          <Route path="/sales/quotations/:id/edit" component={() => <QuotationEdit />} />
           <Route path="/sales/proforma-invoices/create" component={() => <ProformaInvoiceCreate onLogout={() => window.location.href = "/api/logout"} />} />
           <Route path="/sales/invoices/create" component={() => <InvoiceCreate onLogout={() => window.location.href = "/api/logout"} />} />
           
