@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -47,6 +47,7 @@ export default function QuotationCreate() {
   const { t } = useLanguage();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [termsExpanded, setTermsExpanded] = useState(false);
   const [notesExpanded, setNotesExpanded] = useState(false);
   const [attachmentsExpanded, setAttachmentsExpanded] = useState(false);
@@ -95,6 +96,8 @@ export default function QuotationCreate() {
         title: "Success",
         description: "Quotation created successfully",
       });
+      // Invalidate quotations cache to refresh the list
+      queryClient.invalidateQueries({ queryKey: ["/api/quotations"] });
       setLocation("/sales/quotations");
     },
     onError: (error) => {
