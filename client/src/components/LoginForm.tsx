@@ -153,34 +153,6 @@ export function LoginForm() {
                 {isLoading ? "Signing in..." : t('Sign In')}
               </Button>
 
-              <Button
-                type="button"
-                variant="outline"
-                disabled={isLoading}
-                className="w-full mt-2"
-                onClick={async () => {
-                  setIsLoading(true);
-                  try {
-                    await apiRequest("POST", "/api/auth/demo-login", {});
-                    queryClient.invalidateQueries({ queryKey: ["/api/auth/company/user"] });
-                    toast({
-                      title: "Success",
-                      description: "Demo login successful",
-                    });
-                  } catch (error: any) {
-                    toast({
-                      title: "Error",
-                      description: error.message || "Demo login failed",
-                      variant: "destructive",
-                    });
-                  } finally {
-                    setIsLoading(false);
-                  }
-                }}
-              >
-                {isLoading ? "Logging in..." : "Quick Demo Login"}
-              </Button>
-
               <div className="text-center">
                 <a href="#" className="text-sm text-primary hover:underline">
                   {t('Forgot your password?')}
