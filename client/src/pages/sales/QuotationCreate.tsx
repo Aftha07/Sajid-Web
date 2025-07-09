@@ -57,6 +57,11 @@ export default function QuotationCreate() {
   const { data: customers = [] } = useQuery<Customer[]>({
     queryKey: ["/api/customers"],
   });
+
+  // Fetch next reference ID
+  const { data: nextRefData } = useQuery<{ reference: string }>({
+    queryKey: ["/api/quotations/next-reference"],
+  });
   const [termsContent, setTermsContent] = useState("");
   const [notesContent, setNotesContent] = useState("");
 
@@ -67,15 +72,15 @@ export default function QuotationCreate() {
         referenceId: data.referenceId,
         customerId: data.customerId,
         description: data.description || "",
-        issueDate: new Date(data.issueDate).toISOString(),
-        dueDate: new Date(data.dueDate).toISOString(),
+        issueDate: data.issueDate, // Send as YYYY-MM-DD string, server will convert to Date
+        dueDate: data.dueDate, // Send as YYYY-MM-DD string, server will convert to Date
         items: data.items,
-        subtotal: data.items.reduce((sum, item) => sum + (item.qty * item.unitPrice), 0),
-        discount: data.items.reduce((sum, item) => sum + (item.qty * item.unitPrice * item.discountPercent / 100), 0),
-        discountPercent: 0,
-        vatAmount: data.items.reduce((sum, item) => sum + item.vatValue, 0),
-        vatPercent: 15,
-        totalAmount: data.items.reduce((sum, item) => sum + item.amount, 0),
+        subtotal: data.items.reduce((sum, item) => sum + (item.qty * item.unitPrice), 0).toFixed(2),
+        discount: data.items.reduce((sum, item) => sum + (item.qty * item.unitPrice * item.discountPercent / 100), 0).toFixed(2),
+        discountPercent: "0.00",
+        vatAmount: data.items.reduce((sum, item) => sum + item.vatValue, 0).toFixed(2),
+        vatPercent: "15.00",
+        totalAmount: data.items.reduce((sum, item) => sum + item.amount, 0).toFixed(2),
         status: "draft",
         termsAndConditions: termsContent,
         notes: notesContent,
@@ -92,6 +97,7 @@ export default function QuotationCreate() {
       setLocation("/sales/quotations");
     },
     onError: (error) => {
+      console.error("Quotation creation error:", error);
       toast({
         title: "Error",
         description: "Failed to create quotation",
@@ -103,10 +109,10 @@ export default function QuotationCreate() {
   const form = useForm<QuotationFormData>({
     resolver: zodResolver(quotationSchema),
     defaultValues: {
-      referenceId: "QUO0003",
+      referenceId: nextRefData?.reference || "QU00001",
       customerId: "",
-      issueDate: "22-06-2025",
-      dueDate: "22-06-2025",
+      issueDate: new Date().toISOString().split('T')[0], // Today's date in YYYY-MM-DD format
+      dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 7 days from now
       termsAndConditions: "",
       notes: "",
       items: [
@@ -123,6 +129,13 @@ export default function QuotationCreate() {
       ],
     },
   });
+
+  // Update form when next reference is loaded
+  useEffect(() => {
+    if (nextRefData?.reference) {
+      form.setValue("referenceId", nextRefData.reference);
+    }
+  }, [nextRefData, form]);
 
   // Update selected customer when customerId changes
   const watchedCustomerId = form.watch("customerId");

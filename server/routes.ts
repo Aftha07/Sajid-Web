@@ -642,6 +642,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get next quotation reference ID
+  app.get('/api/quotations/next-reference', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      const reference = await storage.getNextQuotationReference(userId, req.isCompanyUser);
+      res.json({ reference });
+    } catch (error) {
+      console.error("Error getting next quotation reference:", error);
+      res.status(500).json({ message: "Failed to get next quotation reference" });
+    }
+  });
+
   // Export quotation as PDF
   app.get('/api/quotations/:id/pdf', requireAuth, async (req: any, res) => {
     try {
@@ -655,7 +667,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Import jsPDF dynamically
       const { jsPDF } = await import('jspdf');
-      const { default: autoTable } = await import('jspdf-autotable');
+      await import('jspdf-autotable');
 
       const doc = new (jsPDF as any)();
       
