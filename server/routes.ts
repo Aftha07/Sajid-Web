@@ -665,11 +665,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get customer details
       const customer = quotation.customerId ? await storage.getCustomer(quotation.customerId) : null;
 
-      // Import jsPDF dynamically
-      const { jsPDF } = await import('jspdf');
-      await import('jspdf-autotable');
-
-      const doc = new (jsPDF as any)();
+      // Import jsPDF and autoTable plugin
+      const jsPDF = (await import('jspdf')).jsPDF;
+      const autoTableModule = await import('jspdf-autotable');
+      
+      const doc = new jsPDF();
+      
+      // The autoTable plugin extends jsPDF prototype automatically when imported
+      // We need to cast to any to access the autoTable method
+      const docWithAutoTable = doc as any;
       
       // Set font
       doc.setFont('helvetica');
@@ -713,7 +717,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         `$${(item.amount || 0).toFixed(2)}`
       ]);
       
-      (doc as any).autoTable({
+      docWithAutoTable.autoTable({
         startY: 150,
         head: [['#', 'Description', 'Qty', 'Unit Price', 'Discount', 'Amount']],
         body: tableData,
@@ -723,7 +727,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       
       // Totals
-      let finalY = (doc as any).lastAutoTable.finalY + 20;
+      let finalY = docWithAutoTable.lastAutoTable.finalY + 20;
       const subtotal = parseFloat(quotation.subtotal || '0');
       const discount = parseFloat(quotation.discount || '0');
       const vatAmount = parseFloat(quotation.vatAmount || '0');
