@@ -5,7 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { useAuth } from "@/hooks/useAuth";
-import LandingPage from "@/components/LandingPage";
+import { Login } from "@/components/Login";
 import Home from "@/pages/Home";
 import NotFound from "@/pages/not-found";
 
@@ -14,7 +14,7 @@ import { CustomerList } from "@/pages/sales/CustomerList";
 import CustomerCreate from "@/pages/sales/CustomerCreate";
 import CustomerReceiptCreate from "@/pages/sales/CustomerReceiptCreate";
 import QuotationCreate from "@/pages/sales/QuotationCreate";
-import { QuotationList } from "@/pages/sales/QuotationList";
+import QuotationList from "@/pages/sales/QuotationList";
 import ProformaInvoiceCreate from "@/pages/sales/ProformaInvoiceCreate";
 import InvoiceCreate from "@/pages/sales/InvoiceCreate";
 
@@ -32,7 +32,7 @@ function Router() {
   return (
     <Switch>
       {!isAuthenticated ? (
-        <Route path="/" component={() => <LandingPage />} />
+        <Route path="/" component={() => <Login />} />
       ) : (
         <>
           <Route path="/" component={Home} />
@@ -46,7 +46,7 @@ function Router() {
           <Route path="/sales/invoices/create" component={() => <InvoiceCreate onLogout={() => window.location.href = "/api/logout"} />} />
           
           {/* Fallback sales routes to home for now */}
-          <Route path="/sales/quotations" component={Home} />
+          <Route path="/sales/quotations" component={() => <QuotationList onLogout={() => window.location.href = "/api/logout"} />} />
           <Route path="/sales/proforma-invoices" component={Home} />
           <Route path="/sales/invoices" component={Home} />
           <Route path="/sales/debit-notes" component={Home} />
