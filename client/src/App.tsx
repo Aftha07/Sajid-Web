@@ -46,7 +46,7 @@ function Router() {
           <Route path="/sales/invoices/create" component={() => <InvoiceCreate onLogout={() => window.location.href = "/api/logout"} />} />
           
           {/* Fallback sales routes to home for now */}
-          <Route path="/sales/quotations" component={() => <QuotationList onLogout={() => window.location.href = "/api/logout"} />} />
+          <Route path="/sales/quotations" component={Home} />
           <Route path="/sales/proforma-invoices" component={Home} />
           <Route path="/sales/invoices" component={Home} />
           <Route path="/sales/debit-notes" component={Home} />
