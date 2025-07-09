@@ -814,17 +814,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
         doc.setFontSize(14);
         doc.text('Attachments:', 20, yPosition);
         yPosition += 10;
-        doc.setFontSize(11);
         
-        quotation.attachments.forEach((attachment: any, index: number) => {
-          if (yPosition > 280) {
+        for (const attachment of quotation.attachments) {
+          if (yPosition > 200) { // More space needed for images
             doc.addPage();
             yPosition = 20;
           }
-          const sizeInKB = (attachment.size / 1024).toFixed(1);
-          doc.text(`${index + 1}. ${attachment.originalName} (${sizeInKB} KB)`, 20, yPosition);
-          yPosition += 8;
-        });
+          
+          // Check if it's an image file
+          if (attachment.mimetype && attachment.mimetype.startsWith('image/')) {
+            try {
+              const imagePath = path.join(process.cwd(), 'uploads', attachment.filename);
+              if (fs.existsSync(imagePath)) {
+                // Add image to PDF
+                const imageData = fs.readFileSync(imagePath);
+                const imageBase64 = imageData.toString('base64');
+                let imageFormat = attachment.mimetype.split('/')[1].toUpperCase();
+                
+                // Handle different image formats
+                if (imageFormat === 'JPG') imageFormat = 'JPEG';
+                if (!['JPEG', 'PNG', 'GIF'].includes(imageFormat)) {
+                  imageFormat = 'JPEG'; // Default fallback
+                }
+                
+                // Add image with proper dimensions
+                const maxWidth = 160;
+                const maxHeight = 80;
+                
+                doc.setFontSize(11);
+                doc.text(`${attachment.originalName}:`, 20, yPosition);
+                yPosition += 10;
+                
+                // Add the image
+                doc.addImage(imageBase64, imageFormat, 20, yPosition, maxWidth, maxHeight);
+                yPosition += maxHeight + 10;
+              } else {
+                // Fallback to filename if image file not found
+                doc.setFontSize(11);
+                const sizeInKB = (attachment.size / 1024).toFixed(1);
+                doc.text(`${attachment.originalName} (${sizeInKB} KB) - Image not found`, 20, yPosition);
+                yPosition += 8;
+              }
+            } catch (error) {
+              console.error('Error adding image to PDF:', error);
+              // Fallback to filename if image processing fails
+              doc.setFontSize(11);
+              const sizeInKB = (attachment.size / 1024).toFixed(1);
+              doc.text(`${attachment.originalName} (${sizeInKB} KB) - Error loading image`, 20, yPosition);
+              yPosition += 8;
+            }
+          } else {
+            // Non-image files, just show filename
+            doc.setFontSize(11);
+            const sizeInKB = (attachment.size / 1024).toFixed(1);
+            doc.text(`${attachment.originalName} (${sizeInKB} KB)`, 20, yPosition);
+            yPosition += 8;
+          }
+        }
       }
       
       // Generate PDF buffer
