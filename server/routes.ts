@@ -597,18 +597,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/quotations', requireAuth, async (req: any, res) => {
     try {
+      console.log("Creating quotation with data:", req.body);
       const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      
+      // Convert date strings to Date objects
       const quotationData = {
         ...req.body,
         companyUserId: req.isCompanyUser ? userId : null,
         replitUserId: req.isCompanyUser ? null : userId,
+        issueDate: new Date(req.body.issueDate),
+        dueDate: new Date(req.body.dueDate),
+        // Ensure items is an array
+        items: req.body.items || [],
       };
       
+      console.log("Processed quotation data:", quotationData);
       const quotation = await storage.createQuotation(quotationData);
+      console.log("Created quotation:", quotation);
       res.json(quotation);
     } catch (error) {
       console.error("Error creating quotation:", error);
-      res.status(500).json({ message: "Failed to create quotation" });
+      console.error("Error stack:", error.stack);
+      res.status(500).json({ message: "Failed to create quotation", error: error.message });
     }
   });
 
@@ -645,7 +655,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Import jsPDF dynamically
       const { jsPDF } = await import('jspdf');
-      require('jspdf-autotable');
+      const { default: autoTable } = await import('jspdf-autotable');
 
       const doc = new (jsPDF as any)();
       
