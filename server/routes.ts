@@ -190,6 +190,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(companyUser);
   });
 
+  // Auto-login endpoint for demo purposes
+  app.post('/api/auth/demo-login', async (req, res) => {
+    try {
+      const user = await storage.getCompanyUserByEmail('demo@company.com');
+      if (!user || !user.isActive) {
+        return res.status(500).json({ message: "Demo user not found" });
+      }
+
+      // Set session
+      (req.session as any).companyUser = {
+        id: user.id,
+        email: user.email,
+        companyId: user.companyId,
+        companyName: user.companyName,
+        firstName: user.firstName,
+        lastName: user.lastName,
+      };
+
+      res.json({
+        user: {
+          id: user.id,
+          email: user.email,
+          companyId: user.companyId,
+          companyName: user.companyName,
+          firstName: user.firstName,
+          lastName: user.lastName,
+        }
+      });
+    } catch (error) {
+      console.error("Demo login error:", error);
+      res.status(500).json({ message: "Demo login failed" });
+    }
+  });
+
   // Protected routes
   const requireAuth = (req: any, res: any, next: any) => {
     const companyUser = (req.session as any).companyUser;
