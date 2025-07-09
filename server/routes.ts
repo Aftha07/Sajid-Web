@@ -665,15 +665,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get customer details
       const customer = quotation.customerId ? await storage.getCustomer(quotation.customerId) : null;
 
-      // Import jsPDF and autoTable plugin
+      // Import jsPDF
       const jsPDF = (await import('jspdf')).jsPDF;
-      const autoTableModule = await import('jspdf-autotable');
-      
       const doc = new jsPDF();
-      
-      // The autoTable plugin extends jsPDF prototype automatically when imported
-      // We need to cast to any to access the autoTable method
-      const docWithAutoTable = doc as any;
       
       // Set font
       doc.setFont('helvetica');
@@ -684,10 +678,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Company info (placeholder - should come from settings)
       doc.setFontSize(12);
-      doc.text('Your Company Name', 20, 40);
-      doc.text('Your Company Address', 20, 50);
-      doc.text('Phone: +1234567890', 20, 60);
-      doc.text('Email: info@yourcompany.com', 20, 70);
+      doc.text('VoM Company', 20, 40);
+      doc.text('Saudi Arabia', 20, 50);
+      doc.text('Phone: +966123456789', 20, 60);
+      doc.text('Email: info@vomcompany.com', 20, 70);
       
       // Quotation details
       doc.text(`Quotation #: ${quotation.referenceId}`, 120, 40);
@@ -706,47 +700,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (customer.city) doc.text(`City: ${customer.city}`, 20, 130);
       }
       
-      // Items table
-      const items = Array.isArray(quotation.items) ? quotation.items : [];
-      const tableData = items.map((item: any, index: number) => [
-        index + 1,
-        item.description || item.productService || '',
-        item.qty || 0,
-        `$${(item.unitPrice || 0).toFixed(2)}`,
-        `${(item.discountPercent || 0)}%`,
-        `$${(item.amount || 0).toFixed(2)}`
-      ]);
+      // Items table header
+      doc.setFontSize(12);
+      doc.text('Items:', 20, 150);
       
-      docWithAutoTable.autoTable({
-        startY: 150,
-        head: [['#', 'Description', 'Qty', 'Unit Price', 'Discount', 'Amount']],
-        body: tableData,
-        theme: 'grid',
-        styles: { fontSize: 10 },
-        headStyles: { fillColor: [80, 160, 140] }
+      // Simple table without autoTable
+      let yPosition = 160;
+      const items = Array.isArray(quotation.items) ? quotation.items : [];
+      
+      // Table headers
+      doc.setFontSize(10);
+      doc.text('#', 20, yPosition);
+      doc.text('Description', 30, yPosition);
+      doc.text('Qty', 80, yPosition);
+      doc.text('Unit Price', 100, yPosition);
+      doc.text('Discount', 130, yPosition);
+      doc.text('Amount', 160, yPosition);
+      
+      // Line under header
+      doc.line(20, yPosition + 2, 180, yPosition + 2);
+      yPosition += 10;
+      
+      // Table rows
+      items.forEach((item: any, index: number) => {
+        doc.text(`${index + 1}`, 20, yPosition);
+        doc.text(item.description || item.productService || '', 30, yPosition);
+        doc.text(`${item.qty || 0}`, 80, yPosition);
+        doc.text(`$${(item.unitPrice || 0).toFixed(2)}`, 100, yPosition);
+        doc.text(`${(item.discountPercent || 0)}%`, 130, yPosition);
+        doc.text(`$${(item.amount || 0).toFixed(2)}`, 160, yPosition);
+        yPosition += 10;
       });
       
+      // Line after items
+      doc.line(20, yPosition, 180, yPosition);
+      yPosition += 20;
+      
       // Totals
-      let finalY = docWithAutoTable.lastAutoTable.finalY + 20;
       const subtotal = parseFloat(quotation.subtotal || '0');
       const discount = parseFloat(quotation.discount || '0');
       const vatAmount = parseFloat(quotation.vatAmount || '0');
       const total = parseFloat(quotation.totalAmount || '0');
       
-      doc.text(`Subtotal: $${subtotal.toFixed(2)}`, 130, finalY);
-      doc.text(`Discount: $${discount.toFixed(2)}`, 130, finalY + 10);
-      doc.text(`VAT (${quotation.vatPercent || 15}%): $${vatAmount.toFixed(2)}`, 130, finalY + 20);
+      doc.setFontSize(12);
+      doc.text(`Subtotal: $${subtotal.toFixed(2)}`, 130, yPosition);
+      doc.text(`Discount: $${discount.toFixed(2)}`, 130, yPosition + 10);
+      doc.text(`VAT (${quotation.vatPercent || 15}%): $${vatAmount.toFixed(2)}`, 130, yPosition + 20);
       doc.setFontSize(14);
-      doc.text(`Total: $${total.toFixed(2)}`, 130, finalY + 35);
+      doc.text(`Total: $${total.toFixed(2)}`, 130, yPosition + 35);
       
       // Terms and conditions
       if (quotation.termsAndConditions) {
-        finalY += 50;
+        yPosition += 60;
         doc.setFontSize(12);
-        doc.text('Terms and Conditions:', 20, finalY);
+        doc.text('Terms and Conditions:', 20, yPosition);
         const terms = quotation.termsAndConditions.replace(/<[^>]*>/g, ''); // Strip HTML
         const splitTerms = doc.splitTextToSize(terms, 170);
-        doc.text(splitTerms, 20, finalY + 10);
+        doc.text(splitTerms, 20, yPosition + 10);
       }
       
       // Generate PDF buffer
