@@ -749,14 +749,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
       doc.setFontSize(14);
       doc.text(`Total: $${total.toFixed(2)}`, 130, yPosition + 35);
       
+      // Check if we need a new page for additional content
+      const checkPageBreak = () => {
+        if (yPosition > 280) { // Near bottom of page
+          doc.addPage();
+          yPosition = 20;
+        }
+      };
+
       // Terms and conditions
       if (quotation.termsAndConditions) {
         yPosition += 60;
-        doc.setFontSize(12);
+        checkPageBreak();
+        doc.setFontSize(14);
         doc.text('Terms and Conditions:', 20, yPosition);
+        yPosition += 10;
+        doc.setFontSize(11);
         const terms = quotation.termsAndConditions.replace(/<[^>]*>/g, ''); // Strip HTML
         const splitTerms = doc.splitTextToSize(terms, 170);
-        doc.text(splitTerms, 20, yPosition + 10);
+        
+        // Check if terms content will fit on current page
+        if (yPosition + (splitTerms.length * 6) > 280) {
+          doc.addPage();
+          yPosition = 20;
+          doc.setFontSize(14);
+          doc.text('Terms and Conditions:', 20, yPosition);
+          yPosition += 10;
+          doc.setFontSize(11);
+        }
+        
+        doc.text(splitTerms, 20, yPosition);
+        yPosition += splitTerms.length * 6; // Adjust for text height
+      }
+
+      // Notes
+      if (quotation.notes) {
+        yPosition += 20;
+        checkPageBreak();
+        doc.setFontSize(14);
+        doc.text('Notes:', 20, yPosition);
+        yPosition += 10;
+        doc.setFontSize(11);
+        const notes = quotation.notes.replace(/<[^>]*>/g, ''); // Strip HTML
+        const splitNotes = doc.splitTextToSize(notes, 170);
+        
+        // Check if notes content will fit on current page
+        if (yPosition + (splitNotes.length * 6) > 280) {
+          doc.addPage();
+          yPosition = 20;
+          doc.setFontSize(14);
+          doc.text('Notes:', 20, yPosition);
+          yPosition += 10;
+          doc.setFontSize(11);
+        }
+        
+        doc.text(splitNotes, 20, yPosition);
+        yPosition += splitNotes.length * 6; // Adjust for text height
+      }
+
+      // Attachments
+      if (quotation.attachments && quotation.attachments.length > 0) {
+        yPosition += 20;
+        checkPageBreak();
+        doc.setFontSize(14);
+        doc.text('Attachments:', 20, yPosition);
+        yPosition += 10;
+        doc.setFontSize(11);
+        
+        quotation.attachments.forEach((attachment: any, index: number) => {
+          if (yPosition > 280) {
+            doc.addPage();
+            yPosition = 20;
+          }
+          const sizeInKB = (attachment.size / 1024).toFixed(1);
+          doc.text(`${index + 1}. ${attachment.originalName} (${sizeInKB} KB)`, 20, yPosition);
+          yPosition += 8;
+        });
       }
       
       // Generate PDF buffer
