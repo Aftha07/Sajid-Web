@@ -303,6 +303,46 @@ export default function ProductCreate() {
                       )}
                     />
 
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="sellingPrice"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Selling Price</FormLabel>
+                            <FormControl>
+                              <Input 
+                                type="number"
+                                step="0.01"
+                                {...field}
+                                onChange={(e) => field.onChange(e.target.value)}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="buyingPrice"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Buying Price</FormLabel>
+                            <FormControl>
+                              <Input 
+                                type="number"
+                                step="0.01"
+                                {...field}
+                                onChange={(e) => field.onChange(e.target.value)}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
                     {/* Image Upload */}
                     <div className="space-y-4">
                       <FormLabel>Image</FormLabel>
@@ -401,7 +441,7 @@ export default function ProductCreate() {
                         <div className="flex items-center space-x-2">
                           <Input
                             type="number"
-                            value="0"
+                            value={form.watch("sellingPrice") || "0"}
                             readOnly
                             className="w-16 text-center"
                           />
@@ -441,7 +481,7 @@ export default function ProductCreate() {
                         <div className="flex items-center space-x-2">
                           <Input
                             type="number"
-                            value="0"
+                            value={form.watch("buyingPrice") || "0"}
                             readOnly
                             className="w-16 text-center"
                           />
