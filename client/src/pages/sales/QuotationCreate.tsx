@@ -59,9 +59,11 @@ export default function QuotationCreate() {
     queryKey: ["/api/customers"],
   });
 
-  // Fetch next reference ID
+  // Fetch next reference ID (always fresh, no caching)
   const { data: nextRefData } = useQuery<{ reference: string }>({
     queryKey: ["/api/quotations/next-reference"],
+    staleTime: 0, // Always fetch fresh data
+    cacheTime: 0, // Don't cache the result
   });
   const [termsContent, setTermsContent] = useState("");
   const [notesContent, setNotesContent] = useState("");
@@ -98,6 +100,8 @@ export default function QuotationCreate() {
       });
       // Invalidate quotations cache to refresh the list
       queryClient.invalidateQueries({ queryKey: ["/api/quotations"] });
+      // Invalidate reference cache to get fresh reference for next quotation
+      queryClient.invalidateQueries({ queryKey: ["/api/quotations/next-reference"] });
       setLocation("/sales/quotations");
     },
     onError: (error) => {
