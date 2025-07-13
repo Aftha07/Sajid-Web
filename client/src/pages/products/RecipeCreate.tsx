@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,7 +22,7 @@ const recipeSchema = insertProductSchema.extend({
   nameArabic: z.string().optional(),
   category: z.string().default("Default Category"),
   description: z.string().optional(),
-  unit: z.string().default("Box"),
+  unit: z.string().min(1, "Unit is required"),
   barcode: z.string().optional(),
   taxes: z.string().default("Vat 15%"),
   image: z.string().optional(),
@@ -50,6 +50,11 @@ export default function RecipeCreate() {
     { productId: "none", description: "", unit: "0", quantity: 1, cost: 0 }
   ]);
 
+  // Fetch units from database
+  const { data: units = [] } = useQuery({
+    queryKey: ["/api/units"],
+  });
+
   const form = useForm<RecipeFormData>({
     resolver: zodResolver(recipeSchema),
     defaultValues: {
@@ -58,7 +63,7 @@ export default function RecipeCreate() {
       nameArabic: "",
       category: "Default Category",
       description: "",
-      unit: "Box",
+      unit: "",
       barcode: "",
       taxes: "Vat 15%",
       image: "",
@@ -266,11 +271,11 @@ export default function RecipeCreate() {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="Box">Box</SelectItem>
-                          <SelectItem value="Piece">Piece</SelectItem>
-                          <SelectItem value="Kg">Kg</SelectItem>
-                          <SelectItem value="Liter">Liter</SelectItem>
-                          <SelectItem value="Unit">Unit</SelectItem>
+                          {units.map((unit: any) => (
+                            <SelectItem key={unit.id} value={unit.name}>
+                              {unit.name} ({unit.symbol})
+                            </SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                       <FormMessage />

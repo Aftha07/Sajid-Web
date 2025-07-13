@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,7 +21,7 @@ const serviceSchema = insertProductSchema.extend({
   nameArabic: z.string().optional(),
   category: z.string().default("Default Category"),
   description: z.string().optional(),
-  unit: z.string().default("Box"),
+  unit: z.string().min(1, "Unit is required"),
   taxes: z.string().default("Vat 15%"),
   sellingPrice: z.number().min(0, "Selling price must be 0 or greater"),
   sellingAccount: z.string().default("Sales"),
@@ -34,6 +34,11 @@ export default function ServiceCreate() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
 
+  // Fetch units from database
+  const { data: units = [] } = useQuery({
+    queryKey: ["/api/units"],
+  });
+
   const form = useForm<ServiceFormData>({
     resolver: zodResolver(serviceSchema),
     defaultValues: {
@@ -42,7 +47,7 @@ export default function ServiceCreate() {
       nameArabic: "",
       category: "Default Category",
       description: "",
-      unit: "Box", 
+      unit: "", 
       taxes: "Vat 15%",
       sellingPrice: 0,
       sellingAccount: "Sales",
@@ -224,11 +229,11 @@ export default function ServiceCreate() {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="Box">Box</SelectItem>
-                        <SelectItem value="Piece">Piece</SelectItem>
-                        <SelectItem value="Hour">Hour</SelectItem>
-                        <SelectItem value="Day">Day</SelectItem>
-                        <SelectItem value="Service">Service</SelectItem>
+                        {units.map((unit: any) => (
+                          <SelectItem key={unit.id} value={unit.name}>
+                            {unit.name} ({unit.symbol})
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                     <FormMessage />

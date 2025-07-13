@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +23,11 @@ export default function ProductCreate() {
   const [, setLocation] = useLocation();
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
+  // Fetch units from database
+  const { data: units = [] } = useQuery({
+    queryKey: ["/api/units"],
+  });
+
   const form = useForm<InsertProduct>({
     resolver: zodResolver(insertProductSchema),
     defaultValues: {
@@ -35,7 +40,7 @@ export default function ProductCreate() {
       buyingPrice: "0",
       sellingPrice: "0",
       tax: "Vat 15%",
-      unit: "Box",
+      unit: "",
       barcode: "",
       allowNotification: false,
       minimumQuantity: 0,
@@ -222,10 +227,11 @@ export default function ProductCreate() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="Box">Box</SelectItem>
-                              <SelectItem value="Piece">Piece</SelectItem>
-                              <SelectItem value="Kg">Kg</SelectItem>
-                              <SelectItem value="Meter">Meter</SelectItem>
+                              {units.map((unit: any) => (
+                                <SelectItem key={unit.id} value={unit.name}>
+                                  {unit.name} ({unit.symbol})
+                                </SelectItem>
+                              ))}
                             </SelectContent>
                           </Select>
                           <FormMessage />

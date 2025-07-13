@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,7 +20,7 @@ const expenseSchema = insertProductSchema.extend({
   nameArabic: z.string().optional(),
   category: z.string().default("Default Category"),
   description: z.string().optional(),
-  unit: z.string().default("Box"),
+  unit: z.string().min(1, "Unit is required"),
   taxes: z.string().default("Vat 15%"),
   buyingPrice: z.number().min(0, "Buying price must be 0 or greater"),
   buyingAccount: z.string().default("Purchases")
@@ -32,6 +32,11 @@ export default function ExpenseCreate() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
 
+  // Fetch units from database
+  const { data: units = [] } = useQuery({
+    queryKey: ["/api/units"],
+  });
+
   const form = useForm<ExpenseFormData>({
     resolver: zodResolver(expenseSchema),
     defaultValues: {
@@ -40,7 +45,7 @@ export default function ExpenseCreate() {
       nameArabic: "",
       category: "Default Category",
       description: "",
-      unit: "Box", 
+      unit: "", 
       taxes: "Vat 15%",
       buyingPrice: 0,
       buyingAccount: "Purchases"
@@ -222,11 +227,11 @@ export default function ExpenseCreate() {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="Box">Box</SelectItem>
-                        <SelectItem value="Piece">Piece</SelectItem>
-                        <SelectItem value="Each">Each</SelectItem>
-                        <SelectItem value="Kg">Kg</SelectItem>
-                        <SelectItem value="Liter">Liter</SelectItem>
+                        {units.map((unit: any) => (
+                          <SelectItem key={unit.id} value={unit.name}>
+                            {unit.name} ({unit.symbol})
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                     <FormMessage />
