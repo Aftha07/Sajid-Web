@@ -4,14 +4,19 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Plus, Search, Filter, Edit, Trash2, Eye, Copy, FileText, Package, Wrench } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Product } from "@shared/schema";
+import { useState } from "react";
 
 function ProductList() {
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [viewModalOpen, setViewModalOpen] = useState(false);
 
   const { data: products, isLoading } = useQuery({
     queryKey: ["/api/products"],
@@ -19,9 +24,7 @@ function ProductList() {
 
   const deleteProduct = useMutation({
     mutationFn: async (id: string) => {
-      return apiRequest(`/api/products/${id}`, {
-        method: "DELETE",
-      });
+      return apiRequest("DELETE", `/api/products/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });
@@ -38,6 +41,21 @@ function ProductList() {
       });
     },
   });
+
+  const handleViewProduct = (product: Product) => {
+    setSelectedProduct(product);
+    setViewModalOpen(true);
+  };
+
+  const handleEditProduct = (product: Product) => {
+    setLocation(`/products/edit/${product.id}`);
+  };
+
+  const handleDeleteProduct = (product: Product) => {
+    if (window.confirm(`Are you sure you want to delete "${product.nameEnglish}"?`)) {
+      deleteProduct.mutate(product.id);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -370,17 +388,27 @@ function ProductList() {
                     <TableCell className="text-center">Vat 15%</TableCell>
                     <TableCell className="text-center">
                       <div className="flex items-center justify-center space-x-1">
-                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-teal-600 hover:bg-teal-50">
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="h-8 w-8 p-0 text-teal-600 hover:bg-teal-50"
+                          onClick={() => handleViewProduct(product)}
+                        >
                           <Eye className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-teal-600 hover:bg-teal-50">
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="h-8 w-8 p-0 text-teal-600 hover:bg-teal-50"
+                          onClick={() => handleEditProduct(product)}
+                        >
                           <Edit className="h-4 w-4" />
                         </Button>
                         <Button 
                           variant="ghost" 
                           size="sm"
                           className="h-8 w-8 p-0 text-red-600 hover:bg-red-50"
-                          onClick={() => deleteProduct.mutate(product.id)}
+                          onClick={() => handleDeleteProduct(product)}
                           disabled={deleteProduct.isPending}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -402,6 +430,104 @@ function ProductList() {
           <span>All rights reserved © 2024 VoM</span>
         </div>
       </div>
+
+      {/* View Product Modal */}
+      <Dialog open={viewModalOpen} onOpenChange={setViewModalOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Product Details</DialogTitle>
+          </DialogHeader>
+          {selectedProduct && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="text-sm font-medium text-gray-700">Product ID</label>
+                  <div className="mt-1 text-sm text-gray-900">{selectedProduct.productId}</div>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">Name (English)</label>
+                  <div className="mt-1 text-sm text-gray-900">{selectedProduct.nameEnglish}</div>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">Name (Arabic)</label>
+                  <div className="mt-1 text-sm text-gray-900">{selectedProduct.nameArabic || "N/A"}</div>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">Category</label>
+                  <div className="mt-1 text-sm text-gray-900">{selectedProduct.category}</div>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">Type</label>
+                  <div className="mt-1 text-sm text-gray-900">{selectedProduct.type}</div>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">Unit</label>
+                  <div className="mt-1 text-sm text-gray-900">{selectedProduct.unit}</div>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">Selling Price</label>
+                  <div className="mt-1 text-sm text-gray-900">${parseFloat(selectedProduct.sellingPrice || "0").toFixed(2)}</div>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">Buying Price</label>
+                  <div className="mt-1 text-sm text-gray-900">${parseFloat(selectedProduct.buyingPrice || "0").toFixed(2)}</div>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">Quantity</label>
+                  <div className="mt-1 text-sm text-gray-900">{selectedProduct.quantity}</div>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">Minimum Quantity</label>
+                  <div className="mt-1 text-sm text-gray-900">{selectedProduct.minimumQuantity}</div>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">Tax</label>
+                  <div className="mt-1 text-sm text-gray-900">{selectedProduct.tax}</div>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">Barcode</label>
+                  <div className="mt-1 text-sm text-gray-900">{selectedProduct.barcode || "N/A"}</div>
+                </div>
+              </div>
+              
+              {selectedProduct.description && (
+                <div>
+                  <label className="text-sm font-medium text-gray-700">Description</label>
+                  <div className="mt-1 text-sm text-gray-900">{selectedProduct.description}</div>
+                </div>
+              )}
+
+              {selectedProduct.image && (
+                <div>
+                  <label className="text-sm font-medium text-gray-700">Image</label>
+                  <div className="mt-1">
+                    <img 
+                      src={selectedProduct.image} 
+                      alt={selectedProduct.nameEnglish} 
+                      className="w-32 h-32 object-cover rounded border"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-3 gap-4">
+                <div>
+                  <label className="text-sm font-medium text-gray-700">Inventory Item</label>
+                  <div className="mt-1 text-sm text-gray-900">{selectedProduct.inventoryItem ? "Yes" : "No"}</div>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">Selling Product</label>
+                  <div className="mt-1 text-sm text-gray-900">{selectedProduct.sellingProduct ? "Yes" : "No"}</div>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">Buying Product</label>
+                  <div className="mt-1 text-sm text-gray-900">{selectedProduct.buyingProduct ? "Yes" : "No"}</div>
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
