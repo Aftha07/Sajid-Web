@@ -398,20 +398,28 @@ export default function ProductCreate() {
                           />
                           <span>Selling Product</span>
                         </div>
-                        <FormField
-                          control={form.control}
-                          name="salesAccount"
-                          render={({ field }) => (
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                              <SelectTrigger className="w-32">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="Sales">Sales</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          )}
-                        />
+                        <div className="flex items-center space-x-2">
+                          <Input
+                            type="number"
+                            value="0"
+                            readOnly
+                            className="w-16 text-center"
+                          />
+                          <FormField
+                            control={form.control}
+                            name="salesAccount"
+                            render={({ field }) => (
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <SelectTrigger className="w-32">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="Sales">Sales</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            )}
+                          />
+                        </div>
                       </div>
 
                       <div className="flex items-center justify-between">
@@ -430,20 +438,28 @@ export default function ProductCreate() {
                           />
                           <span>Buying Product</span>
                         </div>
-                        <FormField
-                          control={form.control}
-                          name="purchasesAccount"
-                          render={({ field }) => (
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                              <SelectTrigger className="w-32">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="Purchases">Purchases</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          )}
-                        />
+                        <div className="flex items-center space-x-2">
+                          <Input
+                            type="number"
+                            value="0"
+                            readOnly
+                            className="w-16 text-center"
+                          />
+                          <FormField
+                            control={form.control}
+                            name="purchasesAccount"
+                            render={({ field }) => (
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <SelectTrigger className="w-32">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="Purchases">Purchases</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            )}
+                          />
+                        </div>
                       </div>
                     </div>
                   </CardContent>
