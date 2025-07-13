@@ -339,7 +339,7 @@ function ProductList() {
                     <TableCell className="text-center">58.00</TableCell>
                     <TableCell className="text-center">58.00</TableCell>
                     <TableCell className="text-center">Vat 15%</TableCell>
-                    <TableCell className="text-center">
+                    <TableCell className="text-center no-print">
                       <div className="flex items-center justify-center space-x-1">
                         <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-teal-600 hover:bg-teal-50">
                           <Eye className="h-4 w-4" />
@@ -362,7 +362,7 @@ function ProductList() {
                     <TableCell className="text-center">800.00</TableCell>
                     <TableCell className="text-center">0.00</TableCell>
                     <TableCell className="text-center">Vat 15%</TableCell>
-                    <TableCell className="text-center">
+                    <TableCell className="text-center no-print">
                       <div className="flex items-center justify-center space-x-1">
                         <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-teal-600 hover:bg-teal-50">
                           <Eye className="h-4 w-4" />
@@ -385,7 +385,7 @@ function ProductList() {
                     <TableCell className="text-center">13.00</TableCell>
                     <TableCell className="text-center">0.00</TableCell>
                     <TableCell className="text-center">VAT applied on the basic purchases</TableCell>
-                    <TableCell className="text-center">
+                    <TableCell className="text-center no-print">
                       <div className="flex items-center justify-center space-x-1">
                         <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-teal-600 hover:bg-teal-50">
                           <Eye className="h-4 w-4" />

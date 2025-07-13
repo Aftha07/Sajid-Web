@@ -32,6 +32,16 @@ import { nanoid } from "nanoid";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
+import XLSX from "xlsx";
+import { jsPDF } from "jspdf";
+import "jspdf-autotable";
+
+// Extend jsPDF type for autotable
+declare module "jspdf" {
+  interface jsPDF {
+    autoTable: (options: any) => void;
+  }
+}
 
 // Configure multer for file uploads
 const storage_config = multer.diskStorage({
@@ -1370,9 +1380,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
       const products = await storage.getProducts(userId, req.isCompanyUser);
       
-      // Import jsPDF and jspdf-autotable
-      const { jsPDF } = require('jspdf');
-      require('jspdf-autotable');
+      // Use imported jsPDF
       
       const doc = new jsPDF();
       
@@ -1425,7 +1433,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
       const products = await storage.getProducts(userId, req.isCompanyUser);
       
-      const XLSX = require('xlsx');
+      // Use imported XLSX
       
       // Prepare data for Excel
       const excelData = products.map(product => ({
@@ -1484,7 +1492,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "No file uploaded" });
       }
       
-      const XLSX = require('xlsx');
+      // Use imported XLSX
       const workbook = XLSX.readFile(req.file.path);
       const sheetName = workbook.SheetNames[0];
       const worksheet = workbook.Sheets[sheetName];
