@@ -368,18 +368,53 @@ export default function QuotationEdit() {
                       {attachments.length > 0 && (
                         <div className="mt-4">
                           <h4 className="text-sm font-medium mb-2">Uploaded Files:</h4>
-                          <div className="space-y-2">
+                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                             {attachments.map((file, index) => (
-                              <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded">
-                                <span className="text-sm text-gray-700">{file.filename}</span>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => setAttachments(prev => prev.filter((_, i) => i !== index))}
-                                >
-                                  <X className="w-4 h-4" />
-                                </Button>
+                              <div key={index} className="relative group">
+                                <div className="border border-gray-200 rounded-lg overflow-hidden bg-white">
+                                  {/* Image preview */}
+                                  <div className="aspect-square bg-gray-100 flex items-center justify-center">
+                                    <img
+                                      src={file.path || `/uploads/${file.filename}`}
+                                      alt={file.originalName || file.filename}
+                                      className="max-w-full max-h-full object-contain"
+                                      onError={(e) => {
+                                        // Fallback to a placeholder if image fails to load
+                                        e.target.style.display = 'none';
+                                        e.target.nextSibling.style.display = 'flex';
+                                      }}
+                                    />
+                                    <div className="hidden items-center justify-center text-gray-400 flex-col">
+                                      <svg className="w-8 h-8 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                      </svg>
+                                      <span className="text-xs">Image</span>
+                                    </div>
+                                  </div>
+                                  
+                                  {/* File info */}
+                                  <div className="p-2">
+                                    <p className="text-xs text-gray-600 truncate" title={file.originalName || file.filename}>
+                                      {file.originalName || file.filename}
+                                    </p>
+                                    {file.size && (
+                                      <p className="text-xs text-gray-400">
+                                        {(file.size / 1024).toFixed(1)} KB
+                                      </p>
+                                    )}
+                                  </div>
+                                  
+                                  {/* Remove button */}
+                                  <Button
+                                    type="button"
+                                    variant="destructive"
+                                    size="sm"
+                                    className="absolute top-1 right-1 w-6 h-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                                    onClick={() => setAttachments(prev => prev.filter((_, i) => i !== index))}
+                                  >
+                                    <X className="w-3 h-3" />
+                                  </Button>
+                                </div>
                               </div>
                             ))}
                           </div>
