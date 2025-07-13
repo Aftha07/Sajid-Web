@@ -50,8 +50,8 @@ export default function ProductEdit({ params }: ProductEditProps) {
       description: "",
       type: "product",
       quantity: 0,
-      buyingPrice: "0",
-      sellingPrice: "0",
+      buyingPrice: "",
+      sellingPrice: "",
       tax: "Vat 15%",
       unit: "",
       barcode: "",
@@ -76,8 +76,8 @@ export default function ProductEdit({ params }: ProductEditProps) {
         description: product.description || "",
         type: product.type || "product",
         quantity: product.quantity || 0,
-        buyingPrice: product.buyingPrice || "0",
-        sellingPrice: product.sellingPrice || "0",
+        buyingPrice: product.buyingPrice || "",
+        sellingPrice: product.sellingPrice || "",
         tax: product.tax || "Vat 15%",
         unit: product.unit || "",
         barcode: product.barcode || "",
@@ -462,9 +462,10 @@ export default function ProductEdit({ params }: ProductEditProps) {
                                   <Input
                                     type="number"
                                     step="0.01"
-                                    {...field}
-                                    value={field.value || "0"}
+                                    value={field.value || ""}
                                     onChange={(e) => field.onChange(e.target.value)}
+                                    onBlur={field.onBlur}
+                                    name={field.name}
                                     className="text-center"
                                     placeholder="0.00"
                                   />
@@ -515,9 +516,10 @@ export default function ProductEdit({ params }: ProductEditProps) {
                                   <Input
                                     type="number"
                                     step="0.01"
-                                    {...field}
-                                    value={field.value || "0"}
+                                    value={field.value || ""}
                                     onChange={(e) => field.onChange(e.target.value)}
+                                    onBlur={field.onBlur}
+                                    name={field.name}
                                     className="text-center"
                                     placeholder="0.00"
                                   />
