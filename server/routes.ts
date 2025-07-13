@@ -1364,6 +1364,187 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Product export routes
+  app.get('/api/products/export/pdf', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      const products = await storage.getProducts(userId, req.isCompanyUser);
+      
+      // Import jsPDF and jspdf-autotable
+      const { jsPDF } = require('jspdf');
+      require('jspdf-autotable');
+      
+      const doc = new jsPDF();
+      
+      // Add title
+      doc.setFontSize(20);
+      doc.text('Products List', 20, 20);
+      
+      // Add date
+      doc.setFontSize(12);
+      doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 20, 35);
+      
+      // Prepare table data
+      const tableData = products.map(product => [
+        product.productId || '',
+        product.nameEnglish || '',
+        product.category || '',
+        product.type || '',
+        product.quantity?.toString() || '0',
+        product.buyingPrice || '0',
+        product.sellingPrice || '0',
+        product.tax || ''
+      ]);
+      
+      // Add table
+      doc.autoTable({
+        head: [['ID', 'Name', 'Category', 'Type', 'QTY', 'Buying Price', 'Selling Price', 'Tax']],
+        body: tableData,
+        startY: 45,
+        styles: { fontSize: 10 },
+        headStyles: { fillColor: [52, 168, 83] },
+        margin: { top: 20 }
+      });
+      
+      // Set response headers
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', 'attachment; filename="products.pdf"');
+      
+      // Send PDF
+      const pdfOutput = doc.output('arraybuffer');
+      res.send(Buffer.from(pdfOutput));
+      
+    } catch (error) {
+      console.error("Error exporting PDF:", error);
+      res.status(500).json({ message: "Failed to export PDF" });
+    }
+  });
+
+  app.get('/api/products/export/excel', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      const products = await storage.getProducts(userId, req.isCompanyUser);
+      
+      const XLSX = require('xlsx');
+      
+      // Prepare data for Excel
+      const excelData = products.map(product => ({
+        'Product ID': product.productId || '',
+        'Name (English)': product.nameEnglish || '',
+        'Name (Arabic)': product.nameArabic || '',
+        'Category': product.category || '',
+        'Type': product.type || '',
+        'Quantity': product.quantity || 0,
+        'Unit': product.unit || '',
+        'Buying Price': product.buyingPrice || '0',
+        'Selling Price': product.sellingPrice || '0',
+        'Tax': product.tax || '',
+        'Barcode': product.barcode || '',
+        'Description': product.description || '',
+        'Warehouse': product.warehouse || '',
+        'Sales Account': product.salesAccount || '',
+        'Purchases Account': product.purchasesAccount || '',
+        'Inventory Item': product.inventoryItem ? 'Yes' : 'No',
+        'Selling Product': product.sellingProduct ? 'Yes' : 'No',
+        'Buying Product': product.buyingProduct ? 'Yes' : 'No',
+        'Allow Notification': product.allowNotification ? 'Yes' : 'No',
+        'Minimum Quantity': product.minimumQuantity || 0,
+        'Created At': product.createdAt || '',
+        'Updated At': product.updatedAt || ''
+      }));
+      
+      // Create workbook and worksheet
+      const workbook = XLSX.utils.book_new();
+      const worksheet = XLSX.utils.json_to_sheet(excelData);
+      
+      // Add worksheet to workbook
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'Products');
+      
+      // Generate Excel file
+      const excelBuffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+      
+      // Set response headers
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', 'attachment; filename="products.xlsx"');
+      
+      // Send Excel file
+      res.send(excelBuffer);
+      
+    } catch (error) {
+      console.error("Error exporting Excel:", error);
+      res.status(500).json({ message: "Failed to export Excel" });
+    }
+  });
+
+  app.post('/api/products/import', requireAuth, upload.single('file'), async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+      
+      const XLSX = require('xlsx');
+      const workbook = XLSX.readFile(req.file.path);
+      const sheetName = workbook.SheetNames[0];
+      const worksheet = workbook.Sheets[sheetName];
+      const data = XLSX.utils.sheet_to_json(worksheet);
+      
+      let imported = 0;
+      let errors = [];
+      
+      for (const row of data) {
+        try {
+          // Get next product ID
+          const nextProductId = await storage.getNextProductId(userId, req.isCompanyUser);
+          
+          const productData: InsertProduct = {
+            productId: nextProductId,
+            nameEnglish: row['Name (English)'] || row['Name'] || '',
+            nameArabic: row['Name (Arabic)'] || '',
+            category: row['Category'] || 'Default Category',
+            type: row['Type'] || 'product',
+            quantity: parseInt(row['Quantity']) || 0,
+            unit: row['Unit'] || '',
+            buyingPrice: row['Buying Price'] || '0',
+            sellingPrice: row['Selling Price'] || '0',
+            tax: row['Tax'] || 'Vat 15%',
+            barcode: row['Barcode'] || '',
+            description: row['Description'] || '',
+            warehouse: row['Warehouse'] || 'Warehouse',
+            salesAccount: row['Sales Account'] || 'Sales',
+            purchasesAccount: row['Purchases Account'] || 'Purchases',
+            inventoryItem: row['Inventory Item'] === 'Yes' || true,
+            sellingProduct: row['Selling Product'] === 'Yes' || true,
+            buyingProduct: row['Buying Product'] === 'Yes' || true,
+            allowNotification: row['Allow Notification'] === 'Yes' || false,
+            minimumQuantity: parseInt(row['Minimum Quantity']) || 0,
+            companyUserId: req.isCompanyUser ? userId : null,
+            replitUserId: req.isCompanyUser ? null : userId,
+          };
+          
+          await storage.createProduct(productData);
+          imported++;
+        } catch (error) {
+          errors.push(`Row ${data.indexOf(row) + 1}: ${error.message}`);
+        }
+      }
+      
+      // Clean up uploaded file
+      fs.unlinkSync(req.file.path);
+      
+      res.json({ 
+        message: `Successfully imported ${imported} products`,
+        imported,
+        errors: errors.length > 0 ? errors : undefined
+      });
+      
+    } catch (error) {
+      console.error("Error importing products:", error);
+      res.status(500).json({ message: "Failed to import products" });
+    }
+  });
+
   // Unit routes
   app.get('/api/units', requireAuth, async (req: any, res) => {
     try {

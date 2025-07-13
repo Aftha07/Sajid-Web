@@ -73,6 +73,43 @@
   --sidebar-ring: hsl(217.2, 32.6%, 17.5%);
 }
 
+/* Print styles */
+@media print {
+  body {
+    -webkit-print-color-adjust: exact;
+    color-adjust: exact;
+  }
+  
+  .no-print {
+    display: none !important;
+  }
+  
+  .print-only {
+    display: block !important;
+  }
+  
+  .print-break {
+    page-break-before: always;
+  }
+  
+  table {
+    page-break-inside: avoid;
+  }
+  
+  tr {
+    page-break-inside: avoid;
+  }
+  
+  .sidebar, .navigation, .header-buttons {
+    display: none !important;
+  }
+  
+  .main-content {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}
+
 [dir="rtl"] {
   font-family: 'Tajawal', Arial, sans-serif;
 }

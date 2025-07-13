@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Search, Filter, Edit, Trash2, Eye, Copy, FileText, Package, Wrench } from "lucide-react";
+import { Plus, Search, Filter, Edit, Trash2, Eye, Copy, FileText, Package, Wrench, Download, Upload, Printer } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -57,6 +57,119 @@ function ProductList() {
     }
   };
 
+  const handleExportPDF = async () => {
+    try {
+      const response = await fetch('/api/products/export/pdf', {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/pdf',
+        },
+      });
+      
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `products-${new Date().toISOString().split('T')[0]}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        
+        toast({
+          title: "Success",
+          description: "Products exported to PDF successfully",
+        });
+      } else {
+        throw new Error('Failed to export PDF');
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to export PDF",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleExportExcel = async () => {
+    try {
+      const response = await fetch('/api/products/export/excel', {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        },
+      });
+      
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `products-${new Date().toISOString().split('T')[0]}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        
+        toast({
+          title: "Success",
+          description: "Products exported to Excel successfully",
+        });
+      } else {
+        throw new Error('Failed to export Excel');
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to export Excel",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const handleImport = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.xlsx,.xls,.csv';
+    input.onchange = async (event) => {
+      const file = (event.target as HTMLInputElement).files?.[0];
+      if (file) {
+        const formData = new FormData();
+        formData.append('file', file);
+        
+        try {
+          const response = await fetch('/api/products/import', {
+            method: 'POST',
+            body: formData,
+          });
+          
+          if (response.ok) {
+            queryClient.invalidateQueries({ queryKey: ["/api/products"] });
+            toast({
+              title: "Success",
+              description: "Products imported successfully",
+            });
+          } else {
+            throw new Error('Failed to import products');
+          }
+        } catch (error) {
+          toast({
+            title: "Error",
+            description: "Failed to import products",
+            variant: "destructive",
+          });
+        }
+      }
+    };
+    input.click();
+  };
+
   if (isLoading) {
     return (
       <div className="p-6">
@@ -80,21 +193,43 @@ function ProductList() {
             <span>/</span>
             <span className="text-teal-600 font-medium">Product List</span>
           </div>
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-3 no-print">
             {/* Export buttons */}
-            <Button variant="outline" size="sm" className="border-gray-300">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="border-gray-300 hover:bg-gray-50"
+              onClick={handleExportPDF}
+              title="Download PDF"
+            >
               <FileText className="h-4 w-4" />
             </Button>
-            <Button variant="outline" size="sm" className="border-gray-300">
-              <Copy className="h-4 w-4" />
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="border-gray-300 hover:bg-gray-50"
+              onClick={handleExportExcel}
+              title="Download Excel"
+            >
+              <Download className="h-4 w-4" />
             </Button>
-            <Button variant="outline" size="sm" className="border-gray-300">
-              <Package className="h-4 w-4" />
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="border-gray-300 hover:bg-gray-50"
+              onClick={handlePrint}
+              title="Print"
+            >
+              <Printer className="h-4 w-4" />
             </Button>
-            
-            {/* Settings */}
-            <Button variant="outline" size="sm" className="border-gray-300">
-              <Wrench className="h-4 w-4" />
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="border-gray-300 hover:bg-gray-50"
+              onClick={handleImport}
+              title="Import"
+            >
+              <Upload className="h-4 w-4" />
             </Button>
 
             {/* Add dropdown */}
