@@ -57,10 +57,8 @@ export default function ServiceCreate() {
 
   const createService = useMutation({
     mutationFn: async (data: ServiceFormData) => {
-      return apiRequest("/api/products", {
-        method: "POST",
-        body: JSON.stringify(data),
-      });
+      const response = await apiRequest("POST", "/api/products", data);
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });

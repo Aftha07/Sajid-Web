@@ -79,10 +79,8 @@ export default function RecipeCreate() {
 
   const createRecipe = useMutation({
     mutationFn: async (data: RecipeFormData) => {
-      return apiRequest("/api/products", {
-        method: "POST",
-        body: JSON.stringify({ ...data, containedProducts }),
-      });
+      const response = await apiRequest("POST", "/api/products", { ...data, containedProducts });
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });

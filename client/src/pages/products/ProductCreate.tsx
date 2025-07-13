@@ -55,10 +55,8 @@ export default function ProductCreate() {
 
   const createMutation = useMutation({
     mutationFn: async (data: InsertProduct) => {
-      return await apiRequest('/api/products', {
-        method: 'POST',
-        body: JSON.stringify(data),
-      });
+      const response = await apiRequest('POST', '/api/products', data);
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/products'] });

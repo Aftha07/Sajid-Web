@@ -54,10 +54,8 @@ export default function ExpenseCreate() {
 
   const createExpense = useMutation({
     mutationFn: async (data: ExpenseFormData) => {
-      return apiRequest("/api/products", {
-        method: "POST",
-        body: JSON.stringify(data),
-      });
+      const response = await apiRequest("POST", "/api/products", data);
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });
