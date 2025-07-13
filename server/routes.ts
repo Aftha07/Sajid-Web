@@ -34,14 +34,7 @@ import path from "path";
 import fs from "fs";
 import XLSX from "xlsx";
 import { jsPDF } from "jspdf";
-import "jspdf-autotable";
-
-// Extend jsPDF type for autotable
-declare module "jspdf" {
-  interface jsPDF {
-    autoTable: (options: any) => void;
-  }
-}
+import autoTable from "jspdf-autotable";
 
 // Configure multer for file uploads
 const storage_config = multer.diskStorage({
@@ -1404,8 +1397,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         product.tax || ''
       ]);
       
-      // Add table
-      doc.autoTable({
+      // Add table using autoTable
+      autoTable(doc, {
         head: [['ID', 'Name', 'Category', 'Type', 'QTY', 'Buying Price', 'Selling Price', 'Tax']],
         body: tableData,
         startY: 45,
