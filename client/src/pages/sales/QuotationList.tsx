@@ -20,7 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, ChevronDown, Eye, Edit, Trash2, Plus, FileText, Download, Copy, Upload } from "lucide-react";
+import { Calendar, ChevronDown, Eye, Edit, Trash2, Plus, FileText, Download, Copy, Upload, Printer } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import * as XLSX from 'xlsx';
@@ -279,6 +279,203 @@ export default function QuotationList() {
     });
   };
 
+  // Print individual quotation
+  const handlePrint = async (quotationId: string, referenceId: string) => {
+    try {
+      const response = await fetch(`/api/quotations/${quotationId}/pdf`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/pdf',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to generate PDF');
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      
+      // Create a new window for printing
+      const printWindow = window.open('', '_blank', 'width=800,height=600');
+      
+      if (printWindow) {
+        printWindow.document.write(`
+          <html>
+            <head>
+              <title>Print Quotation ${referenceId}</title>
+              <style>
+                body { margin: 0; padding: 0; }
+                iframe { width: 100%; height: 100vh; border: none; }
+              </style>
+            </head>
+            <body>
+              <iframe src="${url}" onload="window.print()"></iframe>
+            </body>
+          </html>
+        `);
+        printWindow.document.close();
+        
+        // Clean up the URL after a delay
+        setTimeout(() => {
+          URL.revokeObjectURL(url);
+        }, 5000);
+      } else {
+        // Fallback: just open the PDF in a new tab
+        const newWindow = window.open(url, '_blank');
+        if (newWindow) {
+          newWindow.focus();
+        }
+      }
+
+      toast({
+        title: "Success",
+        description: "Quotation opened for printing",
+      });
+    } catch (error) {
+      console.error('Print error:', error);
+      toast({
+        title: "Error",
+        description: "Failed to print quotation",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Print all quotations
+  const handlePrintAll = () => {
+    const printContent = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Quotation List - Second Support</title>
+          <style>
+            body {
+              font-family: Arial, sans-serif;
+              margin: 20px;
+              color: #333;
+            }
+            .header {
+              text-align: center;
+              margin-bottom: 30px;
+              border-bottom: 2px solid #14b8a6;
+              padding-bottom: 20px;
+            }
+            .company-name {
+              font-size: 24px;
+              font-weight: bold;
+              color: #14b8a6;
+              margin-bottom: 5px;
+            }
+            .report-title {
+              font-size: 18px;
+              margin-bottom: 10px;
+            }
+            .report-date {
+              font-size: 12px;
+              color: #666;
+            }
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              margin-top: 20px;
+            }
+            th, td {
+              border: 1px solid #ddd;
+              padding: 8px;
+              text-align: left;
+              font-size: 12px;
+            }
+            th {
+              background-color: #14b8a6;
+              color: white;
+              font-weight: bold;
+            }
+            tr:nth-child(even) {
+              background-color: #f9f9f9;
+            }
+            .footer {
+              margin-top: 30px;
+              text-align: center;
+              font-size: 10px;
+              color: #666;
+              border-top: 1px solid #ddd;
+              padding-top: 15px;
+            }
+            @media print {
+              body { margin: 0; }
+              .header { page-break-inside: avoid; }
+              table { page-break-inside: auto; }
+              tr { page-break-inside: avoid; page-break-after: auto; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div class="company-name">Second Support</div>
+            <div class="report-title">Quotation List</div>
+            <div class="report-date">Generated on: ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}</div>
+          </div>
+          
+          <table>
+            <thead>
+              <tr>
+                <th>Reference ID</th>
+                <th>Customer Name</th>
+                <th>Issue Date</th>
+                <th>Due Date</th>
+                <th>Status</th>
+                <th>Discount</th>
+                <th>VAT</th>
+                <th>Total Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${quotations.map((quotation) => {
+                const customer = customers.find(c => c.id === quotation.customerId);
+                return `
+                  <tr>
+                    <td>${quotation.referenceId}</td>
+                    <td>${customer?.customerName || 'Unknown Customer'}</td>
+                    <td>${formatDate(quotation.issueDate)}</td>
+                    <td>${formatDate(quotation.dueDate)}</td>
+                    <td>${quotation.status}</td>
+                    <td>${quotation.discount}%</td>
+                    <td>${quotation.vatPercent}%</td>
+                    <td>${formatAmount(quotation.totalAmount)}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+          
+          <div class="footer">
+            All rights reserved © 2025 Second Support
+          </div>
+        </body>
+      </html>
+    `;
+
+    const printWindow = window.open('', '_blank', 'width=800,height=600');
+    
+    if (printWindow) {
+      printWindow.document.write(printContent);
+      printWindow.document.close();
+      
+      // Wait for content to load, then print
+      setTimeout(() => {
+        printWindow.print();
+        printWindow.close();
+      }, 500);
+    } else {
+      toast({
+        title: "Error",
+        description: "Please allow pop-ups to enable printing",
+        variant: "destructive",
+      });
+    }
+  };
+
   return (
     <div className="p-6">
       {/* Header */}
@@ -311,7 +508,15 @@ export default function QuotationList() {
             <Copy className="w-4 h-4 mr-2" />
             Download PDF
           </Button>
-
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="border-gray-300"
+            onClick={handlePrintAll}
+          >
+            <Printer className="w-4 h-4 mr-2" />
+            Print
+          </Button>
           <Button 
             className="bg-teal-600 hover:bg-teal-700 text-white"
             size="sm"
@@ -528,7 +733,15 @@ export default function QuotationList() {
                         >
                           <Edit className="w-3 h-3" />
                         </Button>
-
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="h-6 w-6 p-0 text-orange-600 hover:text-orange-800"
+                          title="Print"
+                          onClick={() => handlePrint(quotation.id, quotation.referenceId)}
+                        >
+                          <Printer className="w-3 h-3" />
+                        </Button>
                         <Button 
                           variant="ghost" 
                           size="sm" 
