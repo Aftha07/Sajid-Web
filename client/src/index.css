@@ -77,7 +77,7 @@
 @media print {
   body {
     -webkit-print-color-adjust: exact;
-    color-adjust: exact;
+    print-color-adjust: exact;
   }
   
   .no-print {
@@ -100,13 +100,77 @@
     page-break-inside: avoid;
   }
   
-  .sidebar, .navigation, .header-buttons {
+  /* Hide sidebar and navigation elements */
+  .sidebar, 
+  .navigation, 
+  .header-buttons,
+  nav,
+  .menu,
+  .breadcrumb,
+  .filter-section,
+  .action-buttons,
+  .bg-gray-50,
+  .border-b,
+  .bg-white.border-b,
+  .flex.justify-between.items-center,
+  .bg-teal-600,
+  .teal-600,
+  .bg-blue-600,
+  .blue-600,
+  [class*="bg-teal"],
+  [class*="bg-blue"],
+  button,
+  .button {
     display: none !important;
   }
   
-  .main-content {
+  /* Show only the table content */
+  .main-content,
+  .products-table,
+  table,
+  thead,
+  tbody,
+  tr,
+  td,
+  th {
+    display: table !important;
     margin: 0 !important;
-    padding: 0 !important;
+    padding: 2px 4px !important;
+  }
+  
+  /* Print-specific table styling */
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 12px !important;
+  }
+  
+  th, td {
+    border: 1px solid #000 !important;
+    padding: 4px !important;
+    text-align: left !important;
+  }
+  
+  th {
+    background-color: #f0f0f0 !important;
+    font-weight: bold !important;
+  }
+  
+  /* Hide action columns */
+  .actions-column,
+  [class*="actions"],
+  .action-cell,
+  .no-print {
+    display: none !important;
+  }
+  
+  /* Add print title */
+  .print-title {
+    display: block !important;
+    font-size: 18px !important;
+    font-weight: bold !important;
+    margin-bottom: 20px !important;
+    text-align: center !important;
   }
 }
 

@@ -185,8 +185,13 @@ function ProductList() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {/* Print Title - only visible when printing */}
+      <div className="print-only print-title" style={{ display: 'none' }}>
+        Products List - {new Date().toLocaleDateString()}
+      </div>
+      
       {/* Header */}
-      <div className="bg-white border-b px-6 py-4">
+      <div className="bg-white border-b px-6 py-4 no-print">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2 text-sm text-gray-600">
             <span>Products-Services</span>
@@ -268,14 +273,14 @@ function ProductList() {
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-teal-600 px-6 py-3">
+      <div className="bg-teal-600 px-6 py-3 no-print">
         <div className="flex items-center justify-between">
           <h2 className="text-white font-medium">Filter</h2>
         </div>
       </div>
 
       {/* Controls */}
-      <div className="bg-white px-6 py-4 border-b">
+      <div className="bg-white px-6 py-4 border-b no-print">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
             <div className="flex items-center space-x-2">
@@ -305,9 +310,9 @@ function ProductList() {
       </div>
 
       {/* Table */}
-      <div className="bg-white">
+      <div className="bg-white products-table">
         <div className="overflow-x-auto">
-          <Table>
+          <Table className="print:border-collapse">
             <TableHeader>
               <TableRow className="border-b">
                 <TableHead className="text-center font-medium text-gray-700">ID</TableHead>
@@ -318,7 +323,7 @@ function ProductList() {
                 <TableHead className="text-center font-medium text-gray-700">Buying Price</TableHead>
                 <TableHead className="text-center font-medium text-gray-700">Selling Price</TableHead>
                 <TableHead className="text-center font-medium text-gray-700">Tax</TableHead>
-                <TableHead className="text-center font-medium text-gray-700">Actions</TableHead>
+                <TableHead className="text-center font-medium text-gray-700 no-print">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
