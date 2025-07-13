@@ -167,59 +167,56 @@ export default function QuotationList() {
         const url = window.URL.createObjectURL(blob);
         console.log('Created blob URL for printing:', url);
         
-        // Create a new window and embed the PDF for printing
-        const printWindow = window.open('', '_blank', 'width=900,height=700,scrollbars=yes,resizable=yes');
+        // Try opening PDF directly in new tab
+        const printWindow = window.open(url, '_blank');
         
         if (printWindow) {
           console.log('Print window opened successfully');
           
-          // Write HTML content with embedded PDF
-          printWindow.document.write(`
-            <!DOCTYPE html>
-            <html>
-              <head>
-                <title>Print Quotation ${referenceId}</title>
-                <style>
-                  body { margin: 0; padding: 0; }
-                  embed, object { width: 100%; height: 100vh; }
-                </style>
-              </head>
-              <body>
-                <embed src="${url}" type="application/pdf" width="100%" height="100%">
-                <object data="${url}" type="application/pdf" width="100%" height="100%">
-                  <p>Your browser does not support PDFs. <a href="${url}">Download the PDF</a>.</p>
-                </object>
-              </body>
-            </html>
-          `);
+          // Focus the window and wait for PDF to load
+          printWindow.focus();
           
-          printWindow.document.close();
-          
-          // Wait for PDF to load then trigger print
-          setTimeout(() => {
-            if (printWindow && !printWindow.closed) {
-              console.log('Triggering print dialog');
-              try {
-                printWindow.print();
-              } catch (e) {
-                console.error('Print failed:', e);
-                // If print fails, show instructions
-                printWindow.alert('Please use Ctrl+P or Cmd+P to print this document.');
+          // Set up a listener for when the PDF loads
+          const checkLoaded = () => {
+            try {
+              if (printWindow.document.readyState === 'complete') {
+                console.log('PDF loaded, triggering print');
+                setTimeout(() => {
+                  printWindow.print();
+                }, 500);
+              } else {
+                setTimeout(checkLoaded, 100);
               }
+            } catch (e) {
+              // Fallback - just trigger print after delay
+              setTimeout(() => {
+                try {
+                  printWindow.print();
+                } catch (printError) {
+                  console.error('Print failed:', printError);
+                }
+              }, 2000);
             }
-          }, 2000);
+          };
           
-          // Clean up after printing
+          // Start checking for load
+          setTimeout(checkLoaded, 1000);
+          
+          // Cleanup after use
           setTimeout(() => {
-            if (printWindow && !printWindow.closed) {
-              printWindow.close();
+            try {
+              if (printWindow && !printWindow.closed) {
+                printWindow.close();
+              }
+            } catch (e) {
+              // Ignore errors on cleanup
             }
             window.URL.revokeObjectURL(url);
           }, 30000);
           
         } else {
-          console.log('Print window blocked, trying alternative method');
-          // If popup is blocked, create a temporary link for download
+          console.log('Print window blocked, downloading PDF');
+          // Fallback to download
           const link = document.createElement('a');
           link.href = url;
           link.download = `quotation-${referenceId}.pdf`;
