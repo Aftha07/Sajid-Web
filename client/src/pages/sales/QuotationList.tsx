@@ -279,53 +279,32 @@ export default function QuotationList() {
     });
   };
 
-  // Print individual quotation
+  // Print individual quotation - optimized for speed
   const handlePrint = async (quotationId: string, referenceId: string) => {
-    console.log('Print clicked for quotation:', quotationId, referenceId);
-    
     try {
+      // Show immediate feedback
       toast({
-        title: "Loading",
-        description: "Generating PDF for printing...",
+        title: "Processing",
+        description: "Opening quotation for printing...",
       });
 
-      const response = await fetch(`/api/quotations/${quotationId}/pdf`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/pdf',
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const blob = await response.blob();
-      console.log('PDF blob created, size:', blob.size);
+      // Direct approach - open PDF URL in new tab for immediate printing
+      const pdfUrl = `/api/quotations/${quotationId}/pdf`;
+      const newTab = window.open(pdfUrl, '_blank');
       
-      const url = URL.createObjectURL(blob);
-      console.log('Blob URL created:', url);
-      
-      // Create a hidden iframe for printing to avoid pop-up blockers
-      const iframe = document.createElement('iframe');
-      iframe.style.display = 'none';
-      iframe.src = url;
-      document.body.appendChild(iframe);
-      
-      iframe.onload = () => {
-        console.log('PDF loaded in iframe');
-        try {
-          // Try to print the iframe content
-          iframe.contentWindow?.print();
-          console.log('Print dialog triggered');
+      if (newTab) {
+        newTab.focus();
+        toast({
+          title: "Success",
+          description: `Quotation ${referenceId} opened for printing`,
+        });
+      } else {
+        // Fallback - download if pop-up blocked
+        const response = await fetch(pdfUrl);
+        if (response.ok) {
+          const blob = await response.blob();
+          const url = URL.createObjectURL(blob);
           
-          toast({
-            title: "Success",
-            description: `Quotation ${referenceId} sent to printer`,
-          });
-        } catch (printError) {
-          console.log('Iframe print failed, trying direct download');
-          // If iframe print fails, fallback to download
           const link = document.createElement('a');
           link.href = url;
           link.download = `quotation-${referenceId}.pdf`;
@@ -333,41 +312,16 @@ export default function QuotationList() {
           link.click();
           document.body.removeChild(link);
           
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          
           toast({
             title: "Downloaded",
             description: `Quotation ${referenceId} downloaded - please print from your PDF viewer`,
           });
+        } else {
+          throw new Error('Failed to generate PDF');
         }
-        
-        // Clean up after a delay
-        setTimeout(() => {
-          document.body.removeChild(iframe);
-          URL.revokeObjectURL(url);
-          console.log('Cleanup completed');
-        }, 5000);
-      };
-      
-      iframe.onerror = () => {
-        console.log('Iframe loading failed, falling back to download');
-        // If iframe fails, fallback to download
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `quotation-${referenceId}.pdf`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        
-        toast({
-          title: "Downloaded",
-          description: `Quotation ${referenceId} downloaded - please print from your PDF viewer`,
-        });
-        
-        // Clean up
-        setTimeout(() => {
-          document.body.removeChild(iframe);
-          URL.revokeObjectURL(url);
-        }, 1000);
-      };
+      }
       
     } catch (error) {
       console.error('Print error:', error);

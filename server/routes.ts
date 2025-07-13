@@ -660,6 +660,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log("PDF request for quotation ID:", req.params.id);
       console.log("User authenticated:", req.isCompanyUser ? "Company User" : "Replit User");
       
+      // Set response headers for better performance
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Cache-Control', 'public, max-age=300'); // 5 minutes cache
+      
       const quotation = await storage.getQuotation(req.params.id);
       if (!quotation) {
         console.log("Quotation not found for ID:", req.params.id);
@@ -822,7 +826,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         yPosition += splitNotes.length * 6; // Adjust for text height
       }
 
-      // Attachments
+      // Attachments (limited processing for better performance)
       if (quotation.attachments && quotation.attachments.length > 0) {
         console.log(`Processing ${quotation.attachments.length} attachments for quotation ${quotation.referenceId}`);
         yPosition += 20;
@@ -831,7 +835,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         doc.text('Attachments:', 20, yPosition);
         yPosition += 10;
         
-        for (const attachment of quotation.attachments) {
+        // Process only first 3 attachments to improve performance
+        const attachmentsToProcess = quotation.attachments.slice(0, 3);
+        
+        for (const attachment of attachmentsToProcess) {
           console.log(`Processing attachment:`, attachment.originalName, attachment.mimetype);
           
           if (yPosition > 200) { // More space needed for images
