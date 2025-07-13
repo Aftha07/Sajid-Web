@@ -436,7 +436,7 @@ export default function ProductEdit({ params }: ProductEditProps) {
                         />
                       </div>
 
-                      <div className="flex items-center justify-between">
+                      <div className="grid grid-cols-2 gap-4 items-center">
                         <div className="flex items-center space-x-2">
                           <FormField
                             control={form.control}
@@ -457,16 +457,19 @@ export default function ProductEdit({ params }: ProductEditProps) {
                             control={form.control}
                             name="sellingPrice"
                             render={({ field }) => (
-                              <FormControl>
-                                <Input
-                                  type="number"
-                                  step="0.01"
-                                  {...field}
-                                  value={field.value || "0"}
-                                  onChange={(e) => field.onChange(e.target.value)}
-                                  className="w-16 text-center"
-                                />
-                              </FormControl>
+                              <div className="flex-1">
+                                <FormControl>
+                                  <Input
+                                    type="number"
+                                    step="0.01"
+                                    {...field}
+                                    value={field.value || "0"}
+                                    onChange={(e) => field.onChange(e.target.value)}
+                                    className="text-center"
+                                    placeholder="0.00"
+                                  />
+                                </FormControl>
+                              </div>
                             )}
                           />
                           <FormField
@@ -486,7 +489,7 @@ export default function ProductEdit({ params }: ProductEditProps) {
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between">
+                      <div className="grid grid-cols-2 gap-4 items-center">
                         <div className="flex items-center space-x-2">
                           <FormField
                             control={form.control}
@@ -507,16 +510,19 @@ export default function ProductEdit({ params }: ProductEditProps) {
                             control={form.control}
                             name="buyingPrice"
                             render={({ field }) => (
-                              <FormControl>
-                                <Input
-                                  type="number"
-                                  step="0.01"
-                                  {...field}
-                                  value={field.value || "0"}
-                                  onChange={(e) => field.onChange(e.target.value)}
-                                  className="w-16 text-center"
-                                />
-                              </FormControl>
+                              <div className="flex-1">
+                                <FormControl>
+                                  <Input
+                                    type="number"
+                                    step="0.01"
+                                    {...field}
+                                    value={field.value || "0"}
+                                    onChange={(e) => field.onChange(e.target.value)}
+                                    className="text-center"
+                                    placeholder="0.00"
+                                  />
+                                </FormControl>
+                              </div>
                             )}
                           />
                           <FormField
