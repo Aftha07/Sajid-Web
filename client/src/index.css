@@ -147,9 +147,16 @@
     font-weight: bold !important;
   }
   
-  /* Hide action columns */
-  .no-print {
+  /* Hide action columns completely */
+  .no-print,
+  .no-print * {
     display: none !important;
+    visibility: hidden !important;
+  }
+  
+  /* Override visibility for action columns */
+  .products-table .no-print,
+  .products-table .no-print * {
     visibility: hidden !important;
   }
   

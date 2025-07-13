@@ -326,6 +326,9 @@ function ProductList() {
                 <TableHead className="text-center font-medium text-gray-700">Category</TableHead>
                 <TableHead className="text-center font-medium text-gray-700">Type</TableHead>
                 <TableHead className="text-center font-medium text-gray-700">QTY</TableHead>
+                <TableHead className="text-center font-medium text-gray-700">Unit</TableHead>
+                <TableHead className="text-center font-medium text-gray-700">Description</TableHead>
+                <TableHead className="text-center font-medium text-gray-700">Barcode</TableHead>
                 <TableHead className="text-center font-medium text-gray-700">Buying Price</TableHead>
                 <TableHead className="text-center font-medium text-gray-700">Selling Price</TableHead>
                 <TableHead className="text-center font-medium text-gray-700">Tax</TableHead>
@@ -342,6 +345,9 @@ function ProductList() {
                     <TableCell className="text-center">Default Category</TableCell>
                     <TableCell className="text-center">product</TableCell>
                     <TableCell className="text-center">0</TableCell>
+                    <TableCell className="text-center">Gram</TableCell>
+                    <TableCell className="text-center">Chisel point AA 1.38</TableCell>
+                    <TableCell className="text-center">-</TableCell>
                     <TableCell className="text-center">58.00</TableCell>
                     <TableCell className="text-center">58.00</TableCell>
                     <TableCell className="text-center">Vat 15%</TableCell>
@@ -364,6 +370,9 @@ function ProductList() {
                     <TableCell className="text-center">Transportation</TableCell>
                     <TableCell className="text-center">Default Category</TableCell>
                     <TableCell className="text-center">expense</TableCell>
+                    <TableCell className="text-center">-</TableCell>
+                    <TableCell className="text-center">Service</TableCell>
+                    <TableCell className="text-center">Transportation service</TableCell>
                     <TableCell className="text-center">-</TableCell>
                     <TableCell className="text-center">800.00</TableCell>
                     <TableCell className="text-center">0.00</TableCell>
@@ -388,6 +397,9 @@ function ProductList() {
                     <TableCell className="text-center">Default Category</TableCell>
                     <TableCell className="text-center">expense</TableCell>
                     <TableCell className="text-center">-</TableCell>
+                    <TableCell className="text-center">Piece</TableCell>
+                    <TableCell className="text-center">Long-lasting battery</TableCell>
+                    <TableCell className="text-center">-</TableCell>
                     <TableCell className="text-center">13.00</TableCell>
                     <TableCell className="text-center">0.00</TableCell>
                     <TableCell className="text-center">VAT applied on the basic purchases</TableCell>
@@ -411,10 +423,13 @@ function ProductList() {
                     <TableCell className="text-center">Default Category</TableCell>
                     <TableCell className="text-center">product</TableCell>
                     <TableCell className="text-center">0</TableCell>
+                    <TableCell className="text-center">Unit</TableCell>
+                    <TableCell className="text-center">Heavy-duty plate compactor</TableCell>
+                    <TableCell className="text-center">-</TableCell>
                     <TableCell className="text-center">2,650.00</TableCell>
                     <TableCell className="text-center">4,960.00</TableCell>
                     <TableCell className="text-center">Vat 15%</TableCell>
-                    <TableCell className="text-center">
+                    <TableCell className="text-center no-print">
                       <div className="flex items-center justify-center space-x-1">
                         <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-teal-600 hover:bg-teal-50">
                           <Eye className="h-4 w-4" />
@@ -434,10 +449,13 @@ function ProductList() {
                     <TableCell className="text-center">Default Category</TableCell>
                     <TableCell className="text-center">service</TableCell>
                     <TableCell className="text-center">-</TableCell>
+                    <TableCell className="text-center">Service</TableCell>
+                    <TableCell className="text-center">Professional inspection service</TableCell>
+                    <TableCell className="text-center">-</TableCell>
                     <TableCell className="text-center">0.00</TableCell>
                     <TableCell className="text-center">3,220.00</TableCell>
                     <TableCell className="text-center">Vat 15%</TableCell>
-                    <TableCell className="text-center">
+                    <TableCell className="text-center no-print">
                       <div className="flex items-center justify-center space-x-1">
                         <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-teal-600 hover:bg-teal-50">
                           <Eye className="h-4 w-4" />
@@ -457,10 +475,13 @@ function ProductList() {
                     <TableCell className="text-center">Default Category</TableCell>
                     <TableCell className="text-center">product</TableCell>
                     <TableCell className="text-center">-5</TableCell>
+                    <TableCell className="text-center">Unit</TableCell>
+                    <TableCell className="text-center">Industrial product SWZ3400A</TableCell>
+                    <TableCell className="text-center">-</TableCell>
                     <TableCell className="text-center">0.00</TableCell>
                     <TableCell className="text-center">5,750.00</TableCell>
                     <TableCell className="text-center">Vat 15%</TableCell>
-                    <TableCell className="text-center">
+                    <TableCell className="text-center no-print">
                       <div className="flex items-center justify-center space-x-1">
                         <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-teal-600 hover:bg-teal-50">
                           <Eye className="h-4 w-4" />
@@ -480,10 +501,13 @@ function ProductList() {
                     <TableCell className="text-center">Default Category</TableCell>
                     <TableCell className="text-center">product</TableCell>
                     <TableCell className="text-center">-1</TableCell>
+                    <TableCell className="text-center">Unit</TableCell>
+                    <TableCell className="text-center">Enhanced SWZ3400C model</TableCell>
+                    <TableCell className="text-center">-</TableCell>
                     <TableCell className="text-center">0.00</TableCell>
                     <TableCell className="text-center">4,528.13</TableCell>
                     <TableCell className="text-center">Vat 15%</TableCell>
-                    <TableCell className="text-center">
+                    <TableCell className="text-center no-print">
                       <div className="flex items-center justify-center space-x-1">
                         <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-teal-600 hover:bg-teal-50">
                           <Eye className="h-4 w-4" />
@@ -503,10 +527,13 @@ function ProductList() {
                     <TableCell className="text-center">Default Category</TableCell>
                     <TableCell className="text-center">product</TableCell>
                     <TableCell className="text-center">-2</TableCell>
+                    <TableCell className="text-center">Unit</TableCell>
+                    <TableCell className="text-center">Heavy-duty concrete vibrator</TableCell>
+                    <TableCell className="text-center">-</TableCell>
                     <TableCell className="text-center">922.23</TableCell>
                     <TableCell className="text-center">1,085.00</TableCell>
                     <TableCell className="text-center">Vat 15%</TableCell>
-                    <TableCell className="text-center">
+                    <TableCell className="text-center no-print">
                       <div className="flex items-center justify-center space-x-1">
                         <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-teal-600 hover:bg-teal-50">
                           <Eye className="h-4 w-4" />
@@ -529,10 +556,13 @@ function ProductList() {
                     <TableCell className="text-center">{product.category || "Default Category"}</TableCell>
                     <TableCell className="text-center">{product.type}</TableCell>
                     <TableCell className="text-center">{product.quantity || 0}</TableCell>
+                    <TableCell className="text-center">{product.unit || "Piece"}</TableCell>
+                    <TableCell className="text-center">{product.description || "-"}</TableCell>
+                    <TableCell className="text-center">{product.barcode || "-"}</TableCell>
                     <TableCell className="text-center">${parseFloat(product.buyingPrice || "0").toFixed(2)}</TableCell>
                     <TableCell className="text-center">${parseFloat(product.sellingPrice || "0").toFixed(2)}</TableCell>
-                    <TableCell className="text-center">Vat 15%</TableCell>
-                    <TableCell className="text-center">
+                    <TableCell className="text-center">{product.tax || "Vat 15%"}</TableCell>
+                    <TableCell className="text-center no-print">
                       <div className="flex items-center justify-center space-x-1">
                         <Button 
                           variant="ghost" 
