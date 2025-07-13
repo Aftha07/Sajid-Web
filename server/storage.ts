@@ -335,7 +335,7 @@ export class DatabaseStorage implements IStorage {
           ? eq(quotations.companyUserId, userId)
           : eq(quotations.replitUserId, userId)
       )
-      .orderBy(desc(quotations.createdAt));
+      .orderBy(quotations.createdAt); // Changed to ascending order (oldest first)
   }
 
   async getQuotation(id: string): Promise<Quotation | undefined> {
