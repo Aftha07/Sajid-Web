@@ -12,7 +12,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, Save } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { ArrowLeft, Save, Plus, X, ChevronDown } from "lucide-react";
 import { Link } from "wouter";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -45,6 +46,8 @@ export default function QuotationEdit() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const quotationId = params?.id;
+  const [attachments, setAttachments] = useState<Array<{ filename: string; url: string }>>([]);
+  const [attachmentsExpanded, setAttachmentsExpanded] = useState(false);
 
   // Fetch quotation data
   const { data: quotation, isLoading } = useQuery({
@@ -74,6 +77,7 @@ export default function QuotationEdit() {
         totalAmount: data.items.reduce((sum, item) => sum + item.amount, 0).toFixed(2),
         termsAndConditions: data.termsAndConditions || "",
         notes: data.notes || "",
+        attachments: attachments,
       };
       
       const response = await apiRequest("PUT", `/api/quotations/${quotationId}`, quotationData);
@@ -125,6 +129,10 @@ export default function QuotationEdit() {
         notes: quotation.notes || "",
         items: quotation.items || [],
       });
+      // Set existing attachments
+      if (quotation.attachments) {
+        setAttachments(quotation.attachments);
+      }
     }
   }, [quotation, form]);
 
@@ -286,6 +294,101 @@ export default function QuotationEdit() {
                   </div>
                 </form>
               </CardContent>
+            </Card>
+
+            {/* Attachments Section */}
+            <Card className="mt-6">
+              <Collapsible open={attachmentsExpanded} onOpenChange={setAttachmentsExpanded}>
+                <CollapsibleTrigger asChild>
+                  <Button variant="ghost" className="w-full justify-between p-4">
+                    <span className="font-semibold">{t('Attachments')}</span>
+                    <ChevronDown className={`w-4 h-4 transition-transform ${attachmentsExpanded ? 'rotate-180' : ''}`} />
+                  </Button>
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <CardContent className="pt-0">
+                    <div className="space-y-4">
+                      <div className="text-sm text-gray-600 mb-2">
+                        Attachments ( Maximum size is 30MB )
+                      </div>
+                      <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center bg-gray-50">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          onChange={async (e) => {
+                            const files = e.target.files;
+                            if (files && files.length > 0) {
+                              const formData = new FormData();
+                              Array.from(files).forEach(file => {
+                                formData.append('attachments', file);
+                              });
+
+                              try {
+                                const response = await fetch('/api/upload', {
+                                  method: 'POST',
+                                  body: formData
+                                });
+
+                                if (response.ok) {
+                                  const result = await response.json();
+                                  setAttachments(prev => [...prev, ...result.files]);
+                                  toast({
+                                    title: "Success",
+                                    description: `${result.files.length} files uploaded successfully`,
+                                  });
+                                } else {
+                                  throw new Error('Upload failed');
+                                }
+                              } catch (error) {
+                                toast({
+                                  title: "Error",
+                                  description: "Failed to upload files",
+                                  variant: "destructive",
+                                });
+                              }
+                            }
+                          }}
+                          className="hidden"
+                          id="attachment-upload"
+                        />
+                        <label
+                          htmlFor="attachment-upload"
+                          className="cursor-pointer inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500"
+                        >
+                          <Plus className="w-4 h-4 mr-2" />
+                          {t('Choose Files')}
+                        </label>
+                        <p className="text-xs text-gray-500 mt-2">
+                          {t('Upload images to attach to this quotation')}
+                        </p>
+                      </div>
+
+                      {/* Display uploaded attachments */}
+                      {attachments.length > 0 && (
+                        <div className="mt-4">
+                          <h4 className="text-sm font-medium mb-2">Uploaded Files:</h4>
+                          <div className="space-y-2">
+                            {attachments.map((file, index) => (
+                              <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                                <span className="text-sm text-gray-700">{file.filename}</span>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => setAttachments(prev => prev.filter((_, i) => i !== index))}
+                                >
+                                  <X className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </CollapsibleContent>
+              </Collapsible>
             </Card>
           </div>
 
