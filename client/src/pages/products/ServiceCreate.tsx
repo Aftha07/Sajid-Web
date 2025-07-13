@@ -19,12 +19,13 @@ const serviceSchema = insertProductSchema.extend({
   type: z.literal("service"),
   nameEnglish: z.string().min(1, "Name in English is required"),
   nameArabic: z.string().optional(),
+  productId: z.string().min(1, "Service ID is required"),
   category: z.string().default("Default Category"),
   description: z.string().optional(),
   unit: z.string().min(1, "Unit is required"),
-  taxes: z.string().default("Vat 15%"),
-  sellingPrice: z.number().min(0, "Selling price must be 0 or greater"),
-  sellingAccount: z.string().default("Sales"),
+  tax: z.string().default("Vat 15%"),
+  sellingPrice: z.string().min(0, "Selling price must be 0 or greater"),
+  salesAccount: z.string().default("Sales"),
   addCustomFields: z.boolean().default(false)
 });
 
@@ -45,12 +46,13 @@ export default function ServiceCreate() {
       type: "service",
       nameEnglish: "",
       nameArabic: "",
+      productId: "",
       category: "Default Category",
       description: "",
       unit: "", 
-      taxes: "Vat 15%",
-      sellingPrice: 0,
-      sellingAccount: "Sales",
+      tax: "Vat 15%",
+      sellingPrice: "0",
+      salesAccount: "Sales",
       addCustomFields: false
     },
   });
@@ -59,9 +61,13 @@ export default function ServiceCreate() {
     mutationFn: async (data: ServiceFormData) => {
       const submitData = {
         ...data,
-        sellingPrice: data.sellingPrice.toString(),
+        sellingPrice: data.sellingPrice,
       };
       const response = await apiRequest("POST", "/api/products", submitData);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to create service');
+      }
       return await response.json();
     },
     onSuccess: () => {
@@ -72,10 +78,10 @@ export default function ServiceCreate() {
       });
       setLocation("/products/services");
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast({
         title: "Error",
-        description: error.message,
+        description: error.message || "Failed to create service",
         variant: "destructive",
       });
     },
@@ -158,8 +164,7 @@ export default function ServiceCreate() {
                     <FormControl>
                       <Input 
                         {...field} 
-                        value={field.value || "Serv-220"}
-                        placeholder="Serv-220"
+                        placeholder="Enter service ID manually"
                         className="h-10"
                       />
                     </FormControl>
@@ -242,7 +247,7 @@ export default function ServiceCreate() {
               {/* Taxes */}
               <FormField
                 control={form.control}
-                name="taxes"
+                name="tax"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-sm font-medium text-gray-700">Taxes</FormLabel>
@@ -272,11 +277,19 @@ export default function ServiceCreate() {
                     <FormLabel className="text-sm font-medium text-gray-700">Selling Price</FormLabel>
                     <FormControl>
                       <Input 
-                        type="number"
-                        {...field}
-                        value={field.value || 0}
-                        onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                        className="h-10"
+                        type="text"
+                        value={field.value || ""}
+                        onChange={(e) => {
+                          // Only allow numbers and decimal point
+                          const value = e.target.value;
+                          if (value === "" || /^\d*\.?\d*$/.test(value)) {
+                            field.onChange(value);
+                          }
+                        }}
+                        onBlur={field.onBlur}
+                        name={field.name}
+                        className="h-10 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        placeholder="0"
                       />
                     </FormControl>
                     <FormMessage />
@@ -287,7 +300,7 @@ export default function ServiceCreate() {
               {/* Selling Account */}
               <FormField
                 control={form.control}
-                name="sellingAccount"
+                name="salesAccount"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-sm font-medium text-gray-700">Selling Account</FormLabel>
