@@ -133,11 +133,7 @@ export default function RecipeCreate() {
             <span>/</span>
             <span className="text-teal-600 font-medium">New Recipe</span>
           </div>
-          <div className="flex items-center space-x-3">
-            <Button variant="outline" size="sm" className="border-gray-300">
-              <Save className="h-4 w-4" />
-            </Button>
-          </div>
+
         </div>
       </div>
 

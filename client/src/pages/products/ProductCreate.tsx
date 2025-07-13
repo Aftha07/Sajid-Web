@@ -112,14 +112,7 @@ export default function ProductCreate() {
                 <h1 className="text-2xl font-bold text-gray-900">Products-Services / Product List / New Product</h1>
               </div>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="flex items-center space-x-2"
-            >
-              <Save className="w-4 h-4" />
-              <span>Save as Draft</span>
-            </Button>
+
           </div>
         </div>
 
