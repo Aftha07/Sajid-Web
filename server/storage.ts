@@ -375,8 +375,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getNextQuotationReference(userId: string, isCompanyUser: boolean): Promise<string> {
-    const result = await db.select({
-      count: sql<number>`COUNT(*)`
+    // Get all quotations for this user and extract the highest reference number
+    const existingQuotations = await db.select({
+      referenceId: quotations.referenceId
     })
     .from(quotations)
     .where(
@@ -385,8 +386,21 @@ export class DatabaseStorage implements IStorage {
         : eq(quotations.replitUserId, userId)
     );
 
-    const count = result[0]?.count || 0;
-    return `QUO${String(count + 1).padStart(5, '0')}`;
+    // Extract numbers from existing references and find the highest one
+    let highestNumber = 0;
+    for (const quotation of existingQuotations) {
+      const match = quotation.referenceId.match(/QUO(\d+)/);
+      if (match) {
+        const num = parseInt(match[1], 10);
+        if (num > highestNumber) {
+          highestNumber = num;
+        }
+      }
+    }
+
+    // Generate next sequential number
+    const nextNumber = highestNumber + 1;
+    return `QUO${String(nextNumber).padStart(5, '0')}`;
   }
 
   // Proforma Invoice operations
