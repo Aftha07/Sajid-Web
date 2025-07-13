@@ -165,42 +165,49 @@ export default function QuotationList() {
         }
         
         const url = window.URL.createObjectURL(blob);
+        console.log('Created blob URL for printing:', url);
         
-        // Create a more reliable print approach
-        const printWindow = window.open('', '_blank');
-        
-        if (printWindow) {
-          console.log('Print window opened successfully');
+        // First try to open directly for printing
+        try {
+          const printWindow = window.open(url, '_blank', 'width=800,height=600');
           
-          // Create an iframe to hold the PDF
-          printWindow.document.write(`
-            <html>
-              <head>
-                <title>Print Quotation ${referenceId}</title>
-                <style>
-                  body { margin: 0; padding: 0; }
-                  iframe { width: 100%; height: 100vh; border: none; }
-                </style>
-              </head>
-              <body>
-                <iframe src="${url}" onload="setTimeout(() => { window.print(); }, 1000);"></iframe>
-              </body>
-            </html>
-          `);
-          
-          printWindow.document.close();
-          
-          // Clean up after some time
-          setTimeout(() => {
-            if (printWindow && !printWindow.closed) {
-              printWindow.close();
-            }
-            window.URL.revokeObjectURL(url);
-          }, 10000);
-          
-        } else {
-          // If popup is blocked, try direct download
-          console.log('Popup blocked, downloading PDF instead');
+          if (printWindow) {
+            console.log('Print window opened successfully');
+            
+            // Set up event handlers
+            printWindow.addEventListener('load', () => {
+              console.log('PDF loaded in print window');
+              setTimeout(() => {
+                printWindow.print();
+              }, 1500);
+            });
+            
+            // Fallback for PDFs that might not trigger load event
+            setTimeout(() => {
+              if (printWindow && !printWindow.closed) {
+                console.log('Fallback print trigger');
+                try {
+                  printWindow.print();
+                } catch (e) {
+                  console.error('Print failed:', e);
+                }
+              }
+            }, 3000);
+            
+            // Clean up after printing
+            setTimeout(() => {
+              if (printWindow && !printWindow.closed) {
+                printWindow.close();
+              }
+              window.URL.revokeObjectURL(url);
+            }, 15000);
+            
+          } else {
+            throw new Error('Popup blocked or failed to open');
+          }
+        } catch (error) {
+          console.error('Error opening print window:', error);
+          // Fallback to download
           const link = document.createElement('a');
           link.href = url;
           link.download = `quotation-${referenceId}.pdf`;
