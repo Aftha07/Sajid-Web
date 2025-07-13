@@ -439,11 +439,20 @@ export default function ProductCreate() {
                           <span>Selling Product</span>
                         </div>
                         <div className="flex items-center space-x-2">
-                          <Input
-                            type="number"
-                            value={form.watch("sellingPrice") || "0"}
-                            readOnly
-                            className="w-16 text-center"
+                          <FormField
+                            control={form.control}
+                            name="sellingPrice"
+                            render={({ field }) => (
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  {...field}
+                                  onChange={(e) => field.onChange(e.target.value)}
+                                  className="w-16 text-center"
+                                />
+                              </FormControl>
+                            )}
                           />
                           <FormField
                             control={form.control}
@@ -479,11 +488,20 @@ export default function ProductCreate() {
                           <span>Buying Product</span>
                         </div>
                         <div className="flex items-center space-x-2">
-                          <Input
-                            type="number"
-                            value={form.watch("buyingPrice") || "0"}
-                            readOnly
-                            className="w-16 text-center"
+                          <FormField
+                            control={form.control}
+                            name="buyingPrice"
+                            render={({ field }) => (
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  {...field}
+                                  onChange={(e) => field.onChange(e.target.value)}
+                                  className="w-16 text-center"
+                                />
+                              </FormControl>
+                            )}
                           />
                           <FormField
                             control={form.control}
