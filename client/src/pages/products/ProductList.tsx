@@ -365,8 +365,8 @@ function ProductList() {
                     <TableCell className="text-center">{product.category || "Default Category"}</TableCell>
                     <TableCell className="text-center">{product.type}</TableCell>
                     <TableCell className="text-center">{product.minimumQuantity || 0}</TableCell>
-                    <TableCell className="text-center">${product.sellingPrice?.toFixed(2) || "0.00"}</TableCell>
-                    <TableCell className="text-center">${product.sellingPrice?.toFixed(2) || "0.00"}</TableCell>
+                    <TableCell className="text-center">${parseFloat(product.sellingPrice || "0").toFixed(2)}</TableCell>
+                    <TableCell className="text-center">${parseFloat(product.sellingPrice || "0").toFixed(2)}</TableCell>
                     <TableCell className="text-center">Vat 15%</TableCell>
                     <TableCell className="text-center">
                       <div className="flex items-center justify-center space-x-1">
