@@ -56,6 +56,10 @@ export default function ProductCreate() {
   const createMutation = useMutation({
     mutationFn: async (data: InsertProduct) => {
       const response = await apiRequest('POST', '/api/products', data);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to create product');
+      }
       return await response.json();
     },
     onSuccess: () => {
@@ -66,10 +70,10 @@ export default function ProductCreate() {
       });
       setLocation('/products/services');
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast({
         title: "Error",
-        description: "Failed to create product",
+        description: error.message || "Failed to create product",
         variant: "destructive",
       });
     },

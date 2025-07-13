@@ -1317,12 +1317,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
       
-      // Get next product ID
-      const nextProductId = await storage.getNextProductId(userId, req.isCompanyUser);
-      
       const productData: InsertProduct = {
         ...insertProductSchema.parse(req.body),
-        productId: nextProductId,
         companyUserId: req.isCompanyUser ? userId : null,
         replitUserId: req.isCompanyUser ? null : userId,
       };
@@ -1331,6 +1327,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json(product);
     } catch (error) {
       console.error("Error creating product:", error);
+      
+      // Check if it's a duplicate product ID error
+      if (error.code === '23505' && error.constraint === 'products_product_id_key') {
+        return res.status(400).json({ 
+          message: "Product ID already exists. Please use a different ID.",
+          field: "productId"
+        });
+      }
+      
       res.status(500).json({ message: "Failed to create product" });
     }
   });
