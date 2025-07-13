@@ -151,24 +151,19 @@ export default function ProductCreate() {
                       )}
                     />
 
-                    <div className="grid grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="productId"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>ID *</FormLabel>
-                            <FormControl>
-                              <Input {...field} placeholder="Prod-320" />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <div className="flex items-end">
-                        <span className="text-sm text-gray-600">Prod-320</span>
-                      </div>
-                    </div>
+                    <FormField
+                      control={form.control}
+                      name="productId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>ID *</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="Enter product ID manually" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
                     <FormField
                       control={form.control}
