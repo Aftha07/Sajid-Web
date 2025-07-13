@@ -70,8 +70,18 @@ export default function ServiceCreate() {
       }
       return await response.json();
     },
-    onSuccess: () => {
+    onSuccess: (newService) => {
+      // Optimistic update - add the new service to the cache immediately
+      queryClient.setQueryData(["/api/products"], (oldData: any) => {
+        if (oldData) {
+          return [newService, ...oldData];
+        }
+        return [newService];
+      });
+      
+      // Also invalidate to ensure data consistency
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });
+      
       toast({
         title: "Success",
         description: "Service created successfully",

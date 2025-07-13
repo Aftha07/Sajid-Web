@@ -62,8 +62,18 @@ export default function ProductCreate() {
       }
       return await response.json();
     },
-    onSuccess: () => {
+    onSuccess: (newProduct) => {
+      // Optimistic update - add the new product to the cache immediately
+      queryClient.setQueryData(['/api/products'], (oldData: any) => {
+        if (oldData) {
+          return [newProduct, ...oldData];
+        }
+        return [newProduct];
+      });
+      
+      // Also invalidate to ensure data consistency
       queryClient.invalidateQueries({ queryKey: ['/api/products'] });
+      
       toast({
         title: "Success",
         description: "Product created successfully",

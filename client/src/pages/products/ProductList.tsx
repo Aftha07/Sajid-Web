@@ -20,6 +20,8 @@ function ProductList() {
 
   const { data: products, isLoading } = useQuery({
     queryKey: ["/api/products"],
+    staleTime: 30000, // Consider data fresh for 30 seconds
+    refetchOnWindowFocus: false, // Don't refetch on window focus
   });
 
   const deleteProduct = useMutation({
