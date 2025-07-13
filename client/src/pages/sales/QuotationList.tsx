@@ -20,7 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, ChevronDown, Printer, Eye, Edit, Trash2, Plus, FileText, Download, Copy, Upload } from "lucide-react";
+import { Calendar, ChevronDown, Eye, Edit, Trash2, Plus, FileText, Download, Copy, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import * as XLSX from 'xlsx';
@@ -140,120 +140,7 @@ export default function QuotationList() {
     setLocation(`/sales/quotations/${quotationId}/edit`);
   };
 
-  // Handle print quotation
-  const handlePrint = async (quotationId: string, referenceId: string) => {
-    try {
-      console.log('Attempting to print quotation:', quotationId, referenceId);
-      
-      const response = await fetch(`/api/quotations/${quotationId}/pdf`, {
-        credentials: 'include'
-      });
-      
-      console.log('PDF response status:', response.status);
-      
-      if (response.ok) {
-        const blob = await response.blob();
-        console.log('PDF blob size:', blob.size);
-        
-        if (blob.size === 0) {
-          toast({
-            title: "Error",
-            description: "Generated PDF is empty",
-            variant: "destructive"
-          });
-          return;
-        }
-        
-        const url = window.URL.createObjectURL(blob);
-        console.log('Created blob URL for printing:', url);
-        
-        // Create a hidden iframe for reliable printing without popup blockers
-        const printFrame = document.createElement('iframe');
-        printFrame.style.position = 'fixed';
-        printFrame.style.top = '-9999px';
-        printFrame.style.left = '-9999px';
-        printFrame.style.width = '100%';
-        printFrame.style.height = '100%';
-        printFrame.style.border = 'none';
-        printFrame.src = url;
-        
-        document.body.appendChild(printFrame);
-        console.log('Print frame created and added to DOM');
-        
-        // Handle iframe load event
-        printFrame.onload = () => {
-          console.log('PDF loaded in iframe, attempting print');
-          
-          try {
-            // Try to print from iframe
-            printFrame.contentWindow?.focus();
-            printFrame.contentWindow?.print();
-            console.log('Print triggered from iframe');
-          } catch (error) {
-            console.log('Iframe print failed, opening new window');
-            // Fallback to window approach
-            const printWindow = window.open(url, '_blank');
-            if (printWindow) {
-              setTimeout(() => printWindow.print(), 1000);
-            }
-          }
-        };
-        
-        // Fallback attempts with different methods
-        setTimeout(() => {
-          try {
-            console.log('Fallback print attempt 1');
-            printFrame.contentWindow?.print();
-          } catch (error) {
-            console.log('Fallback 1 failed, trying window method');
-            window.open(url, '_blank');
-          }
-        }, 1500);
-        
-        setTimeout(() => {
-          try {
-            console.log('Fallback print attempt 2');
-            printFrame.contentWindow?.print();
-          } catch (error) {
-            console.log('Fallback 2 failed');
-          }
-        }, 3000);
-        
-        // Final fallback - just open the PDF
-        setTimeout(() => {
-          console.log('Final fallback - opening PDF directly');
-          window.open(url, '_blank');
-        }, 5000);
-        
-        // Clean up after printing
-        setTimeout(() => {
-          try {
-            if (printFrame && printFrame.parentNode) {
-              document.body.removeChild(printFrame);
-            }
-          } catch (e) {
-            console.log('Cleanup error:', e);
-          }
-          window.URL.revokeObjectURL(url);
-        }, 15000);
-      } else {
-        const errorData = await response.json();
-        console.error('PDF generation error:', errorData);
-        toast({
-          title: "Error",
-          description: errorData.message || "Failed to generate PDF for printing",
-          variant: "destructive"
-        });
-      }
-    } catch (error) {
-      console.error('Error printing quotation:', error);
-      toast({
-        title: "Error",
-        description: "Error printing quotation",
-        variant: "destructive"
-      });
-    }
-  };
+
 
   // Handle delete quotation
   const handleDelete = (quotationId: string, referenceId: string) => {
@@ -788,15 +675,7 @@ export default function QuotationList() {
                         >
                           <Edit className="w-3 h-3" />
                         </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          className="h-6 w-6 p-0 text-orange-600 hover:text-orange-800"
-                          title="Print"
-                          onClick={() => handlePrint(quotation.id, quotation.referenceId)}
-                        >
-                          <Printer className="w-3 h-3" />
-                        </Button>
+
                         <Button 
                           variant="ghost" 
                           size="sm" 
