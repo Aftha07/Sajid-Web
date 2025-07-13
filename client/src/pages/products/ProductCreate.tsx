@@ -288,9 +288,19 @@ export default function ProductCreate() {
                           <FormLabel>Minimum quantity</FormLabel>
                           <FormControl>
                             <Input 
-                              type="number"
-                              {...field}
-                              onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                              type="text"
+                              value={field.value?.toString() || ""}
+                              onChange={(e) => {
+                                // Only allow whole numbers
+                                const value = e.target.value;
+                                if (value === "" || /^\d+$/.test(value)) {
+                                  field.onChange(parseInt(value) || 0);
+                                }
+                              }}
+                              onBlur={field.onBlur}
+                              name={field.name}
+                              className="[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                              placeholder="0"
                             />
                           </FormControl>
                           <FormMessage />
@@ -400,15 +410,25 @@ export default function ProductCreate() {
                             control={form.control}
                             name="sellingPrice"
                             render={({ field }) => (
-                              <FormControl>
-                                <Input
-                                  type="number"
-                                  step="0.01"
-                                  {...field}
-                                  onChange={(e) => field.onChange(e.target.value)}
-                                  className="w-16 text-center"
-                                />
-                              </FormControl>
+                              <div className="w-32">
+                                <FormControl>
+                                  <Input
+                                    type="text"
+                                    value={field.value || ""}
+                                    onChange={(e) => {
+                                      // Only allow numbers and decimal point
+                                      const value = e.target.value;
+                                      if (value === "" || /^\d*\.?\d*$/.test(value)) {
+                                        field.onChange(value);
+                                      }
+                                    }}
+                                    onBlur={field.onBlur}
+                                    name={field.name}
+                                    className="text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                    placeholder="0.00"
+                                  />
+                                </FormControl>
+                              </div>
                             )}
                           />
                           <FormField
@@ -449,15 +469,25 @@ export default function ProductCreate() {
                             control={form.control}
                             name="buyingPrice"
                             render={({ field }) => (
-                              <FormControl>
-                                <Input
-                                  type="number"
-                                  step="0.01"
-                                  {...field}
-                                  onChange={(e) => field.onChange(e.target.value)}
-                                  className="w-16 text-center"
-                                />
-                              </FormControl>
+                              <div className="w-32">
+                                <FormControl>
+                                  <Input
+                                    type="text"
+                                    value={field.value || ""}
+                                    onChange={(e) => {
+                                      // Only allow numbers and decimal point
+                                      const value = e.target.value;
+                                      if (value === "" || /^\d*\.?\d*$/.test(value)) {
+                                        field.onChange(value);
+                                      }
+                                    }}
+                                    onBlur={field.onBlur}
+                                    name={field.name}
+                                    className="text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                    placeholder="0.00"
+                                  />
+                                </FormControl>
+                              </div>
                             )}
                           />
                           <FormField
