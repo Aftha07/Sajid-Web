@@ -296,6 +296,83 @@ export function CustomerList({ onLogout }: CustomerListProps) {
     });
   };
 
+  const handlePrintList = () => {
+    // Create new PDF document for printing
+    const doc = new jsPDF();
+
+    // Add title
+    doc.setFontSize(16);
+    doc.text(t('Customer List'), 14, 22);
+    
+    // Add date
+    doc.setFontSize(10);
+    doc.text(`${t('Generated on')}: ${new Date().toLocaleDateString()}`, 14, 30);
+
+    // Prepare data for PDF table
+    const pdfData = filteredCustomers.map((customer, index) => [
+      index + 1,
+      customer.code,
+      customer.customerName,
+      customer.email || '-',
+      customer.phone || '-',
+      customer.account,
+      customer.openingBalance || '0.00',
+      customer.status === 'active' ? t('Active') : t('Inactive')
+    ]);
+
+    // Create table
+    autoTable(doc, {
+      head: [[
+        '#',
+        t('Customer Code'),
+        t('Customer Name'),
+        t('Email'),
+        t('Mobile'),
+        t('Account'),
+        t('Opening Balance'),
+        t('Status')
+      ]],
+      body: pdfData,
+      startY: 35,
+      styles: {
+        fontSize: 8,
+        cellPadding: 2,
+      },
+      headStyles: {
+        fillColor: [20, 184, 166], // Teal color
+        textColor: 255,
+      },
+      alternateRowStyles: {
+        fillColor: [245, 245, 245],
+      },
+    });
+
+    // Generate PDF blob and open in new tab for printing
+    const pdfBlob = doc.output('blob');
+    const pdfUrl = URL.createObjectURL(pdfBlob);
+    
+    const newTab = window.open(pdfUrl, '_blank');
+    if (newTab) {
+      newTab.focus();
+      toast({
+        title: t("Success"),
+        description: t("Customer list opened for printing"),
+      });
+    } else {
+      // Fallback - show message if pop-up blocked
+      toast({
+        title: t("Info"),
+        description: t("Please allow pop-ups to print the customer list"),
+        variant: "default",
+      });
+    }
+
+    // Clean up URL after a delay
+    setTimeout(() => {
+      URL.revokeObjectURL(pdfUrl);
+    }, 5000);
+  };
+
   const handlePrint = () => {
     // Create a new window for printing
     const printWindow = window.open('', '_blank');
@@ -726,7 +803,7 @@ export function CustomerList({ onLogout }: CustomerListProps) {
               variant="outline" 
               size="sm" 
               className="border-gray-300"
-              onClick={handlePrint}
+              onClick={handlePrintList}
             >
               <Printer className="w-4 h-4 mr-2" />
               {t('Print')}
