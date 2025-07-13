@@ -46,6 +46,7 @@ export default function ProductEdit({ params }: ProductEditProps) {
     defaultValues: {
       nameEnglish: "",
       nameArabic: "",
+      productId: "",
       category: "Default Category",
       description: "",
       type: "product",
@@ -72,6 +73,7 @@ export default function ProductEdit({ params }: ProductEditProps) {
       form.reset({
         nameEnglish: product.nameEnglish || "",
         nameArabic: product.nameArabic || "",
+        productId: product.productId || "",
         category: product.category || "Default Category",
         description: product.description || "",
         type: product.type || "product",
@@ -99,6 +101,10 @@ export default function ProductEdit({ params }: ProductEditProps) {
   const updateMutation = useMutation({
     mutationFn: async (data: InsertProduct) => {
       const response = await apiRequest('PUT', `/api/products/${params.id}`, data);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to update product');
+      }
       return await response.json();
     },
     onSuccess: () => {
@@ -110,10 +116,10 @@ export default function ProductEdit({ params }: ProductEditProps) {
       });
       setLocation('/products/services');
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast({
         title: "Error",
-        description: "Failed to update product",
+        description: error.message || "Failed to update product",
         variant: "destructive",
       });
     },

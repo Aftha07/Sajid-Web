@@ -1358,6 +1358,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(product);
     } catch (error) {
       console.error("Error updating product:", error);
+      
+      // Check if it's a duplicate product ID error
+      if (error.code === '23505' && error.constraint === 'products_product_id_key') {
+        return res.status(400).json({ 
+          message: "Product ID already exists. Please use a different ID.",
+          field: "productId"
+        });
+      }
+      
       res.status(500).json({ message: "Failed to update product" });
     }
   });
