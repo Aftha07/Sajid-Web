@@ -462,6 +462,7 @@ export default function ProductEdit({ params }: ProductEditProps) {
                                   type="number"
                                   step="0.01"
                                   {...field}
+                                  value={field.value || "0"}
                                   onChange={(e) => field.onChange(e.target.value)}
                                   className="w-16 text-center"
                                 />
@@ -511,6 +512,7 @@ export default function ProductEdit({ params }: ProductEditProps) {
                                   type="number"
                                   step="0.01"
                                   {...field}
+                                  value={field.value || "0"}
                                   onChange={(e) => field.onChange(e.target.value)}
                                   className="w-16 text-center"
                                 />
