@@ -306,31 +306,69 @@ export default function QuotationList() {
       const url = URL.createObjectURL(blob);
       console.log('Blob URL created:', url);
       
-      // Simple approach - just open the PDF in a new tab for printing
-      const newWindow = window.open(url, '_blank');
+      // Create a hidden iframe for printing to avoid pop-up blockers
+      const iframe = document.createElement('iframe');
+      iframe.style.display = 'none';
+      iframe.src = url;
+      document.body.appendChild(iframe);
       
-      if (newWindow) {
-        console.log('New window opened successfully');
-        newWindow.focus();
+      iframe.onload = () => {
+        console.log('PDF loaded in iframe');
+        try {
+          // Try to print the iframe content
+          iframe.contentWindow?.print();
+          console.log('Print dialog triggered');
+          
+          toast({
+            title: "Success",
+            description: `Quotation ${referenceId} sent to printer`,
+          });
+        } catch (printError) {
+          console.log('Iframe print failed, trying direct download');
+          // If iframe print fails, fallback to download
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `quotation-${referenceId}.pdf`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          
+          toast({
+            title: "Downloaded",
+            description: `Quotation ${referenceId} downloaded - please print from your PDF viewer`,
+          });
+        }
         
-        // Clean up the URL after a delay
+        // Clean up after a delay
         setTimeout(() => {
+          document.body.removeChild(iframe);
           URL.revokeObjectURL(url);
-          console.log('Blob URL cleaned up');
-        }, 10000);
+          console.log('Cleanup completed');
+        }, 5000);
+      };
+      
+      iframe.onerror = () => {
+        console.log('Iframe loading failed, falling back to download');
+        // If iframe fails, fallback to download
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `quotation-${referenceId}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
         
         toast({
-          title: "Success",
-          description: `Quotation ${referenceId} opened for printing`,
+          title: "Downloaded",
+          description: `Quotation ${referenceId} downloaded - please print from your PDF viewer`,
         });
-      } else {
-        console.log('Failed to open new window');
-        toast({
-          title: "Error",
-          description: "Please allow pop-ups to enable printing",
-          variant: "destructive",
-        });
-      }
+        
+        // Clean up
+        setTimeout(() => {
+          document.body.removeChild(iframe);
+          URL.revokeObjectURL(url);
+        }, 1000);
+      };
+      
     } catch (error) {
       console.error('Print error:', error);
       toast({
