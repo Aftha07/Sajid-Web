@@ -113,7 +113,7 @@ export default function QuotationCreate() {
   const form = useForm<QuotationFormData>({
     resolver: zodResolver(quotationSchema),
     defaultValues: {
-      referenceId: nextRefData?.reference || "QU00001",
+      referenceId: nextRefData?.reference || "QUO00001",
       customerId: "",
       issueDate: new Date().toISOString().split('T')[0], // Today's date in YYYY-MM-DD format
       dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 7 days from now

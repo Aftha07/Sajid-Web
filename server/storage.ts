@@ -386,7 +386,7 @@ export class DatabaseStorage implements IStorage {
     );
 
     const count = result[0]?.count || 0;
-    return `QU${String(count + 1).padStart(5, '0')}`;
+    return `QUO${String(count + 1).padStart(5, '0')}`;
   }
 
   // Proforma Invoice operations
