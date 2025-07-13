@@ -657,13 +657,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Export quotation as PDF
   app.get('/api/quotations/:id/pdf', requireAuth, async (req: any, res) => {
     try {
+      console.log("PDF request for quotation ID:", req.params.id);
+      console.log("User authenticated:", req.isCompanyUser ? "Company User" : "Replit User");
+      
       const quotation = await storage.getQuotation(req.params.id);
       if (!quotation) {
+        console.log("Quotation not found for ID:", req.params.id);
         return res.status(404).json({ message: "Quotation not found" });
       }
 
+      console.log("Quotation found:", quotation.referenceId);
+      
       // Get customer details
-      const customer = quotation.customerId ? await storage.getCustomer(quotation.customerId) : null;
+      let customer = null;
+      if (quotation.customerId) {
+        try {
+          customer = await storage.getCustomer(quotation.customerId);
+          console.log("Customer found:", customer ? customer.customerName : "None");
+        } catch (customerError) {
+          console.error("Error fetching customer:", customerError);
+          // Continue without customer details
+        }
+      }
 
       // Import jsPDF
       const jsPDF = (await import('jspdf')).jsPDF;
@@ -882,7 +897,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
     } catch (error) {
       console.error("Error generating PDF:", error);
-      res.status(500).json({ message: "Failed to generate PDF" });
+      console.error("Error stack:", error?.stack);
+      console.error("Error message:", error?.message);
+      res.status(500).json({ message: "Failed to generate PDF", error: error?.message || "Unknown error" });
     }
   });
 
