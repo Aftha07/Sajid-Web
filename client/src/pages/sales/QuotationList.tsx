@@ -167,47 +167,59 @@ export default function QuotationList() {
         const url = window.URL.createObjectURL(blob);
         console.log('Created blob URL for printing:', url);
         
-        // First try to open directly for printing
-        try {
-          const printWindow = window.open(url, '_blank', 'width=800,height=600');
+        // Create a new window and embed the PDF for printing
+        const printWindow = window.open('', '_blank', 'width=900,height=700,scrollbars=yes,resizable=yes');
+        
+        if (printWindow) {
+          console.log('Print window opened successfully');
           
-          if (printWindow) {
-            console.log('Print window opened successfully');
-            
-            // Set up event handlers
-            printWindow.addEventListener('load', () => {
-              console.log('PDF loaded in print window');
-              setTimeout(() => {
+          // Write HTML content with embedded PDF
+          printWindow.document.write(`
+            <!DOCTYPE html>
+            <html>
+              <head>
+                <title>Print Quotation ${referenceId}</title>
+                <style>
+                  body { margin: 0; padding: 0; }
+                  embed, object { width: 100%; height: 100vh; }
+                </style>
+              </head>
+              <body>
+                <embed src="${url}" type="application/pdf" width="100%" height="100%">
+                <object data="${url}" type="application/pdf" width="100%" height="100%">
+                  <p>Your browser does not support PDFs. <a href="${url}">Download the PDF</a>.</p>
+                </object>
+              </body>
+            </html>
+          `);
+          
+          printWindow.document.close();
+          
+          // Wait for PDF to load then trigger print
+          setTimeout(() => {
+            if (printWindow && !printWindow.closed) {
+              console.log('Triggering print dialog');
+              try {
                 printWindow.print();
-              }, 1500);
-            });
-            
-            // Fallback for PDFs that might not trigger load event
-            setTimeout(() => {
-              if (printWindow && !printWindow.closed) {
-                console.log('Fallback print trigger');
-                try {
-                  printWindow.print();
-                } catch (e) {
-                  console.error('Print failed:', e);
-                }
+              } catch (e) {
+                console.error('Print failed:', e);
+                // If print fails, show instructions
+                printWindow.alert('Please use Ctrl+P or Cmd+P to print this document.');
               }
-            }, 3000);
-            
-            // Clean up after printing
-            setTimeout(() => {
-              if (printWindow && !printWindow.closed) {
-                printWindow.close();
-              }
-              window.URL.revokeObjectURL(url);
-            }, 15000);
-            
-          } else {
-            throw new Error('Popup blocked or failed to open');
-          }
-        } catch (error) {
-          console.error('Error opening print window:', error);
-          // Fallback to download
+            }
+          }, 2000);
+          
+          // Clean up after printing
+          setTimeout(() => {
+            if (printWindow && !printWindow.closed) {
+              printWindow.close();
+            }
+            window.URL.revokeObjectURL(url);
+          }, 30000);
+          
+        } else {
+          console.log('Print window blocked, trying alternative method');
+          // If popup is blocked, create a temporary link for download
           const link = document.createElement('a');
           link.href = url;
           link.download = `quotation-${referenceId}.pdf`;
