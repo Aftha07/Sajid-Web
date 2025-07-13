@@ -143,29 +143,72 @@ export default function QuotationList() {
   // Handle print quotation
   const handlePrint = async (quotationId: string, referenceId: string) => {
     try {
+      console.log('Attempting to print quotation:', quotationId, referenceId);
+      
       const response = await fetch(`/api/quotations/${quotationId}/pdf`, {
         credentials: 'include'
       });
+      
+      console.log('PDF response status:', response.status);
+      
       if (response.ok) {
         const blob = await response.blob();
+        console.log('PDF blob size:', blob.size);
+        
+        if (blob.size === 0) {
+          toast({
+            title: "Error",
+            description: "Generated PDF is empty",
+            variant: "destructive"
+          });
+          return;
+        }
+        
         const url = window.URL.createObjectURL(blob);
         
-        // Open print dialog
+        // Try different approaches for printing
         const printWindow = window.open(url, '_blank');
         if (printWindow) {
           printWindow.onload = () => {
-            printWindow.print();
-            // Clean up after a delay
+            console.log('PDF loaded in print window');
+            // Wait a bit for the PDF to fully load
             setTimeout(() => {
-              printWindow.close();
-              window.URL.revokeObjectURL(url);
-            }, 1000);
+              printWindow.print();
+              // Clean up after printing
+              setTimeout(() => {
+                printWindow.close();
+                window.URL.revokeObjectURL(url);
+              }, 2000);
+            }, 500);
           };
+          
+          // Fallback if onload doesn't work
+          setTimeout(() => {
+            if (printWindow && !printWindow.closed) {
+              printWindow.print();
+            }
+          }, 1000);
+        } else {
+          // If popup is blocked, try direct download
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `quotation-${referenceId}.pdf`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          window.URL.revokeObjectURL(url);
+          
+          toast({
+            title: "Download Started",
+            description: "PDF downloaded. Please open and print manually.",
+          });
         }
       } else {
+        const errorData = await response.json();
+        console.error('PDF generation error:', errorData);
         toast({
           title: "Error",
-          description: "Failed to generate PDF for printing",
+          description: errorData.message || "Failed to generate PDF for printing",
           variant: "destructive"
         });
       }
