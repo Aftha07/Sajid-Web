@@ -110,9 +110,10 @@ export default function ProductEdit({ params }: ProductEditProps) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/products'] });
       queryClient.invalidateQueries({ queryKey: ['/api/products', params.id] });
+      const itemType = product?.type === 'service' ? 'Service' : 'Product';
       toast({
         title: "Success",
-        description: "Product updated successfully",
+        description: `${itemType} updated successfully`,
       });
       setLocation('/products/services');
     },
@@ -153,6 +154,10 @@ export default function ProductEdit({ params }: ProductEditProps) {
     );
   }
 
+  const isService = product?.type === 'service';
+  const itemType = isService ? 'Service' : 'Product';
+  const listType = isService ? 'Service List' : 'Product List';
+
   return (
     <div className="flex-1 p-6">
       <div className="max-w-4xl mx-auto">
@@ -170,7 +175,7 @@ export default function ProductEdit({ params }: ProductEditProps) {
                 <span>Back</span>
               </Button>
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">Products-Services / Product List / Edit Product</h1>
+                <h1 className="text-2xl font-bold text-gray-900">Products-Services / {listType} / Edit {itemType}</h1>
               </div>
             </div>
           </div>
@@ -564,7 +569,7 @@ export default function ProductEdit({ params }: ProductEditProps) {
                   className="w-full bg-teal-600 hover:bg-teal-700"
                   disabled={updateMutation.isPending}
                 >
-                  {updateMutation.isPending ? "Updating..." : "Update Product"}
+                  {updateMutation.isPending ? "Updating..." : `Update ${itemType}`}
                 </Button>
               </div>
             </div>
