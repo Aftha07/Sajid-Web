@@ -281,7 +281,14 @@ export default function QuotationList() {
 
   // Print individual quotation
   const handlePrint = async (quotationId: string, referenceId: string) => {
+    console.log('Print clicked for quotation:', quotationId, referenceId);
+    
     try {
+      toast({
+        title: "Loading",
+        description: "Generating PDF for printing...",
+      });
+
       const response = await fetch(`/api/quotations/${quotationId}/pdf`, {
         method: 'GET',
         headers: {
@@ -290,21 +297,26 @@ export default function QuotationList() {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to generate PDF');
+        throw new Error(`HTTP error! status: ${response.status}`);
       }
 
       const blob = await response.blob();
+      console.log('PDF blob created, size:', blob.size);
+      
       const url = URL.createObjectURL(blob);
+      console.log('Blob URL created:', url);
       
       // Simple approach - just open the PDF in a new tab for printing
       const newWindow = window.open(url, '_blank');
       
       if (newWindow) {
+        console.log('New window opened successfully');
         newWindow.focus();
         
         // Clean up the URL after a delay
         setTimeout(() => {
           URL.revokeObjectURL(url);
+          console.log('Blob URL cleaned up');
         }, 10000);
         
         toast({
@@ -312,6 +324,7 @@ export default function QuotationList() {
           description: `Quotation ${referenceId} opened for printing`,
         });
       } else {
+        console.log('Failed to open new window');
         toast({
           title: "Error",
           description: "Please allow pop-ups to enable printing",
@@ -322,7 +335,7 @@ export default function QuotationList() {
       console.error('Print error:', error);
       toast({
         title: "Error",
-        description: "Failed to print quotation",
+        description: `Failed to print quotation: ${error.message}`,
         variant: "destructive",
       });
     }
