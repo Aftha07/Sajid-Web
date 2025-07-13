@@ -359,15 +359,36 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateQuotation(id: string, quotationData: Partial<InsertQuotation>): Promise<Quotation> {
-    const [quotation] = await db
-      .update(quotations)
-      .set({
+    try {
+      console.log("Updating quotation with data:", JSON.stringify(quotationData, null, 2));
+      
+      // Clean up the data and ensure proper date formatting
+      const cleanData = {
         ...quotationData,
+        issueDate: quotationData.issueDate ? new Date(quotationData.issueDate) : undefined,
+        dueDate: quotationData.dueDate ? new Date(quotationData.dueDate) : undefined,
         updatedAt: new Date(),
-      })
-      .where(eq(quotations.id, id))
-      .returning();
-    return quotation;
+      };
+      
+      // Remove undefined values
+      Object.keys(cleanData).forEach(key => {
+        if (cleanData[key] === undefined) {
+          delete cleanData[key];
+        }
+      });
+      
+      console.log("Clean data being sent to DB:", JSON.stringify(cleanData, null, 2));
+      
+      const [quotation] = await db
+        .update(quotations)
+        .set(cleanData)
+        .where(eq(quotations.id, id))
+        .returning();
+      return quotation;
+    } catch (error) {
+      console.error("Error updating quotation:", error);
+      throw error;
+    }
   }
 
   async deleteQuotation(id: string): Promise<void> {
