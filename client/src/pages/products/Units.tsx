@@ -97,20 +97,13 @@ export default function Units() {
   // Fetch units
   const { data: units = [], isLoading } = useQuery({
     queryKey: ["/api/units"],
-    queryFn: async () => {
-      const response = await apiRequest("/api/units");
-      return response as Unit[];
-    },
   });
 
   // Create unit mutation
   const createUnitMutation = useMutation({
     mutationFn: async (data: UnitFormData) => {
-      return await apiRequest("/api/units", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
+      const response = await apiRequest("POST", "/api/units", data);
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/units"] });
@@ -133,11 +126,8 @@ export default function Units() {
   // Update unit mutation
   const updateUnitMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: UnitFormData }) => {
-      return await apiRequest(`/api/units/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
+      const response = await apiRequest("PATCH", `/api/units/${id}`, data);
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/units"] });
@@ -160,9 +150,8 @@ export default function Units() {
   // Delete unit mutation
   const deleteUnitMutation = useMutation({
     mutationFn: async (id: string) => {
-      return await apiRequest(`/api/units/${id}`, {
-        method: "DELETE",
-      });
+      const response = await apiRequest("DELETE", `/api/units/${id}`);
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/units"] });
