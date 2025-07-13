@@ -167,53 +167,72 @@ export default function QuotationList() {
         const url = window.URL.createObjectURL(blob);
         console.log('Created blob URL for printing:', url);
         
-        // Direct approach - open PDF in new window and trigger print
-        const printWindow = window.open(url, '_blank', 'width=800,height=600');
+        // Create a new tab with the PDF for printing
+        const printTab = window.open('', '_blank');
         
-        if (printWindow) {
-          console.log('Print window opened successfully');
+        if (printTab) {
+          console.log('Print tab opened successfully');
           
-          // Wait for window to load PDF then print
-          printWindow.onload = () => {
-            console.log('PDF loaded, triggering print');
-            printWindow.print();
-          };
+          // Write HTML with PDF embed
+          printTab.document.write(`
+            <!DOCTYPE html>
+            <html>
+            <head>
+              <title>Print Quotation ${referenceId}</title>
+              <style>
+                body { margin: 0; padding: 0; }
+                iframe { width: 100%; height: 100vh; border: none; }
+              </style>
+            </head>
+            <body>
+              <iframe src="${url}" onload="setTimeout(() => window.print(), 1000)"></iframe>
+              <script>
+                // Auto-print after load
+                setTimeout(() => {
+                  window.print();
+                }, 2000);
+                
+                // Another fallback
+                setTimeout(() => {
+                  window.print();
+                }, 4000);
+              </script>
+            </body>
+            </html>
+          `);
           
-          // Fallback - use multiple timing attempts
+          printTab.document.close();
+          
+          // Clean up after printing
           setTimeout(() => {
-            console.log('Fallback print attempt 1');
-            printWindow.print();
-          }, 1500);
-          
-          setTimeout(() => {
-            console.log('Fallback print attempt 2');
-            printWindow.print();
-          }, 3000);
-          
-          // Auto-close after printing
-          setTimeout(() => {
-            if (printWindow && !printWindow.closed) {
-              printWindow.close();
+            if (printTab && !printTab.closed) {
+              printTab.close();
             }
             window.URL.revokeObjectURL(url);
-          }, 15000);
+          }, 20000);
           
         } else {
-          console.log('Popup blocked, using download fallback');
-          // Create download link
+          console.log('Popup blocked, trying alternative approach');
+          
+          // Create a temporary link to open PDF
           const link = document.createElement('a');
           link.href = url;
-          link.download = `quotation-${referenceId}.pdf`;
+          link.target = '_blank';
           link.style.display = 'none';
           document.body.appendChild(link);
           link.click();
           document.body.removeChild(link);
-          window.URL.revokeObjectURL(url);
           
+          // Show instructions
           toast({
-            title: "PDF Downloaded",
-            description: "Please open the downloaded PDF and print it manually.",
+            title: "PDF Opened",
+            description: "Please use Ctrl+P or Cmd+P to print the PDF.",
           });
+          
+          // Clean up
+          setTimeout(() => {
+            window.URL.revokeObjectURL(url);
+          }, 30000);
         }
       } else {
         const errorData = await response.json();
