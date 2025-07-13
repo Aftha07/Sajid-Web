@@ -79,7 +79,13 @@ export default function RecipeCreate() {
 
   const createRecipe = useMutation({
     mutationFn: async (data: RecipeFormData) => {
-      const response = await apiRequest("POST", "/api/products", { ...data, containedProducts });
+      const submitData = {
+        ...data,
+        sellingPrice: data.sellingPrice.toString(),
+        additionalCost: data.additionalCost.toString(),
+        containedProducts
+      };
+      const response = await apiRequest("POST", "/api/products", submitData);
       return await response.json();
     },
     onSuccess: () => {

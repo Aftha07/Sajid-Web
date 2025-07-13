@@ -54,7 +54,11 @@ export default function ExpenseCreate() {
 
   const createExpense = useMutation({
     mutationFn: async (data: ExpenseFormData) => {
-      const response = await apiRequest("POST", "/api/products", data);
+      const submitData = {
+        ...data,
+        buyingPrice: data.buyingPrice.toString(),
+      };
+      const response = await apiRequest("POST", "/api/products", submitData);
       return await response.json();
     },
     onSuccess: () => {

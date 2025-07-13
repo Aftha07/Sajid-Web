@@ -63,7 +63,6 @@ export function Sidebar({ onLogout }: SidebarProps) {
 
   const productItems = [
     { href: "/products/services", icon: Circle, label: t('Products') },
-    { href: "/products/categories", icon: Circle, label: t('Categories') },
     { href: "/products/units", icon: Circle, label: t('Units') },
   ];
 

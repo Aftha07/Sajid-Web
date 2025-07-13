@@ -57,7 +57,11 @@ export default function ServiceCreate() {
 
   const createService = useMutation({
     mutationFn: async (data: ServiceFormData) => {
-      const response = await apiRequest("POST", "/api/products", data);
+      const submitData = {
+        ...data,
+        sellingPrice: data.sellingPrice.toString(),
+      };
+      const response = await apiRequest("POST", "/api/products", submitData);
       return await response.json();
     },
     onSuccess: () => {
