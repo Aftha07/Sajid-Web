@@ -166,30 +166,41 @@ export default function QuotationList() {
         
         const url = window.URL.createObjectURL(blob);
         
-        // Try different approaches for printing
-        const printWindow = window.open(url, '_blank');
+        // Create a more reliable print approach
+        const printWindow = window.open('', '_blank');
+        
         if (printWindow) {
-          printWindow.onload = () => {
-            console.log('PDF loaded in print window');
-            // Wait a bit for the PDF to fully load
-            setTimeout(() => {
-              printWindow.print();
-              // Clean up after printing
-              setTimeout(() => {
-                printWindow.close();
-                window.URL.revokeObjectURL(url);
-              }, 2000);
-            }, 500);
-          };
+          console.log('Print window opened successfully');
           
-          // Fallback if onload doesn't work
+          // Create an iframe to hold the PDF
+          printWindow.document.write(`
+            <html>
+              <head>
+                <title>Print Quotation ${referenceId}</title>
+                <style>
+                  body { margin: 0; padding: 0; }
+                  iframe { width: 100%; height: 100vh; border: none; }
+                </style>
+              </head>
+              <body>
+                <iframe src="${url}" onload="setTimeout(() => { window.print(); }, 1000);"></iframe>
+              </body>
+            </html>
+          `);
+          
+          printWindow.document.close();
+          
+          // Clean up after some time
           setTimeout(() => {
             if (printWindow && !printWindow.closed) {
-              printWindow.print();
+              printWindow.close();
             }
-          }, 1000);
+            window.URL.revokeObjectURL(url);
+          }, 10000);
+          
         } else {
           // If popup is blocked, try direct download
+          console.log('Popup blocked, downloading PDF instead');
           const link = document.createElement('a');
           link.href = url;
           link.download = `quotation-${referenceId}.pdf`;

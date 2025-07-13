@@ -824,6 +824,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Attachments
       if (quotation.attachments && quotation.attachments.length > 0) {
+        console.log(`Processing ${quotation.attachments.length} attachments for quotation ${quotation.referenceId}`);
         yPosition += 20;
         checkPageBreak();
         doc.setFontSize(14);
@@ -831,6 +832,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         yPosition += 10;
         
         for (const attachment of quotation.attachments) {
+          console.log(`Processing attachment:`, attachment.originalName, attachment.mimetype);
+          
           if (yPosition > 200) { // More space needed for images
             doc.addPage();
             yPosition = 20;
@@ -840,7 +843,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           if (attachment.mimetype && attachment.mimetype.startsWith('image/')) {
             try {
               const imagePath = path.join(process.cwd(), 'uploads', attachment.filename);
+              console.log(`Looking for image at:`, imagePath);
+              
               if (fs.existsSync(imagePath)) {
+                console.log(`Image found, adding to PDF`);
                 // Add image to PDF
                 const imageData = fs.readFileSync(imagePath);
                 const imageBase64 = imageData.toString('base64');
@@ -863,7 +869,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 // Add the image
                 doc.addImage(imageBase64, imageFormat, 20, yPosition, maxWidth, maxHeight);
                 yPosition += maxHeight + 10;
+                console.log(`Image added successfully`);
               } else {
+                console.log(`Image file not found at:`, imagePath);
                 // Fallback to filename if image file not found
                 doc.setFontSize(11);
                 const sizeInKB = (attachment.size / 1024).toFixed(1);
@@ -880,12 +888,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
           } else {
             // Non-image files, just show filename
+            console.log(`Non-image file, showing filename only`);
             doc.setFontSize(11);
             const sizeInKB = (attachment.size / 1024).toFixed(1);
             doc.text(`${attachment.originalName} (${sizeInKB} KB)`, 20, yPosition);
             yPosition += 8;
           }
         }
+      } else {
+        console.log(`No attachments found for quotation ${quotation.referenceId}`);
       }
       
       // Generate PDF buffer
