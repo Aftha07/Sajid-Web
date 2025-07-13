@@ -457,16 +457,21 @@ export default function ProductEdit({ params }: ProductEditProps) {
                             control={form.control}
                             name="sellingPrice"
                             render={({ field }) => (
-                              <div className="flex-1">
+                              <div className="w-32">
                                 <FormControl>
                                   <Input
-                                    type="number"
-                                    step="0.01"
+                                    type="text"
                                     value={field.value || ""}
-                                    onChange={(e) => field.onChange(e.target.value)}
+                                    onChange={(e) => {
+                                      // Only allow numbers and decimal point
+                                      const value = e.target.value;
+                                      if (value === "" || /^\d*\.?\d*$/.test(value)) {
+                                        field.onChange(value);
+                                      }
+                                    }}
                                     onBlur={field.onBlur}
                                     name={field.name}
-                                    className="text-center"
+                                    className="text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                     placeholder="0.00"
                                   />
                                 </FormControl>
@@ -511,16 +516,21 @@ export default function ProductEdit({ params }: ProductEditProps) {
                             control={form.control}
                             name="buyingPrice"
                             render={({ field }) => (
-                              <div className="flex-1">
+                              <div className="w-32">
                                 <FormControl>
                                   <Input
-                                    type="number"
-                                    step="0.01"
+                                    type="text"
                                     value={field.value || ""}
-                                    onChange={(e) => field.onChange(e.target.value)}
+                                    onChange={(e) => {
+                                      // Only allow numbers and decimal point
+                                      const value = e.target.value;
+                                      if (value === "" || /^\d*\.?\d*$/.test(value)) {
+                                        field.onChange(value);
+                                      }
+                                    }}
                                     onBlur={field.onBlur}
                                     name={field.name}
-                                    className="text-center"
+                                    className="text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                     placeholder="0.00"
                                   />
                                 </FormControl>
