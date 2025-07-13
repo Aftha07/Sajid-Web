@@ -167,72 +167,75 @@ export default function QuotationList() {
         const url = window.URL.createObjectURL(blob);
         console.log('Created blob URL for printing:', url);
         
-        // Most reliable approach - direct PDF opening with print on load
-        const printWindow = window.open(url, '_blank');
+        // Create a hidden iframe for reliable printing without popup blockers
+        const printFrame = document.createElement('iframe');
+        printFrame.style.position = 'fixed';
+        printFrame.style.top = '-9999px';
+        printFrame.style.left = '-9999px';
+        printFrame.style.width = '100%';
+        printFrame.style.height = '100%';
+        printFrame.style.border = 'none';
+        printFrame.src = url;
         
-        if (printWindow) {
-          console.log('Print window opened successfully');
+        document.body.appendChild(printFrame);
+        console.log('Print frame created and added to DOM');
+        
+        // Handle iframe load event
+        printFrame.onload = () => {
+          console.log('PDF loaded in iframe, attempting print');
           
-          // Add event listener for when PDF loads
-          printWindow.addEventListener('load', () => {
-            console.log('PDF loaded in window');
-            setTimeout(() => {
-              printWindow.print();
-            }, 500);
-          });
-          
-          // Multiple fallback attempts with different timings
-          setTimeout(() => {
-            if (printWindow && !printWindow.closed) {
-              console.log('First fallback print attempt');
-              printWindow.print();
+          try {
+            // Try to print from iframe
+            printFrame.contentWindow?.focus();
+            printFrame.contentWindow?.print();
+            console.log('Print triggered from iframe');
+          } catch (error) {
+            console.log('Iframe print failed, opening new window');
+            // Fallback to window approach
+            const printWindow = window.open(url, '_blank');
+            if (printWindow) {
+              setTimeout(() => printWindow.print(), 1000);
             }
-          }, 1000);
-          
-          setTimeout(() => {
-            if (printWindow && !printWindow.closed) {
-              console.log('Second fallback print attempt');
-              printWindow.print();
+          }
+        };
+        
+        // Fallback attempts with different methods
+        setTimeout(() => {
+          try {
+            console.log('Fallback print attempt 1');
+            printFrame.contentWindow?.print();
+          } catch (error) {
+            console.log('Fallback 1 failed, trying window method');
+            window.open(url, '_blank');
+          }
+        }, 1500);
+        
+        setTimeout(() => {
+          try {
+            console.log('Fallback print attempt 2');
+            printFrame.contentWindow?.print();
+          } catch (error) {
+            console.log('Fallback 2 failed');
+          }
+        }, 3000);
+        
+        // Final fallback - just open the PDF
+        setTimeout(() => {
+          console.log('Final fallback - opening PDF directly');
+          window.open(url, '_blank');
+        }, 5000);
+        
+        // Clean up after printing
+        setTimeout(() => {
+          try {
+            if (printFrame && printFrame.parentNode) {
+              document.body.removeChild(printFrame);
             }
-          }, 2500);
-          
-          setTimeout(() => {
-            if (printWindow && !printWindow.closed) {
-              console.log('Third fallback print attempt');
-              printWindow.print();
-            }
-          }, 5000);
-          
-          // Clean up after printing
-          setTimeout(() => {
-            if (printWindow && !printWindow.closed) {
-              printWindow.close();
-            }
-            window.URL.revokeObjectURL(url);
-          }, 30000);
-          
-        } else {
-          console.log('Popup blocked, using immediate download');
-          
-          // Create download link
-          const link = document.createElement('a');
-          link.href = url;
-          link.download = `quotation-${referenceId}.pdf`;
-          link.style.display = 'none';
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          
-          toast({
-            title: "PDF Downloaded",
-            description: "PDF has been downloaded. Please open it and print manually.",
-          });
-          
-          // Clean up
-          setTimeout(() => {
-            window.URL.revokeObjectURL(url);
-          }, 5000);
-        }
+          } catch (e) {
+            console.log('Cleanup error:', e);
+          }
+          window.URL.revokeObjectURL(url);
+        }, 15000);
       } else {
         const errorData = await response.json();
         console.error('PDF generation error:', errorData);
