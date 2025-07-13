@@ -21,6 +21,7 @@ import ProformaInvoiceCreate from "@/pages/sales/ProformaInvoiceCreate";
 import InvoiceCreate from "@/pages/sales/InvoiceCreate";
 import Units from "@/pages/products/Units";
 import ProductEdit from "@/pages/products/ProductEdit";
+import ServiceEdit from "@/pages/products/ServiceEdit";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -64,6 +65,7 @@ function Router() {
           <Route path="/products/services" component={Home} />
           <Route path="/products/create" component={Home} />
           <Route path="/products/edit/:id" component={ProductEdit} />
+          <Route path="/services/edit/:id" component={ServiceEdit} />
           <Route path="/services/create" component={Home} />
           <Route path="/expenses/create" component={Home} />
           <Route path="/recipes/create" component={Home} />

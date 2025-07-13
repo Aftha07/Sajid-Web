@@ -48,7 +48,11 @@ function ProductList() {
   };
 
   const handleEditProduct = (product: Product) => {
-    setLocation(`/products/edit/${product.id}`);
+    if (product.type === 'service') {
+      setLocation(`/services/edit/${product.id}`);
+    } else {
+      setLocation(`/products/edit/${product.id}`);
+    }
   };
 
   const handleDeleteProduct = (product: Product) => {
