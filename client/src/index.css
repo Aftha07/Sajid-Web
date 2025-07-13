@@ -125,17 +125,43 @@
   }
   
   /* Show only the table content */
-  .main-content,
-  .products-table,
-  table,
-  thead,
-  tbody,
-  tr,
-  td,
-  th {
-    display: table !important;
+  .main-content {
+    display: block !important;
+    width: 100% !important;
     margin: 0 !important;
-    padding: 2px 4px !important;
+    padding: 20px !important;
+  }
+  
+  .products-table {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  
+  table {
+    display: table !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  
+  thead {
+    display: table-header-group !important;
+  }
+  
+  tbody {
+    display: table-row-group !important;
+  }
+  
+  tr {
+    display: table-row !important;
+  }
+  
+  td, th {
+    display: table-cell !important;
+    margin: 0 !important;
+    padding: 6px !important;
   }
   
   /* Print-specific table styling */
@@ -171,6 +197,14 @@
     font-weight: bold !important;
     margin-bottom: 20px !important;
     text-align: center !important;
+    color: black !important;
+  }
+  
+  /* Make sure print title is visible */
+  .print-title h1,
+  .print-title p {
+    display: block !important;
+    color: black !important;
   }
 }
 

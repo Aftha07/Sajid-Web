@@ -309,6 +309,12 @@ function ProductList() {
         </div>
       </div>
 
+      {/* Print title - only visible when printing */}
+      <div className="print-title hidden print:block">
+        <h1 className="text-2xl font-bold mb-2">Products List</h1>
+        <p className="text-sm mb-4">Second Support - Generated on {new Date().toLocaleDateString()}</p>
+      </div>
+
       {/* Table */}
       <div className="bg-white products-table">
         <div className="overflow-x-auto">
