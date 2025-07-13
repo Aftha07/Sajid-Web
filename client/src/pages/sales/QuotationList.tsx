@@ -279,6 +279,82 @@ export default function QuotationList() {
     });
   };
 
+  const handlePrintQuotationList = () => {
+    const doc = new jsPDF();
+    
+    doc.setFontSize(16);
+    doc.text('Quotation List', 14, 22);
+    
+    doc.setFontSize(10);
+    doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 14, 30);
+
+    const pdfData = quotations.map((quotation, index) => {
+      const customer = customers.find(c => c.id === quotation.customerId);
+      return [
+        index + 1,
+        quotation.referenceId,
+        customer?.customerName || 'Unknown Customer',
+        formatDate(quotation.issueDate),
+        formatDate(quotation.dueDate),
+        quotation.status,
+        quotation.discount + '%',
+        quotation.vatPercent + '%',
+        formatAmount(quotation.totalAmount)
+      ];
+    });
+
+    autoTable(doc, {
+      head: [[
+        '#',
+        'Reference ID',
+        'Customer Name',
+        'Issue Date',
+        'Due Date',
+        'Status',
+        'Discount',
+        'VAT',
+        'Total Amount'
+      ]],
+      body: pdfData,
+      startY: 35,
+      styles: {
+        fontSize: 8,
+        cellPadding: 2,
+      },
+      headStyles: {
+        fillColor: [20, 184, 166],
+        textColor: 255,
+      },
+      alternateRowStyles: {
+        fillColor: [245, 245, 245],
+      },
+    });
+
+    // Generate PDF blob and open in new tab for printing
+    const pdfBlob = doc.output('blob');
+    const pdfUrl = URL.createObjectURL(pdfBlob);
+    
+    const newTab = window.open(pdfUrl, '_blank');
+    if (newTab) {
+      newTab.focus();
+      toast({
+        title: "Success",
+        description: "Quotation list opened for printing",
+      });
+    } else {
+      toast({
+        title: "Info",
+        description: "Please allow pop-ups to print the quotation list",
+        variant: "default",
+      });
+    }
+
+    // Clean up URL after a delay
+    setTimeout(() => {
+      URL.revokeObjectURL(pdfUrl);
+    }, 5000);
+  };
+
   // Print individual quotation - optimized for speed
   const handlePrint = async (quotationId: string, referenceId: string) => {
     try {
@@ -364,6 +440,15 @@ export default function QuotationList() {
           >
             <Copy className="w-4 h-4 mr-2" />
             Download PDF
+          </Button>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="border-gray-300"
+            onClick={handlePrintQuotationList}
+          >
+            <Printer className="w-4 h-4 mr-2" />
+            Print
           </Button>
           <Button 
             className="bg-teal-600 hover:bg-teal-700 text-white"
