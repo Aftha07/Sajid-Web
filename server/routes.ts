@@ -10,6 +10,7 @@ import {
   insertProformaInvoiceSchema,
   insertInvoiceSchema,
   insertProductSchema,
+  insertUnitSchema,
   generalSettings,
   accountingSettings,
   type CompanyLoginData,
@@ -22,7 +23,9 @@ import {
   type GeneralSettings,
   type InsertGeneralSettings,
   type AccountingSettings,
-  type InsertAccountingSettings
+  type InsertAccountingSettings,
+  type Unit,
+  type InsertUnit
 } from "@shared/schema";
 import bcrypt from "bcrypt";
 import { nanoid } from "nanoid";
@@ -1347,6 +1350,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting product:", error);
       res.status(500).json({ message: "Failed to delete product" });
+    }
+  });
+
+  // Unit routes
+  app.get('/api/units', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      const units = await storage.getUnits(userId, req.isCompanyUser);
+      
+      // Add product count for each unit
+      const unitsWithProductCount = await Promise.all(
+        units.map(async (unit) => {
+          const productCount = await storage.getProductCountByUnit(unit.name, userId, req.isCompanyUser);
+          return {
+            ...unit,
+            productCount
+          };
+        })
+      );
+      
+      res.json(unitsWithProductCount);
+    } catch (error) {
+      console.error("Error fetching units:", error);
+      res.status(500).json({ message: "Failed to fetch units" });
+    }
+  });
+
+  app.get('/api/units/:id', requireAuth, async (req, res) => {
+    try {
+      const unit = await storage.getUnit(req.params.id);
+      if (!unit) {
+        return res.status(404).json({ message: "Unit not found" });
+      }
+      res.json(unit);
+    } catch (error) {
+      console.error("Error fetching unit:", error);
+      res.status(500).json({ message: "Failed to fetch unit" });
+    }
+  });
+
+  app.post('/api/units', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      
+      const unitData: InsertUnit = {
+        ...insertUnitSchema.parse(req.body),
+        companyUserId: req.isCompanyUser ? userId : null,
+        replitUserId: req.isCompanyUser ? null : userId,
+      };
+
+      const unit = await storage.createUnit(unitData);
+      res.status(201).json(unit);
+    } catch (error) {
+      console.error("Error creating unit:", error);
+      res.status(500).json({ message: "Failed to create unit" });
+    }
+  });
+
+  app.patch('/api/units/:id', requireAuth, async (req, res) => {
+    try {
+      const unitData = insertUnitSchema.partial().parse(req.body);
+      const unit = await storage.updateUnit(req.params.id, unitData);
+      res.json(unit);
+    } catch (error) {
+      console.error("Error updating unit:", error);
+      res.status(500).json({ message: "Failed to update unit" });
+    }
+  });
+
+  app.delete('/api/units/:id', requireAuth, async (req, res) => {
+    try {
+      await storage.deleteUnit(req.params.id);
+      res.json({ message: "Unit deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting unit:", error);
+      res.status(500).json({ message: "Failed to delete unit" });
     }
   });
 

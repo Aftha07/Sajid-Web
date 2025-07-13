@@ -7,6 +7,7 @@ import {
   quotations,
   proformaInvoices,
   products,
+  units,
   type User,
   type UpsertUser,
   type CompanyUser,
@@ -23,6 +24,8 @@ import {
   type InsertProformaInvoice,
   type Product,
   type InsertProduct,
+  type Unit,
+  type InsertUnit,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, sql } from "drizzle-orm";
@@ -81,6 +84,14 @@ export interface IStorage {
   updateProduct(id: string, product: Partial<InsertProduct>): Promise<Product>;
   deleteProduct(id: string): Promise<void>;
   getNextProductId(userId: string, isCompanyUser: boolean): Promise<string>;
+  
+  // Unit operations
+  getUnits(userId: string, isCompanyUser: boolean): Promise<Unit[]>;
+  getUnit(id: string): Promise<Unit | undefined>;
+  createUnit(unit: InsertUnit): Promise<Unit>;
+  updateUnit(id: string, unit: Partial<InsertUnit>): Promise<Unit>;
+  deleteUnit(id: string): Promise<void>;
+  getProductCountByUnit(unitName: string, userId: string, isCompanyUser: boolean): Promise<number>;
   
   // Statistics
   getFinancialStats(userId: string, isCompanyUser: boolean): Promise<{
@@ -560,6 +571,62 @@ export class DatabaseStorage implements IStorage {
     
     const lastNumber = parseInt(lastProduct[0].productId.split('-')[1]) || 0;
     return `Prod-${String(lastNumber + 1).padStart(3, '0')}`;
+  }
+
+  // Unit operations
+  async getUnits(userId: string, isCompanyUser: boolean): Promise<Unit[]> {
+    const condition = isCompanyUser
+      ? eq(units.companyUserId, userId)
+      : eq(units.replitUserId, userId);
+    
+    return await db.select().from(units).where(condition).orderBy(desc(units.createdAt));
+  }
+
+  async getUnit(id: string): Promise<Unit | undefined> {
+    const [unit] = await db.select().from(units).where(eq(units.id, id));
+    return unit;
+  }
+
+  async createUnit(unitData: InsertUnit): Promise<Unit> {
+    const [unit] = await db
+      .insert(units)
+      .values({
+        ...unitData,
+        id: nanoid(),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning();
+    return unit;
+  }
+
+  async updateUnit(id: string, unitData: Partial<InsertUnit>): Promise<Unit> {
+    const [unit] = await db
+      .update(units)
+      .set({
+        ...unitData,
+        updatedAt: new Date(),
+      })
+      .where(eq(units.id, id))
+      .returning();
+    return unit;
+  }
+
+  async deleteUnit(id: string): Promise<void> {
+    await db.delete(units).where(eq(units.id, id));
+  }
+
+  async getProductCountByUnit(unitName: string, userId: string, isCompanyUser: boolean): Promise<number> {
+    const condition = isCompanyUser
+      ? eq(products.companyUserId, userId)
+      : eq(products.replitUserId, userId);
+    
+    const result = await db
+      .select({ count: sql`COUNT(*)` })
+      .from(products)
+      .where(and(condition, eq(products.unit, unitName)));
+    
+    return Number(result[0].count);
   }
 }
 

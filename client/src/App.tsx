@@ -19,6 +19,7 @@ import QuotationView from "@/pages/sales/QuotationView";
 import QuotationEdit from "@/pages/sales/QuotationEdit";
 import ProformaInvoiceCreate from "@/pages/sales/ProformaInvoiceCreate";
 import InvoiceCreate from "@/pages/sales/InvoiceCreate";
+import Units from "@/pages/products/Units";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -65,7 +66,7 @@ function Router() {
           <Route path="/expenses/create" component={Home} />
           <Route path="/recipes/create" component={Home} />
           <Route path="/products/categories" component={Home} />
-          <Route path="/products/units" component={Home} />
+          <Route path="/products/units" component={Units} />
           
           {/* Settings Routes */}
           <Route path="/settings/general" component={Home} />

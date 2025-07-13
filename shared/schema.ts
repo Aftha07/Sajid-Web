@@ -223,6 +223,20 @@ export const accountingSettings = pgTable("accounting_settings", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Units table
+export const units = pgTable("units", {
+  id: varchar("id").primaryKey().notNull(),
+  companyUserId: varchar("company_user_id").references(() => companyUsers.id),
+  replitUserId: varchar("replit_user_id").references(() => users.id),
+  name: varchar("name").notNull(),
+  symbol: varchar("symbol").notNull(),
+  type: varchar("type").notNull().default("Unit"), // Unit, Weight, Time, etc.
+  description: text("description"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Products table
 export const products = pgTable("products", {
   id: varchar("id").primaryKey().notNull(),
@@ -262,6 +276,9 @@ export type AccountingSettings = typeof accountingSettings.$inferSelect;
 export type InsertProduct = typeof products.$inferInsert;
 export type Product = typeof products.$inferSelect;
 
+export type InsertUnit = typeof units.$inferInsert;
+export type Unit = typeof units.$inferSelect;
+
 // Zod schemas
 export const insertCompanyUserSchema = createInsertSchema(companyUsers).omit({
   id: true,
@@ -300,6 +317,12 @@ export const insertProformaInvoiceSchema = createInsertSchema(proformaInvoices).
 });
 
 export const insertProductSchema = createInsertSchema(products).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertUnitSchema = createInsertSchema(units).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
