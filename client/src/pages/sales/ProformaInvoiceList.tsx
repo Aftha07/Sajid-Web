@@ -12,7 +12,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { apiRequest } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { Sidebar } from "@/components/Sidebar";
-import { Plus, Search, Filter, Copy, FileDown, Printer, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Plus, Search, Filter, Copy, FileDown, Printer, MoreHorizontal, Pencil, Trash2, Eye } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { ProformaInvoice } from "@shared/schema";
 
@@ -119,6 +119,87 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
 
   const handleDelete = (id: string) => {
     deleteProformaInvoiceMutation.mutate(id);
+  };
+
+  const handleView = async (id: string) => {
+    try {
+      // TODO: Navigate to view page or open modal
+      console.log('View proforma invoice:', id);
+      toast({
+        title: t('Info'),
+        description: t('View functionality coming soon'),
+      });
+    } catch (error) {
+      console.error('Error viewing proforma invoice:', error);
+      toast({
+        title: t('Error'),
+        description: t('Failed to view proforma invoice'),
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleEdit = async (id: string) => {
+    try {
+      // TODO: Navigate to edit page
+      console.log('Edit proforma invoice:', id);
+      toast({
+        title: t('Info'),
+        description: t('Edit functionality coming soon'),
+      });
+    } catch (error) {
+      console.error('Error editing proforma invoice:', error);
+      toast({
+        title: t('Error'),
+        description: t('Failed to edit proforma invoice'),
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handlePrint = async (id: string) => {
+    try {
+      // Make API call to generate PDF
+      const response = await fetch(`/api/proforma-invoices/${id}/print`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to generate PDF');
+      }
+
+      // Get the PDF blob
+      const blob = await response.blob();
+      
+      // Create a temporary URL for the blob
+      const url = window.URL.createObjectURL(blob);
+      
+      // Create a temporary anchor element and trigger download
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `proforma-invoice-${id}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      
+      // Clean up
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+
+      toast({
+        title: t('Success'),
+        description: t('Proforma invoice printed successfully'),
+      });
+    } catch (error) {
+      console.error('Error printing proforma invoice:', error);
+      toast({
+        title: t('Error'),
+        description: t('Failed to print proforma invoice'),
+        variant: 'destructive',
+      });
+    }
   };
 
   if (isLoading) {
@@ -282,46 +363,63 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
                             {formatCurrency(invoice.totalAmount)}
                           </TableCell>
                           <TableCell>
-                            <div className="flex items-center gap-2">
-                              {getStatusBadge(invoice.status)}
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" size="sm">
-                                    <MoreHorizontal className="w-4 h-4" />
+                            <div className="flex items-center gap-1">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleView(invoice.id)}
+                                className="h-8 w-8 p-0"
+                                title={t('View')}
+                              >
+                                <Eye className="w-4 h-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleEdit(invoice.id)}
+                                className="h-8 w-8 p-0"
+                                title={t('Edit')}
+                              >
+                                <Pencil className="w-4 h-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handlePrint(invoice.id)}
+                                className="h-8 w-8 p-0"
+                                title={t('Print')}
+                              >
+                                <Printer className="w-4 h-4" />
+                              </Button>
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 w-8 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                                    title={t('Delete')}
+                                  >
+                                    <Trash2 className="w-4 h-4" />
                                   </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                  <DropdownMenuItem>
-                                    <Pencil className="w-4 h-4 mr-2" />
-                                    {t('Edit')}
-                                  </DropdownMenuItem>
-                                  <AlertDialog>
-                                    <AlertDialogTrigger asChild>
-                                      <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                        <Trash2 className="w-4 h-4 mr-2 text-red-500" />
-                                        <span className="text-red-500">{t('Delete')}</span>
-                                      </DropdownMenuItem>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                      <AlertDialogHeader>
-                                        <AlertDialogTitle>{t('Delete Proforma Invoice')}</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                          {t('Are you sure you want to delete this proforma invoice? This action cannot be undone.')}
-                                        </AlertDialogDescription>
-                                      </AlertDialogHeader>
-                                      <AlertDialogFooter>
-                                        <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
-                                        <AlertDialogAction 
-                                          onClick={() => handleDelete(invoice.id)}
-                                          className="bg-red-600 hover:bg-red-700"
-                                        >
-                                          {t('Delete')}
-                                        </AlertDialogAction>
-                                      </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                  </AlertDialog>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>{t('Delete Proforma Invoice')}</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      {t('Are you sure you want to delete this proforma invoice? This action cannot be undone.')}
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
+                                    <AlertDialogAction 
+                                      onClick={() => handleDelete(invoice.id)}
+                                      className="bg-red-600 hover:bg-red-700"
+                                    >
+                                      {t('Delete')}
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
                             </div>
                           </TableCell>
                         </TableRow>

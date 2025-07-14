@@ -1023,6 +1023,108 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/proforma-invoices/:id/print', requireAuth, async (req: any, res) => {
+    try {
+      const proformaInvoice = await storage.getProformaInvoice(req.params.id);
+      if (!proformaInvoice) {
+        return res.status(404).json({ message: "Proforma invoice not found" });
+      }
+
+      // Get customer details
+      const customer = await storage.getCustomer(proformaInvoice.customerId);
+      
+      // Create PDF document
+      const doc = new jsPDF();
+      let yPosition = 20;
+      
+      // Header
+      doc.setFontSize(24);
+      doc.setTextColor(40, 40, 40);
+      doc.text('PROFORMA INVOICE', 20, yPosition);
+      yPosition += 20;
+      
+      // Invoice details
+      doc.setFontSize(12);
+      doc.setTextColor(0, 0, 0);
+      doc.text(`Invoice #: ${proformaInvoice.referenceId}`, 20, yPosition);
+      doc.text(`Date: ${new Date(proformaInvoice.issueDate).toLocaleDateString()}`, 120, yPosition);
+      yPosition += 10;
+      
+      // Customer information
+      yPosition += 10;
+      doc.setFontSize(14);
+      doc.text('Bill To:', 20, yPosition);
+      yPosition += 10;
+      doc.setFontSize(12);
+      doc.text(customer?.customerName || 'Unknown Customer', 20, yPosition);
+      if (customer?.email) {
+        yPosition += 8;
+        doc.text(customer.email, 20, yPosition);
+      }
+      if (customer?.phone) {
+        yPosition += 8;
+        doc.text(customer.phone, 20, yPosition);
+      }
+      
+      yPosition += 20;
+      
+      // Items table header
+      doc.setFontSize(12);
+      doc.setFillColor(240, 240, 240);
+      doc.rect(20, yPosition, 160, 10, 'F');
+      doc.text('Description', 25, yPosition + 7);
+      doc.text('Qty', 80, yPosition + 7);
+      doc.text('Price', 100, yPosition + 7);
+      doc.text('Discount', 130, yPosition + 7);
+      doc.text('Amount', 160, yPosition + 7);
+      yPosition += 15;
+      
+      // Items
+      if (proformaInvoice.items && proformaInvoice.items.length > 0) {
+        proformaInvoice.items.forEach((item: any) => {
+          doc.text(item.description || 'No description', 25, yPosition);
+          doc.text(String(item.quantity || 0), 80, yPosition);
+          doc.text(`$${(item.unitPrice || 0).toFixed(2)}`, 100, yPosition);
+          doc.text(`${(item.discountPercent || 0)}%`, 130, yPosition);
+          doc.text(`$${(item.amount || 0).toFixed(2)}`, 160, yPosition);
+          yPosition += 10;
+        });
+      }
+      
+      // Line after items
+      doc.line(20, yPosition, 180, yPosition);
+      yPosition += 20;
+      
+      // Totals
+      const subtotal = parseFloat(proformaInvoice.subtotal || '0');
+      const discount = parseFloat(proformaInvoice.discount || '0');
+      const vatAmount = parseFloat(proformaInvoice.vatAmount || '0');
+      const total = parseFloat(proformaInvoice.totalAmount || '0');
+      
+      doc.setFontSize(12);
+      doc.text(`Subtotal: $${subtotal.toFixed(2)}`, 130, yPosition);
+      doc.text(`Discount: $${discount.toFixed(2)}`, 130, yPosition + 10);
+      doc.text(`VAT (${proformaInvoice.vatPercent || 15}%): $${vatAmount.toFixed(2)}`, 130, yPosition + 20);
+      doc.setFontSize(14);
+      doc.text(`Total: $${total.toFixed(2)}`, 130, yPosition + 35);
+      
+      // Generate PDF buffer
+      const pdfBuffer = Buffer.from(doc.output('arraybuffer'));
+      
+      // Set response headers
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="proforma-invoice-${proformaInvoice.referenceId}.pdf"`);
+      res.setHeader('Content-Length', pdfBuffer.length);
+      
+      // Send PDF
+      res.send(pdfBuffer);
+      
+    } catch (error) {
+      console.error("Error generating proforma invoice PDF:", error);
+      res.status(500).json({ message: "Failed to generate proforma invoice PDF" });
+    }
+  });
+
   // Initialize sample proforma invoices
   app.post('/api/init-sample-proforma-invoices', requireAuth, async (req: any, res) => {
     try {
