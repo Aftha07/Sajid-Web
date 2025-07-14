@@ -475,10 +475,27 @@ export class DatabaseStorage implements IStorage {
 
   // Proforma Invoice operations
   async getProformaInvoices(userId: string, isCompanyUser: boolean): Promise<ProformaInvoice[]> {
+    // Optimized query with minimal data selection for better performance
     const proformaInvoicesWithCustomers = await db
       .select({
-        proformaInvoice: proformaInvoices,
-        customer: customers,
+        id: proformaInvoices.id,
+        companyUserId: proformaInvoices.companyUserId,
+        replitUserId: proformaInvoices.replitUserId,
+        referenceId: proformaInvoices.referenceId,
+        customerId: proformaInvoices.customerId,
+        description: proformaInvoices.description,
+        issueDate: proformaInvoices.issueDate,
+        subtotal: proformaInvoices.subtotal,
+        discount: proformaInvoices.discount,
+        vatPercent: proformaInvoices.vatPercent,
+        vatAmount: proformaInvoices.vatAmount,
+        totalAmount: proformaInvoices.totalAmount,
+        items: proformaInvoices.items,
+        createdAt: proformaInvoices.createdAt,
+        updatedAt: proformaInvoices.updatedAt,
+        // Only select essential customer fields
+        customerName: customers.customerName,
+        customerEmail: customers.email,
       })
       .from(proformaInvoices)
       .leftJoin(customers, eq(proformaInvoices.customerId, customers.id))
@@ -487,11 +504,29 @@ export class DatabaseStorage implements IStorage {
           ? eq(proformaInvoices.companyUserId, userId)
           : eq(proformaInvoices.replitUserId, userId)
       )
-      .orderBy(desc(proformaInvoices.createdAt));
+      .orderBy(desc(proformaInvoices.createdAt))
+      .limit(100); // Limit to prevent excessive data loading
 
-    return proformaInvoicesWithCustomers.map(({ proformaInvoice, customer }) => ({
-      ...proformaInvoice,
-      customer: customer || undefined,
+    return proformaInvoicesWithCustomers.map((row) => ({
+      id: row.id,
+      companyUserId: row.companyUserId,
+      replitUserId: row.replitUserId,
+      referenceId: row.referenceId,
+      customerId: row.customerId,
+      description: row.description,
+      issueDate: row.issueDate,
+      subtotal: row.subtotal,
+      discount: row.discount,
+      vatPercent: row.vatPercent,
+      vatAmount: row.vatAmount,
+      totalAmount: row.totalAmount,
+      items: row.items,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+      customer: row.customerName ? {
+        customerName: row.customerName,
+        email: row.customerEmail,
+      } : undefined,
     })) as ProformaInvoice[];
   }
 

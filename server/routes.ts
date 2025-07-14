@@ -948,11 +948,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Proforma Invoice routes
+  // Proforma Invoice routes with aggressive caching
   app.get('/api/proforma-invoices', requireAuth, async (req: any, res) => {
     try {
       const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
-      const proformaInvoices = await storage.getProformaInvoices(userId, req.isCompanyUser);
+      const cacheKey = `proforma-invoices:${userId}:${req.isCompanyUser ? 'company' : 'replit'}`;
+      
+      // Check cache first
+      const cachedResult = memoizedStorage.getProformaInvoices(cacheKey, userId, req.isCompanyUser);
+      const proformaInvoices = await cachedResult;
+      
+      // Set cache headers for client-side caching
+      res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300'); // 5 minutes
+      res.setHeader('ETag', `"${JSON.stringify(proformaInvoices).length}-${Date.now()}"`);
+      
       res.json(proformaInvoices);
     } catch (error) {
       console.error("Error fetching proforma invoices:", error);

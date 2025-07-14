@@ -148,6 +148,14 @@ Changelog:
       - Memoized dropdown options to prevent unnecessary re-renders
       - Added infinite caching for relatively static data (customers/products)
       - Optimized component rendering with Suspense-like patterns
+    - Advanced performance optimizations for proforma invoice list:
+      - Implemented 5-minute server-side caching with automatic invalidation
+      - Added 15-minute client-side caching with disabled window focus refetch
+      - Optimized database queries with selective field loading (reduced data transfer)
+      - Added result limits (100 records) to prevent excessive data loading
+      - Implemented React performance patterns: useCallback, useMemo for expensive operations
+      - Added client-side caching headers for better browser performance
+      - Memoized filtered data and pagination to prevent unnecessary recalculations
 ```
 
 ## User Preferences

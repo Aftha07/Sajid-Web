@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,20 +32,26 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
   const { data: proformaInvoices = [], isLoading } = useQuery<ProformaInvoice[]>({
     queryKey: ["/api/proforma-invoices"],
     retry: false,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    cacheTime: 15 * 60 * 1000, // 15 minutes
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
   });
 
   // Prefetch data needed for create page to eliminate loading time
   useEffect(() => {
+    // Prefetch customers with longer cache times
     queryClient.prefetchQuery({
       queryKey: ["/api/customers"],
-      staleTime: Infinity,
-      cacheTime: Infinity,
+      staleTime: 10 * 60 * 1000, // 10 minutes
+      cacheTime: 30 * 60 * 1000, // 30 minutes
     });
     
+    // Prefetch products with longer cache times
     queryClient.prefetchQuery({
       queryKey: ["/api/products"],
-      staleTime: Infinity,
-      cacheTime: Infinity,
+      staleTime: 10 * 60 * 1000, // 10 minutes  
+      cacheTime: 30 * 60 * 1000, // 30 minutes
     });
   }, [queryClient]);
 
@@ -105,23 +111,27 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
     return parseFloat(amount).toLocaleString();
   };
 
-  const filteredProformaInvoices = (proformaInvoices as (ProformaInvoice & { customer?: any })[]).filter((invoice: ProformaInvoice & { customer?: any }) => {
-    const matchesSearch = 
-      invoice.referenceId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      invoice.customer?.customerName?.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchesStatus = statusFilter === "all" || invoice.status === statusFilter;
-    
-    return matchesSearch && matchesStatus;
-  });
+  const filteredProformaInvoices = useMemo(() => {
+    return (proformaInvoices as (ProformaInvoice & { customer?: any })[]).filter((invoice: ProformaInvoice & { customer?: any }) => {
+      const matchesSearch = 
+        invoice.referenceId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        invoice.customer?.customerName?.toLowerCase().includes(searchTerm.toLowerCase());
+      
+      const matchesStatus = statusFilter === "all" || invoice.status === statusFilter;
+      
+      return matchesSearch && matchesStatus;
+    });
+  }, [proformaInvoices, searchTerm, statusFilter]);
 
-  const paginatedProformaInvoices = filteredProformaInvoices.slice(0, parseInt(entriesPerPage));
+  const paginatedProformaInvoices = useMemo(() => {
+    return filteredProformaInvoices.slice(0, parseInt(entriesPerPage));
+  }, [filteredProformaInvoices, entriesPerPage]);
 
-  const handleDelete = (id: string) => {
+  const handleDelete = useCallback((id: string) => {
     deleteProformaInvoiceMutation.mutate(id);
-  };
+  }, [deleteProformaInvoiceMutation]);
 
-  const handleView = async (id: string) => {
+  const handleView = useCallback(async (id: string) => {
     try {
       // Navigate to view page - assuming we'll create a view page later
       window.location.href = `/sales/proforma-invoices/${id}/view`;
@@ -133,9 +143,9 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
         variant: 'destructive',
       });
     }
-  };
+  }, [t, toast]);
 
-  const handleEdit = async (id: string) => {
+  const handleEdit = useCallback(async (id: string) => {
     try {
       // Navigate to edit page - assuming we'll create an edit page later
       window.location.href = `/sales/proforma-invoices/${id}/edit`;
@@ -147,9 +157,9 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
         variant: 'destructive',
       });
     }
-  };
+  }, [t, toast]);
 
-  const handlePrint = async (id: string) => {
+  const handlePrint = useCallback(async (id: string) => {
     try {
       // Make API call to generate PDF with proper authentication
       const response = await fetch(`/api/proforma-invoices/${id}/print`, {
@@ -194,7 +204,7 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
         variant: 'destructive',
       });
     }
-  };
+  }, [t, toast]);
 
   if (isLoading) {
     return (
