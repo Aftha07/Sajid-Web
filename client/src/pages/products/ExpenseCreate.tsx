@@ -18,12 +18,12 @@ const expenseSchema = insertProductSchema.extend({
   type: z.literal("expense"),
   nameEnglish: z.string().min(1, "Name in English is required"),
   nameArabic: z.string().optional(),
+  productId: z.string().min(1, "Expense ID is required"),
   category: z.string().default("Default Category"),
   description: z.string().optional(),
   unit: z.string().min(1, "Unit is required"),
-  taxes: z.string().default("Vat 15%"),
-  buyingPrice: z.number().min(0, "Buying price must be 0 or greater"),
-  buyingAccount: z.string().default("Purchases")
+  tax: z.string().default("Vat 15%"),
+  purchasesAccount: z.string().default("Purchases")
 });
 
 type ExpenseFormData = z.infer<typeof expenseSchema>;
@@ -43,36 +43,46 @@ export default function ExpenseCreate() {
       type: "expense",
       nameEnglish: "",
       nameArabic: "",
+      productId: "",
       category: "Default Category",
       description: "",
       unit: "", 
-      taxes: "Vat 15%",
-      buyingPrice: 0,
-      buyingAccount: "Purchases"
+      tax: "Vat 15%",
+      purchasesAccount: "Purchases"
     },
   });
 
   const createExpense = useMutation({
     mutationFn: async (data: ExpenseFormData) => {
-      const submitData = {
-        ...data,
-        buyingPrice: data.buyingPrice.toString(),
-      };
-      const response = await apiRequest("POST", "/api/products", submitData);
+      const response = await apiRequest("POST", "/api/products", data);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to create expense');
+      }
       return await response.json();
     },
-    onSuccess: () => {
+    onSuccess: (newExpense) => {
+      // Optimistic update - add the new expense to the cache immediately
+      queryClient.setQueryData(["/api/products"], (oldData: any) => {
+        if (oldData) {
+          return [newExpense, ...oldData];
+        }
+        return [newExpense];
+      });
+      
+      // Also invalidate to ensure data consistency
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });
+      
       toast({
         title: "Success",
         description: "Expense created successfully",
       });
       setLocation("/products/services");
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast({
         title: "Error",
-        description: error.message,
+        description: error.message || "Failed to create expense",
         variant: "destructive",
       });
     },
@@ -155,8 +165,7 @@ export default function ExpenseCreate() {
                     <FormControl>
                       <Input 
                         {...field} 
-                        value={field.value || "Expe-220"}
-                        placeholder="Expe-220"
+                        placeholder="Enter expense ID manually"
                         className="h-10"
                       />
                     </FormControl>
@@ -240,7 +249,7 @@ export default function ExpenseCreate() {
               {/* Taxes */}
               <FormField
                 control={form.control}
-                name="taxes"
+                name="tax"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-sm font-medium text-gray-700">Taxes</FormLabel>
@@ -261,34 +270,13 @@ export default function ExpenseCreate() {
                 )}
               />
 
-              {/* Buying Price */}
+              {/* Purchases Account */}
               <FormField
                 control={form.control}
-                name="buyingPrice"
+                name="purchasesAccount"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-sm font-medium text-gray-700">Buying Price</FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="number"
-                        {...field}
-                        value={field.value || 0}
-                        onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                        className="h-10"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {/* Buying Account */}
-              <FormField
-                control={form.control}
-                name="buyingAccount"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium text-gray-700">Buying Account</FormLabel>
+                    <FormLabel className="text-sm font-medium text-gray-700">Purchases Account</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
                         <SelectTrigger className="h-10">
