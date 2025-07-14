@@ -59,6 +59,11 @@ export default function QuotationCreate() {
     queryKey: ["/api/customers"],
   });
 
+  // Fetch products and services
+  const { data: products = [] } = useQuery({
+    queryKey: ["/api/products"],
+  });
+
   // Fetch next reference ID (always fresh, no caching)
   const { data: nextRefData } = useQuery<{ reference: string }>({
     queryKey: ["/api/quotations/next-reference"],
@@ -176,6 +181,63 @@ export default function QuotationCreate() {
   const removeItem = (index: number) => {
     const currentItems = form.getValues("items");
     form.setValue("items", currentItems.filter((_, i) => i !== index));
+  };
+
+  const clearAll = () => {
+    const defaultItem = {
+      productService: "",
+      description: "",
+      qty: 1,
+      unitPrice: 0,
+      discountPercent: 0,
+      vatPercent: 0,
+      vatValue: 0,
+      amount: 0,
+    };
+    form.setValue("items", [defaultItem]);
+  };
+
+  // Update item calculations when values change
+  const updateItemCalculations = (index: number, field: string, value: any) => {
+    const currentItems = form.getValues("items");
+    const updatedItems = [...currentItems];
+    updatedItems[index] = { ...updatedItems[index], [field]: value };
+    
+    // Calculate VAT value and amount
+    const item = updatedItems[index];
+    const subtotal = item.qty * item.unitPrice;
+    const discountAmount = subtotal * (item.discountPercent / 100);
+    const afterDiscount = subtotal - discountAmount;
+    const vatValue = afterDiscount * (item.vatPercent / 100);
+    const amount = afterDiscount + vatValue;
+    
+    updatedItems[index] = {
+      ...item,
+      vatValue: parseFloat(vatValue.toFixed(2)),
+      amount: parseFloat(amount.toFixed(2))
+    };
+    
+    form.setValue("items", updatedItems);
+  };
+
+  // Handle product selection
+  const handleProductSelect = (index: number, productId: string) => {
+    const selectedProduct = products.find((p: any) => p.id === productId);
+    if (selectedProduct) {
+      const currentItems = form.getValues("items");
+      const updatedItems = [...currentItems];
+      updatedItems[index] = {
+        ...updatedItems[index],
+        productService: productId,
+        description: selectedProduct.nameEn || selectedProduct.nameAr || "",
+        unitPrice: parseFloat(selectedProduct.sellingPrice || 0),
+        vatPercent: parseFloat(selectedProduct.vatPercent || 15),
+      };
+      form.setValue("items", updatedItems);
+      
+      // Recalculate amounts
+      updateItemCalculations(index, "unitPrice", updatedItems[index].unitPrice);
+    }
   };
 
   const onSubmit = async (data: QuotationFormData) => {
@@ -325,36 +387,77 @@ export default function QuotationCreate() {
                         <TableRow key={index}>
                           <TableCell className="text-center">{index + 1}</TableCell>
                           <TableCell>
-                            <Select>
+                            <Select 
+                              value={item.productService} 
+                              onValueChange={(value) => handleProductSelect(index, value)}
+                            >
                               <SelectTrigger className="w-32">
                                 <SelectValue placeholder="—" />
                               </SelectTrigger>
                               <SelectContent>
-                                <SelectItem value="product1">Product 1</SelectItem>
-                                <SelectItem value="service1">Service 1</SelectItem>
+                                {products.map((product: any) => (
+                                  <SelectItem key={product.id} value={product.id}>
+                                    {product.nameEn || product.nameAr || product.id}
+                                  </SelectItem>
+                                ))}
                               </SelectContent>
                             </Select>
                           </TableCell>
                           <TableCell>
-                            <Input className="w-32" placeholder="—" />
+                            <Input 
+                              className="w-32" 
+                              placeholder="—"
+                              value={item.description}
+                              onChange={(e) => updateItemCalculations(index, "description", e.target.value)}
+                            />
                           </TableCell>
                           <TableCell>
-                            <Input type="number" className="w-20" defaultValue="1" />
+                            <Input 
+                              type="number" 
+                              className="w-20"
+                              value={item.qty}
+                              onChange={(e) => updateItemCalculations(index, "qty", parseFloat(e.target.value) || 1)}
+                            />
                           </TableCell>
                           <TableCell>
-                            <Input type="number" className="w-24" defaultValue="0" />
+                            <Input 
+                              type="number" 
+                              className="w-24"
+                              value={item.unitPrice}
+                              onChange={(e) => updateItemCalculations(index, "unitPrice", parseFloat(e.target.value) || 0)}
+                            />
                           </TableCell>
                           <TableCell>
-                            <Input type="number" className="w-20" defaultValue="0" />
+                            <Input 
+                              type="number" 
+                              className="w-20"
+                              value={item.discountPercent}
+                              onChange={(e) => updateItemCalculations(index, "discountPercent", parseFloat(e.target.value) || 0)}
+                            />
                           </TableCell>
                           <TableCell>
-                            <Input type="number" className="w-20" defaultValue="0" />
+                            <Input 
+                              type="number" 
+                              className="w-20"
+                              value={item.vatPercent}
+                              onChange={(e) => updateItemCalculations(index, "vatPercent", parseFloat(e.target.value) || 0)}
+                            />
                           </TableCell>
                           <TableCell>
-                            <Input type="number" className="w-24" defaultValue="0" />
+                            <Input 
+                              type="number" 
+                              className="w-24"
+                              value={item.vatValue}
+                              readOnly
+                            />
                           </TableCell>
                           <TableCell>
-                            <Input type="number" className="w-24" defaultValue="0" />
+                            <Input 
+                              type="number" 
+                              className="w-24"
+                              value={item.amount}
+                              readOnly
+                            />
                           </TableCell>
                           <TableCell>
                             <Button
@@ -378,7 +481,7 @@ export default function QuotationCreate() {
                     <Plus className="w-4 h-4 mr-2" />
                     {t('Add new record')}
                   </Button>
-                  <Button type="button" variant="outline">
+                  <Button type="button" variant="outline" onClick={clearAll}>
                     {t('Clear all')}
                   </Button>
                 </div>
@@ -389,19 +492,27 @@ export default function QuotationCreate() {
                   <div className="space-y-3">
                     <div className="flex justify-between">
                       <span>{t('Discount')}:</span>
-                      <span>0 %</span>
+                      <span>
+                        {form.watch("items").reduce((sum, item) => sum + (item.qty * item.unitPrice * item.discountPercent / 100), 0).toFixed(2)} %
+                      </span>
                     </div>
                     <div className="flex justify-between">
                       <span>{t('Gross')}:</span>
-                      <span>0.00</span>
+                      <span>
+                        {form.watch("items").reduce((sum, item) => sum + (item.qty * item.unitPrice), 0).toFixed(2)}
+                      </span>
                     </div>
                     <div className="flex justify-between">
                       <span>{t('Vat %')}:</span>
-                      <span>0.00</span>
+                      <span>
+                        {form.watch("items").reduce((sum, item) => sum + item.vatValue, 0).toFixed(2)}
+                      </span>
                     </div>
                     <div className="flex justify-between font-semibold border-t pt-2">
                       <span>{t('Total Amount')}:</span>
-                      <span>0 ر.س</span>
+                      <span>
+                        {form.watch("items").reduce((sum, item) => sum + item.amount, 0).toFixed(2)} ر.س
+                      </span>
                     </div>
                   </div>
                 </div>

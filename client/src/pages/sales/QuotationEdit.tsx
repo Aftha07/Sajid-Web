@@ -60,6 +60,11 @@ export default function QuotationEdit() {
     queryKey: ["/api/customers"],
   });
 
+  // Fetch products and services
+  const { data: products = [] } = useQuery({
+    queryKey: ["/api/products"],
+  });
+
   const updateQuotation = useMutation({
     mutationFn: async (data: QuotationFormData) => {
       const quotationData = {
