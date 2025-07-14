@@ -413,18 +413,23 @@ export default function QuotationEdit() {
                               value={item.productService} 
                               onValueChange={(value) => handleProductSelect(index, value)}
                             >
-                              <SelectTrigger className="w-32">
-                                <SelectValue placeholder="—" />
+                              <SelectTrigger className="w-40">
+                                <SelectValue placeholder="Select Product" />
                               </SelectTrigger>
                               <SelectContent>
                                 {products.map((product: any) => (
                                   <SelectItem key={product.id} value={product.id}>
-                                    <div className="flex flex-col">
-                                      <span className="font-medium">
-                                        {product.nameEnglish || product.nameArabic || 'Unnamed Product'}
-                                      </span>
-                                      <span className="text-xs text-gray-500">
-                                        {product.type} - {product.sellingPrice || product.buyingPrice || 0} ر.س
+                                    <div className="flex justify-between items-center w-full">
+                                      <div className="flex flex-col">
+                                        <span className="font-medium text-sm">
+                                          {product.nameEnglish || product.nameArabic || 'Unnamed Product'}
+                                        </span>
+                                        <span className="text-xs text-gray-500 capitalize">
+                                          {product.type}
+                                        </span>
+                                      </div>
+                                      <span className="text-xs text-gray-600 font-medium">
+                                        {product.sellingPrice || product.buyingPrice || 0} ر.س
                                       </span>
                                     </div>
                                   </SelectItem>
@@ -434,8 +439,8 @@ export default function QuotationEdit() {
                           </TableCell>
                           <TableCell>
                             <Input 
-                              className="w-32" 
-                              placeholder="—"
+                              className="w-40" 
+                              placeholder="Product description"
                               value={item.description}
                               onChange={(e) => updateItemCalculations(index, "description", e.target.value)}
                             />
@@ -446,6 +451,7 @@ export default function QuotationEdit() {
                               className="w-20"
                               value={item.qty}
                               onChange={(e) => updateItemCalculations(index, "qty", parseFloat(e.target.value) || 1)}
+                              placeholder="1"
                             />
                           </TableCell>
                           <TableCell>
@@ -454,6 +460,7 @@ export default function QuotationEdit() {
                               className="w-24"
                               value={item.unitPrice}
                               onChange={(e) => updateItemCalculations(index, "unitPrice", parseFloat(e.target.value) || 0)}
+                              placeholder="0.00"
                             />
                           </TableCell>
                           <TableCell>
@@ -462,6 +469,7 @@ export default function QuotationEdit() {
                               className="w-20"
                               value={item.discountPercent}
                               onChange={(e) => updateItemCalculations(index, "discountPercent", parseFloat(e.target.value) || 0)}
+                              placeholder="0"
                             />
                           </TableCell>
                           <TableCell>
@@ -470,6 +478,7 @@ export default function QuotationEdit() {
                               className="w-20"
                               value={item.vatPercent}
                               onChange={(e) => updateItemCalculations(index, "vatPercent", parseFloat(e.target.value) || 0)}
+                              placeholder="15"
                             />
                           </TableCell>
                           <TableCell>

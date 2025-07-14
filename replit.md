@@ -116,6 +116,12 @@ The application implements a sophisticated dual authentication approach:
 ```
 Changelog:
 - June 29, 2025. Initial setup
+- July 14, 2025. Enhanced quotation system with full product database integration
+  - Fixed product dropdown to display actual product names instead of system IDs
+  - Improved dropdown layout with cleaner product selection interface
+  - Made all table columns fully editable with proper placeholders
+  - Added real-time calculations for VAT, discounts, and totals
+  - Connected quotation system to Products/Services database
 ```
 
 ## User Preferences
