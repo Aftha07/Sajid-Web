@@ -11,15 +11,13 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { apiRequest } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { Sidebar } from "@/components/Sidebar";
-import { ArrowLeft, Calendar as CalendarIcon, Plus, Trash2, ChevronDown, Save } from "lucide-react";
-import { RichTextEditor } from "@/components/ui/rich-text-editor";
-import { FileUpload } from "@/components/ui/file-upload";
+import { ArrowLeft, Calendar as CalendarIcon, Plus, Trash2, Save } from "lucide-react";
 import { useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -55,24 +53,23 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
   const [, setLocation] = useLocation();
 
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
-  const [termsExpanded, setTermsExpanded] = useState(false);
-  const [notesExpanded, setNotesExpanded] = useState(false);
-  const [attachmentsExpanded, setAttachmentsExpanded] = useState(false);
-  const [termsContent, setTermsContent] = useState("");
-  const [notesContent, setNotesContent] = useState("");
+  // Removed unused state variables for performance
 
   const { data: customers = [] } = useQuery<Customer[]>({
     queryKey: ["/api/customers"],
+    staleTime: 5 * 60 * 1000, // 5 minutes
     retry: false,
   });
 
   const { data: products = [] } = useQuery({
     queryKey: ["/api/products"],
+    staleTime: 5 * 60 * 1000, // 5 minutes
     retry: false,
   });
 
   const { data: nextReference } = useQuery<{ reference: string }>({
     queryKey: ["/api/proforma-invoices/next-reference"],
+    staleTime: 0, // Always fetch fresh
     retry: false,
   });
 
@@ -173,7 +170,11 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
   }, [nextReference, form]);
 
   useEffect(() => {
-    calculateTotals();
+    const timeoutId = setTimeout(() => {
+      calculateTotals();
+    }, 100); // Debounce calculations
+
+    return () => clearTimeout(timeoutId);
   }, [watchedItems, watchedDiscountPercent]);
 
   const calculateTotals = () => {
@@ -614,82 +615,7 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
                     </CardContent>
                   </Card>
 
-                  {/* Collapsible Sections */}
-                  <div className="space-y-4">
-                    {/* Terms and Conditions */}
-                    <Card>
-                      <Collapsible open={termsExpanded} onOpenChange={setTermsExpanded}>
-                        <CollapsibleTrigger asChild>
-                          <Button variant="ghost" className="w-full justify-between p-4">
-                            <span className="font-semibold">{t('Terms and Conditions')}</span>
-                            <ChevronDown className={`w-4 h-4 transition-transform ${termsExpanded ? 'rotate-180' : ''}`} />
-                          </Button>
-                        </CollapsibleTrigger>
-                        <CollapsibleContent>
-                          <CardContent className="pt-0">
-                            <RichTextEditor
-                              content={termsContent}
-                              onChange={(content) => {
-                                setTermsContent(content);
-                                form.setValue("termsAndConditions", content);
-                              }}
-                              placeholder={t('Enter terms and conditions')}
-                            />
-                          </CardContent>
-                        </CollapsibleContent>
-                      </Collapsible>
-                    </Card>
 
-                    {/* Notes */}
-                    <Card>
-                      <Collapsible open={notesExpanded} onOpenChange={setNotesExpanded}>
-                        <CollapsibleTrigger asChild>
-                          <Button variant="ghost" className="w-full justify-between p-4">
-                            <span className="font-semibold">{t('Notes')}</span>
-                            <ChevronDown className={`w-4 h-4 transition-transform ${notesExpanded ? 'rotate-180' : ''}`} />
-                          </Button>
-                        </CollapsibleTrigger>
-                        <CollapsibleContent>
-                          <CardContent className="pt-0">
-                            <RichTextEditor
-                              content={notesContent}
-                              onChange={(content) => {
-                                setNotesContent(content);
-                                form.setValue("notes", content);
-                              }}
-                              placeholder={t('Enter additional notes')}
-                            />
-                          </CardContent>
-                        </CollapsibleContent>
-                      </Collapsible>
-                    </Card>
-
-                    {/* Attachments */}
-                    <Card>
-                      <Collapsible open={attachmentsExpanded} onOpenChange={setAttachmentsExpanded}>
-                        <CollapsibleTrigger asChild>
-                          <Button variant="ghost" className="w-full justify-between p-4">
-                            <span className="font-semibold">{t('Attachments')}</span>
-                            <ChevronDown className={`w-4 h-4 transition-transform ${attachmentsExpanded ? 'rotate-180' : ''}`} />
-                          </Button>
-                        </CollapsibleTrigger>
-                        <CollapsibleContent>
-                          <CardContent className="pt-0">
-                            <FileUpload
-                              onFileSelect={(files) => {
-                                if (files) {
-                                  console.log("Selected files:", Array.from(files).map(f => f.name));
-                                  // TODO: Handle file upload
-                                }
-                              }}
-                              multiple={true}
-                              maxSize={30}
-                            />
-                          </CardContent>
-                        </CollapsibleContent>
-                      </Collapsible>
-                    </Card>
-                  </div>
                 </div>
 
                 {/* Customer Details & Totals */}
@@ -734,23 +660,7 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
                     </CardContent>
                   </Card>
 
-                  {/* Totals */}
-                  <Card>
-                    <CardContent className="space-y-4">
-                      <div className="flex justify-between">
-                        <span>{t('Gross')}:</span>
-                        <span>{form.watch("subtotal") || "0.00"}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>{t('Vat %')}:</span>
-                        <span>{form.watch("vatAmount") || "0.00"}</span>
-                      </div>
-                      <div className="flex justify-between border-t pt-2 font-bold">
-                        <span>{t('Total Amount')}:</span>
-                        <span>{form.watch("totalAmount") || "0.00"} R</span>
-                      </div>
-                    </CardContent>
-                  </Card>
+
 
 
                 </div>

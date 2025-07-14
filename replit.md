@@ -125,6 +125,14 @@ Changelog:
   - Enhanced input field behavior with auto-select and removed spinner buttons
   - Applied same improvements to Create Proforma Invoice page
   - Fixed null value handling in calculated fields
+  - Optimized proforma invoice performance with:
+    - Removed unnecessary totals section from right sidebar
+    - Removed Terms & Conditions, Notes, and Attachments sections  
+    - Added query caching (5 minutes stale time) for customers and products
+    - Debounced calculations (100ms delay) for better performance
+    - Cleaned up unused imports and state variables
+    - Moved Save button to header and removed bottom buttons
+    - Streamlined interface for faster loading and creation
 ```
 
 ## User Preferences
