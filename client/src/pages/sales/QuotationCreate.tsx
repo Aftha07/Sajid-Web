@@ -429,46 +429,54 @@ export default function QuotationCreate() {
                           </TableCell>
                           <TableCell>
                             <Input 
-                              type="number" 
-                              className="w-20"
+                              type="text" 
+                              className="w-20 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                               value={item.qty}
-                              onChange={(e) => updateItemCalculations(index, "qty", parseFloat(e.target.value) || 1)}
+                              onChange={(e) => {
+                                const value = e.target.value.replace(/[^0-9.]/g, '');
+                                updateItemCalculations(index, "qty", parseFloat(value) || 1);
+                              }}
                               placeholder="1"
-                              onFocus={(e) => setTimeout(() => e.target.select(), 0)}
-                              onClick={(e) => e.target.select()}
+                              onFocus={(e) => e.target.select()}
                             />
                           </TableCell>
                           <TableCell>
                             <Input 
-                              type="number" 
-                              className="w-24"
+                              type="text" 
+                              className="w-24 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                               value={item.unitPrice}
-                              onChange={(e) => updateItemCalculations(index, "unitPrice", parseFloat(e.target.value) || 0)}
+                              onChange={(e) => {
+                                const value = e.target.value.replace(/[^0-9.]/g, '');
+                                updateItemCalculations(index, "unitPrice", parseFloat(value) || 0);
+                              }}
                               placeholder="0.00"
-                              onFocus={(e) => setTimeout(() => e.target.select(), 0)}
-                              onClick={(e) => e.target.select()}
+                              onFocus={(e) => e.target.select()}
                             />
                           </TableCell>
                           <TableCell>
                             <Input 
-                              type="number" 
-                              className="w-20"
+                              type="text" 
+                              className="w-20 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                               value={item.discountPercent}
-                              onChange={(e) => updateItemCalculations(index, "discountPercent", parseFloat(e.target.value) || 0)}
+                              onChange={(e) => {
+                                const value = e.target.value.replace(/[^0-9.]/g, '');
+                                updateItemCalculations(index, "discountPercent", parseFloat(value) || 0);
+                              }}
                               placeholder="0"
-                              onFocus={(e) => setTimeout(() => e.target.select(), 0)}
-                              onClick={(e) => e.target.select()}
+                              onFocus={(e) => e.target.select()}
                             />
                           </TableCell>
                           <TableCell>
                             <Input 
-                              type="number" 
-                              className="w-20"
+                              type="text" 
+                              className="w-20 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                               value={item.vatPercent}
-                              onChange={(e) => updateItemCalculations(index, "vatPercent", parseFloat(e.target.value) || 0)}
+                              onChange={(e) => {
+                                const value = e.target.value.replace(/[^0-9.]/g, '');
+                                updateItemCalculations(index, "vatPercent", parseFloat(value) || 0);
+                              }}
                               placeholder="15"
-                              onFocus={(e) => setTimeout(() => e.target.select(), 0)}
-                              onClick={(e) => e.target.select()}
+                              onFocus={(e) => e.target.select()}
                             />
                           </TableCell>
                           <TableCell>
