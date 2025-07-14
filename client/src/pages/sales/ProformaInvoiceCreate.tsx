@@ -522,14 +522,14 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
                                 </TableCell>
                                 <TableCell>
                                   <Input 
-                                    value={(item.vatValue || 0).toFixed(2)}
+                                    value={typeof item.vatValue === 'number' ? item.vatValue.toFixed(2) : '0.00'}
                                     readOnly 
                                     className="w-24 bg-gray-50"
                                   />
                                 </TableCell>
                                 <TableCell>
                                   <Input 
-                                    value={(item.amount || 0).toFixed(2)}
+                                    value={typeof item.amount === 'number' ? item.amount.toFixed(2) : '0.00'}
                                     readOnly 
                                     className="w-24 bg-gray-50"
                                   />
