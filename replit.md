@@ -122,6 +122,9 @@ Changelog:
   - Made all table columns fully editable with proper placeholders
   - Added real-time calculations for VAT, discounts, and totals
   - Connected quotation system to Products/Services database
+  - Enhanced input field behavior with auto-select and removed spinner buttons
+  - Applied same improvements to Create Proforma Invoice page
+  - Fixed null value handling in calculated fields
 ```
 
 ## User Preferences
