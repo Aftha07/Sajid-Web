@@ -105,6 +105,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Single image upload endpoint for recipes and products
+  app.post('/api/upload-image', upload.single('image'), (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: 'No image uploaded' });
+      }
+
+      res.json({ 
+        message: 'Image uploaded successfully',
+        url: `/uploads/${req.file.filename}`,
+        filename: req.file.filename,
+        originalName: req.file.originalname,
+        size: req.file.size,
+        mimetype: req.file.mimetype
+      });
+    } catch (error) {
+      console.error('Image upload error:', error);
+      res.status(500).json({ message: 'Image upload failed' });
+    }
+  });
+
   // Image upload endpoint for rich text editor
   app.post('/api/upload/image', upload.single('image'), (req, res) => {
     try {

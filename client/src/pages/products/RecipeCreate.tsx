@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, Save, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Save, Plus, Trash2, Upload, Image } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -50,6 +50,9 @@ export default function RecipeCreate() {
   const [containedProducts, setContainedProducts] = useState([
     { productId: "none", description: "", unit: "0", quantity: 1, cost: 0 }
   ]);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string>("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Fetch units from database
   const { data: units = [] } = useQuery({
@@ -90,8 +93,27 @@ export default function RecipeCreate() {
 
   const createRecipe = useMutation({
     mutationFn: async (data: RecipeFormData) => {
+      let imageUrl = data.image;
+      
+      // If we have a file, upload it first
+      if (imageFile) {
+        const formData = new FormData();
+        formData.append('image', imageFile);
+        
+        const uploadResponse = await fetch('/api/upload-image', {
+          method: 'POST',
+          body: formData,
+        });
+        
+        if (uploadResponse.ok) {
+          const uploadResult = await uploadResponse.json();
+          imageUrl = uploadResult.url;
+        }
+      }
+      
       const submitData = {
         ...data,
+        image: imageUrl,
         containedProducts
       };
       const response = await apiRequest("POST", "/api/products", submitData);
@@ -148,6 +170,26 @@ export default function RecipeCreate() {
 
   const clearAll = () => {
     setContainedProducts([{ productId: "none", description: "", unit: "0", quantity: 1, cost: 0 }]);
+  };
+
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setImageFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleChooseFile = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleBrowse = () => {
+    fileInputRef.current?.click();
   };
 
   return (
@@ -351,9 +393,21 @@ export default function RecipeCreate() {
                 {/* Image Upload */}
                 <div className="space-y-4">
                   <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
-                    <div className="w-24 h-24 mx-auto mb-4 bg-gradient-to-b from-blue-100 to-green-200 rounded border flex items-center justify-center">
-                      <div className="w-16 h-12 bg-gradient-to-b from-blue-200 to-green-300 rounded"></div>
-                    </div>
+                    {imagePreview ? (
+                      <div className="w-24 h-24 mx-auto mb-4 rounded border overflow-hidden">
+                        <img 
+                          src={imagePreview} 
+                          alt="Preview" 
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    ) : (
+                      <div className="w-24 h-24 mx-auto mb-4 bg-gradient-to-b from-blue-100 to-green-200 rounded border flex items-center justify-center">
+                        <div className="w-16 h-12 bg-gradient-to-b from-blue-200 to-green-300 rounded flex items-center justify-center">
+                          <Image className="w-6 h-6 text-blue-600" />
+                        </div>
+                      </div>
+                    )}
                   </div>
                   
                   <FormField
@@ -369,15 +423,39 @@ export default function RecipeCreate() {
                               value={field.value || ""}
                               className="h-10 flex-1"
                               placeholder="Image URL"
+                              onChange={(e) => {
+                                field.onChange(e.target.value);
+                                // If URL is provided, show preview
+                                if (e.target.value) {
+                                  setImagePreview(e.target.value);
+                                  setImageFile(null);
+                                }
+                              }}
                             />
                           </FormControl>
-                          <Button type="button" variant="outline" className="border-gray-300">
+                          <Button 
+                            type="button" 
+                            variant="outline" 
+                            className="border-gray-300"
+                            onClick={handleChooseFile}
+                          >
                             Choose file
                           </Button>
-                          <Button type="button" className="bg-teal-600 hover:bg-teal-700 text-white">
+                          <Button 
+                            type="button" 
+                            className="bg-teal-600 hover:bg-teal-700 text-white"
+                            onClick={handleBrowse}
+                          >
                             Browse
                           </Button>
                         </div>
+                        <input
+                          type="file"
+                          ref={fileInputRef}
+                          onChange={handleFileSelect}
+                          accept="image/*"
+                          className="hidden"
+                        />
                         <FormMessage />
                       </FormItem>
                     )}
