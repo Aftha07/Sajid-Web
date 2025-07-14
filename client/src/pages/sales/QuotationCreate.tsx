@@ -226,11 +226,15 @@ export default function QuotationCreate() {
     if (selectedProduct) {
       const currentItems = form.getValues("items");
       const updatedItems = [...currentItems];
+      
+      // Get the product name for display
+      const productName = selectedProduct.nameEn || selectedProduct.nameAr || selectedProduct.id;
+      
       updatedItems[index] = {
         ...updatedItems[index],
         productService: productId,
-        description: selectedProduct.nameEn || selectedProduct.nameAr || "",
-        unitPrice: parseFloat(selectedProduct.sellingPrice || 0),
+        description: `${productName} - ${selectedProduct.description || ''}`.trim(),
+        unitPrice: parseFloat(selectedProduct.sellingPrice || selectedProduct.buyingPrice || 0),
         vatPercent: parseFloat(selectedProduct.vatPercent || 15),
       };
       form.setValue("items", updatedItems);
@@ -397,7 +401,14 @@ export default function QuotationCreate() {
                               <SelectContent>
                                 {products.map((product: any) => (
                                   <SelectItem key={product.id} value={product.id}>
-                                    {product.nameEn || product.nameAr || product.id}
+                                    <div className="flex flex-col">
+                                      <span className="font-medium">
+                                        {product.nameEn || product.nameAr || product.id}
+                                      </span>
+                                      <span className="text-xs text-gray-500">
+                                        {product.type} - {product.sellingPrice || product.buyingPrice || 0} ر.س
+                                      </span>
+                                    </div>
                                   </SelectItem>
                                 ))}
                               </SelectContent>
