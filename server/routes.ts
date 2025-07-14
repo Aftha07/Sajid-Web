@@ -991,6 +991,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...req.body,
         companyUserId: req.isCompanyUser ? userId : null,
         replitUserId: req.isCompanyUser ? null : userId,
+        // Ensure the date is properly converted to Date object
+        issueDate: new Date(req.body.issueDate),
       };
       
       const proformaInvoice = await storage.createProformaInvoice(proformaInvoiceData);
