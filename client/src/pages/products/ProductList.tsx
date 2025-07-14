@@ -328,7 +328,8 @@ function ProductList() {
             <TableHeader>
               <TableRow className="border-b">
                 <TableHead className="text-center font-medium text-gray-700">ID</TableHead>
-                <TableHead className="text-center font-medium text-gray-700">Name</TableHead>
+                <TableHead className="text-center font-medium text-gray-700">English Name</TableHead>
+                <TableHead className="text-center font-medium text-gray-700">Arabic Name</TableHead>
                 <TableHead className="text-center font-medium text-gray-700">Category</TableHead>
                 <TableHead className="text-center font-medium text-gray-700">Type</TableHead>
                 <TableHead className="text-center font-medium text-gray-700">QTY</TableHead>
@@ -348,6 +349,7 @@ function ProductList() {
                   <TableRow className="border-b hover:bg-gray-50">
                     <TableCell className="text-center">CL001</TableCell>
                     <TableCell className="text-center">Chair point Set 1.38</TableCell>
+                    <TableCell className="text-center" dir="rtl">مجموعة نقطة الكرسي 1.38</TableCell>
                     <TableCell className="text-center">Default Category</TableCell>
                     <TableCell className="text-center">product</TableCell>
                     <TableCell className="text-center">0</TableCell>
@@ -374,6 +376,7 @@ function ProductList() {
                   <TableRow className="border-b hover:bg-gray-50">
                     <TableCell className="text-center">Expe-8</TableCell>
                     <TableCell className="text-center">Transportation</TableCell>
+                    <TableCell className="text-center" dir="rtl">نقل</TableCell>
                     <TableCell className="text-center">Default Category</TableCell>
                     <TableCell className="text-center">expense</TableCell>
                     <TableCell className="text-center">-</TableCell>
@@ -400,6 +403,7 @@ function ProductList() {
                   <TableRow className="border-b hover:bg-gray-50">
                     <TableCell className="text-center">Expe-183</TableCell>
                     <TableCell className="text-center">Dura cell Battery</TableCell>
+                    <TableCell className="text-center" dir="rtl">بطارية دورا سيل</TableCell>
                     <TableCell className="text-center">Default Category</TableCell>
                     <TableCell className="text-center">expense</TableCell>
                     <TableCell className="text-center">-</TableCell>
@@ -425,12 +429,8 @@ function ProductList() {
                   </TableRow>
                   <TableRow className="border-b hover:bg-gray-50">
                     <TableCell className="text-center">PLO001</TableCell>
-                    <TableCell className="text-center">
-                      <div className="space-y-1">
-                        <div className="font-medium">Plate Compactor TOKU</div>
-                        <div className="text-sm text-gray-600" dir="rtl">ضاغط الألواح تـوكو</div>
-                      </div>
-                    </TableCell>
+                    <TableCell className="text-center">Plate Compactor TOKU</TableCell>
+                    <TableCell className="text-center" dir="rtl">ضاغط الألواح تـوكو</TableCell>
                     <TableCell className="text-center">Default Category</TableCell>
                     <TableCell className="text-center">product</TableCell>
                     <TableCell className="text-center">0</TableCell>
@@ -456,12 +456,8 @@ function ProductList() {
                   </TableRow>
                   <TableRow className="border-b hover:bg-gray-50">
                     <TableCell className="text-center">Pro-177</TableCell>
-                    <TableCell className="text-center">
-                      <div className="space-y-1">
-                        <div className="font-medium">Inspection visit for Pt 58.7F</div>
-                        <div className="text-sm text-gray-600" dir="rtl">زيارة تفقدية للنقطة 58.7F</div>
-                      </div>
-                    </TableCell>
+                    <TableCell className="text-center">Inspection visit for Pt 58.7F</TableCell>
+                    <TableCell className="text-center" dir="rtl">زيارة تفقدية للنقطة 58.7F</TableCell>
                     <TableCell className="text-center">Default Category</TableCell>
                     <TableCell className="text-center">service</TableCell>
                     <TableCell className="text-center">-</TableCell>
@@ -487,12 +483,8 @@ function ProductList() {
                   </TableRow>
                   <TableRow className="border-b hover:bg-gray-50">
                     <TableCell className="text-center">Prod-2</TableCell>
-                    <TableCell className="text-center">
-                      <div className="space-y-1">
-                        <div className="font-medium">SWZ3400A</div>
-                        <div className="text-sm text-gray-600" dir="rtl">منتج صناعي SWZ3400A</div>
-                      </div>
-                    </TableCell>
+                    <TableCell className="text-center">SWZ3400A</TableCell>
+                    <TableCell className="text-center" dir="rtl">منتج صناعي SWZ3400A</TableCell>
                     <TableCell className="text-center">Default Category</TableCell>
                     <TableCell className="text-center">product</TableCell>
                     <TableCell className="text-center">-5</TableCell>
@@ -518,12 +510,8 @@ function ProductList() {
                   </TableRow>
                   <TableRow className="border-b hover:bg-gray-50">
                     <TableCell className="text-center">Prod-3</TableCell>
-                    <TableCell className="text-center">
-                      <div className="space-y-1">
-                        <div className="font-medium">E-SWZ3400C</div>
-                        <div className="text-sm text-gray-600" dir="rtl">طراز محسن E-SWZ3400C</div>
-                      </div>
-                    </TableCell>
+                    <TableCell className="text-center">E-SWZ3400C</TableCell>
+                    <TableCell className="text-center" dir="rtl">طراز محسن E-SWZ3400C</TableCell>
                     <TableCell className="text-center">Default Category</TableCell>
                     <TableCell className="text-center">product</TableCell>
                     <TableCell className="text-center">-1</TableCell>
@@ -549,12 +537,8 @@ function ProductList() {
                   </TableRow>
                   <TableRow className="border-b hover:bg-gray-50">
                     <TableCell className="text-center">Prod-5</TableCell>
-                    <TableCell className="text-center">
-                      <div className="space-y-1">
-                        <div className="font-medium">Concrete Vibrator diesel CNV-D 173 F</div>
-                        <div className="text-sm text-gray-600" dir="rtl">هزاز خرسانة ديزل CNV-D 173 F</div>
-                      </div>
-                    </TableCell>
+                    <TableCell className="text-center">Concrete Vibrator diesel CNV-D 173 F</TableCell>
+                    <TableCell className="text-center" dir="rtl">هزاز خرسانة ديزل CNV-D 173 F</TableCell>
                     <TableCell className="text-center">Default Category</TableCell>
                     <TableCell className="text-center">product</TableCell>
                     <TableCell className="text-center">-2</TableCell>
@@ -583,14 +567,8 @@ function ProductList() {
                 productList.map((product) => (
                   <TableRow key={product.id} className="border-b hover:bg-gray-50">
                     <TableCell className="text-center font-medium">{product.productId}</TableCell>
-                    <TableCell className="text-center">
-                      <div className="space-y-1">
-                        <div className="font-medium">{product.nameEnglish}</div>
-                        {product.nameArabic && (
-                          <div className="text-sm text-gray-600" dir="rtl">{product.nameArabic}</div>
-                        )}
-                      </div>
-                    </TableCell>
+                    <TableCell className="text-center">{product.nameEnglish}</TableCell>
+                    <TableCell className="text-center" dir="rtl">{product.nameArabic || "-"}</TableCell>
                     <TableCell className="text-center">{product.category || "Default Category"}</TableCell>
                     <TableCell className="text-center">{product.type}</TableCell>
                     <TableCell className="text-center">{product.quantity || 0}</TableCell>
