@@ -105,7 +105,11 @@ export const customers = pgTable("customers", {
   status: varchar("status").notNull().default("active"), // active, inactive
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-});
+}, (table) => [
+  index("customers_company_user_id_idx").on(table.companyUserId),
+  index("customers_replit_user_id_idx").on(table.replitUserId),
+  index("customers_created_at_idx").on(table.createdAt),
+]);
 
 // Quotations table
 export const quotations = pgTable("quotations", {
@@ -269,7 +273,11 @@ export const products = pgTable("products", {
   containedProducts: jsonb("contained_products").default([]), // Array of contained products for recipes
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-});
+}, (table) => [
+  index("products_company_user_id_idx").on(table.companyUserId),
+  index("products_replit_user_id_idx").on(table.replitUserId),
+  index("products_created_at_idx").on(table.createdAt),
+]);
 
 export type InsertGeneralSettings = typeof generalSettings.$inferInsert;
 export type GeneralSettings = typeof generalSettings.$inferSelect;

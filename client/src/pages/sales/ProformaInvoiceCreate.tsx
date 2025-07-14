@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, Suspense } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -55,28 +55,30 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   // Removed unused state variables for performance
 
-  const { data: customers = [] } = useQuery<Customer[]>({
+  // Prefetch data with suspense-like behavior for instant loading
+  const { data: customers = [], isLoading: customersLoading } = useQuery<Customer[]>({
     queryKey: ["/api/customers"],
-    staleTime: 10 * 60 * 1000, // 10 minutes
-    cacheTime: 15 * 60 * 1000, // 15 minutes
+    staleTime: Infinity, // Never refetch unless invalidated
+    cacheTime: Infinity, // Keep in cache indefinitely
     retry: false,
     refetchOnWindowFocus: false,
+    refetchOnMount: false,
   });
 
-  const { data: products = [] } = useQuery({
+  const { data: products = [], isLoading: productsLoading } = useQuery({
     queryKey: ["/api/products"],
-    staleTime: 10 * 60 * 1000, // 10 minutes
-    cacheTime: 15 * 60 * 1000, // 15 minutes
+    staleTime: Infinity, // Never refetch unless invalidated
+    cacheTime: Infinity, // Keep in cache indefinitely
     retry: false,
     refetchOnWindowFocus: false,
+    refetchOnMount: false,
   });
 
   const { data: nextReference } = useQuery<{ reference: string }>({
     queryKey: ["/api/proforma-invoices/next-reference"],
-    staleTime: 30 * 1000, // 30 seconds
+    staleTime: 0, // Always fresh for reference
     retry: false,
     refetchOnWindowFocus: false,
-    enabled: true, // Always enabled to get reference immediately
   });
 
   const form = useForm<ProformaInvoiceFormData>({
@@ -287,6 +289,44 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
     ]);
   }, [form]);
 
+  // Optimized loading state with skeleton
+  const isInitialLoading = customersLoading || productsLoading;
+  
+  // Memoize customer options for better performance
+  const customerOptions = useMemo(() => {
+    return customers.map((customer: Customer) => ({
+      value: customer.id,
+      label: customer.customerName,
+      customer
+    }));
+  }, [customers]);
+
+  // Memoize product options for better performance
+  const productOptions = useMemo(() => {
+    return products.map((product: any) => ({
+      value: product.id,
+      label: product.nameEnglish || product.nameArabic || 'Unnamed Product',
+      product
+    }));
+  }, [products]);
+
+  if (isInitialLoading) {
+    return (
+      <div className={`min-h-screen bg-gray-50 ${isRTL ? 'rtl' : 'ltr'}`}>
+        <div className="flex">
+          <Sidebar onLogout={onLogout} />
+          <div className="flex-1 p-6">
+            <div className="space-y-4">
+              <div className="h-8 bg-gray-200 rounded animate-pulse"></div>
+              <div className="h-32 bg-gray-200 rounded animate-pulse"></div>
+              <div className="h-64 bg-gray-200 rounded animate-pulse"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={`min-h-screen bg-gray-50 ${isRTL ? 'rtl' : 'ltr'}`}>
       <div className="flex">
@@ -420,9 +460,9 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                {customers.map((customer: Customer) => (
-                                  <SelectItem key={customer.id} value={customer.id}>
-                                    {customer.customerName}
+                                {customerOptions.map(({ value, label }) => (
+                                  <SelectItem key={value} value={value}>
+                                    {label}
                                   </SelectItem>
                                 ))}
                               </SelectContent>
@@ -466,12 +506,12 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
                                       <SelectValue placeholder="Select Product" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                      {products.map((product: any) => (
-                                        <SelectItem key={product.id} value={product.id}>
+                                      {productOptions.map(({ value, label, product }) => (
+                                        <SelectItem key={value} value={value}>
                                           <div className="flex justify-between items-center w-full">
                                             <div className="flex flex-col">
                                               <span className="font-medium text-sm">
-                                                {product.nameEnglish || product.nameArabic || 'Unnamed Product'}
+                                                {label}
                                               </span>
                                               <span className="text-xs text-gray-500 capitalize">
                                                 {product.type}

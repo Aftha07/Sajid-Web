@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +33,21 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
     queryKey: ["/api/proforma-invoices"],
     retry: false,
   });
+
+  // Prefetch data needed for create page to eliminate loading time
+  useEffect(() => {
+    queryClient.prefetchQuery({
+      queryKey: ["/api/customers"],
+      staleTime: Infinity,
+      cacheTime: Infinity,
+    });
+    
+    queryClient.prefetchQuery({
+      queryKey: ["/api/products"],
+      staleTime: Infinity,
+      cacheTime: Infinity,
+    });
+  }, [queryClient]);
 
   const deleteProformaInvoiceMutation = useMutation({
     mutationFn: async (id: string) => {
