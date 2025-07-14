@@ -20,15 +20,16 @@ const recipeSchema = insertProductSchema.extend({
   type: z.literal("recipe"),
   nameEnglish: z.string().min(1, "Name in English is required"),
   nameArabic: z.string().optional(),
+  productId: z.string().min(1, "Recipe ID is required"),
   category: z.string().default("Default Category"),
   description: z.string().optional(),
   unit: z.string().min(1, "Unit is required"),
   barcode: z.string().optional(),
-  taxes: z.string().default("Vat 15%"),
+  tax: z.string().default("Vat 15%"),
   image: z.string().optional(),
-  sellingPrice: z.number().min(0, "Selling price must be 0 or greater"),
-  sellingAccount: z.string().default("Sales"),
-  additionalCost: z.number().min(0, "Additional cost must be 0 or greater"),
+  sellingPrice: z.string().min(0, "Selling price must be 0 or greater"),
+  salesAccount: z.string().default("Sales"),
+  additionalCost: z.string().min(0, "Additional cost must be 0 or greater"),
   additionalCostAccount: z.string().default("Dependent"),
   inventoryItem: z.boolean().default(true),
   warehouse: z.string().default("Warehouse"),
@@ -53,6 +54,15 @@ export default function RecipeCreate() {
   // Fetch units from database
   const { data: units = [] } = useQuery({
     queryKey: ["/api/units"],
+    staleTime: 30 * 1000, // 30 seconds
+    refetchOnWindowFocus: false,
+  });
+
+  // Fetch products for contained products dropdown
+  const { data: products = [] } = useQuery({
+    queryKey: ["/api/products"],
+    staleTime: 30 * 1000, // 30 seconds
+    refetchOnWindowFocus: false,
   });
 
   const form = useForm<RecipeFormData>({
@@ -61,15 +71,16 @@ export default function RecipeCreate() {
       type: "recipe",
       nameEnglish: "",
       nameArabic: "",
+      productId: "",
       category: "Default Category",
       description: "",
       unit: "",
       barcode: "",
-      taxes: "Vat 15%",
+      tax: "Vat 15%",
       image: "",
-      sellingPrice: 0,
-      sellingAccount: "Sales",
-      additionalCost: 0,
+      sellingPrice: "0",
+      salesAccount: "Sales",
+      additionalCost: "0",
       additionalCostAccount: "Dependent",
       inventoryItem: true,
       warehouse: "Warehouse",
@@ -81,25 +92,37 @@ export default function RecipeCreate() {
     mutationFn: async (data: RecipeFormData) => {
       const submitData = {
         ...data,
-        sellingPrice: data.sellingPrice.toString(),
-        additionalCost: data.additionalCost.toString(),
         containedProducts
       };
       const response = await apiRequest("POST", "/api/products", submitData);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to create recipe');
+      }
       return await response.json();
     },
-    onSuccess: () => {
+    onSuccess: (newRecipe) => {
+      // Optimistic update - add the new recipe to the cache immediately
+      queryClient.setQueryData(["/api/products"], (oldData: any) => {
+        if (oldData) {
+          return [newRecipe, ...oldData];
+        }
+        return [newRecipe];
+      });
+      
+      // Also invalidate to ensure data consistency
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });
+      
       toast({
         title: "Success",
         description: "Recipe created successfully",
       });
       setLocation("/products/services");
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast({
         title: "Error",
-        description: error.message,
+        description: error.message || "Failed to create recipe",
         variant: "destructive",
       });
     },
@@ -202,8 +225,7 @@ export default function RecipeCreate() {
                       <FormControl>
                         <Input 
                           {...field} 
-                          value={field.value || "Reci-220"}
-                          placeholder="Reci-220"
+                          placeholder="Enter recipe ID manually"
                           className="h-10"
                         />
                       </FormControl>
@@ -305,7 +327,7 @@ export default function RecipeCreate() {
                 {/* Taxes */}
                 <FormField
                   control={form.control}
-                  name="taxes"
+                  name="tax"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-sm font-medium text-gray-700">Taxes</FormLabel>
@@ -371,11 +393,19 @@ export default function RecipeCreate() {
                       <FormLabel className="text-sm font-medium text-gray-700">Selling Price</FormLabel>
                       <FormControl>
                         <Input 
-                          type="number"
-                          {...field}
-                          value={field.value || 0}
-                          onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                          className="h-10"
+                          type="text"
+                          value={field.value || ""}
+                          onChange={(e) => {
+                            // Only allow numbers and decimal point
+                            const value = e.target.value;
+                            if (value === "" || /^\d*\.?\d*$/.test(value)) {
+                              field.onChange(value);
+                            }
+                          }}
+                          onBlur={field.onBlur}
+                          name={field.name}
+                          className="h-10 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                          placeholder="0"
                         />
                       </FormControl>
                       <FormMessage />
@@ -386,7 +416,7 @@ export default function RecipeCreate() {
                 {/* Selling Account */}
                 <FormField
                   control={form.control}
-                  name="sellingAccount"
+                  name="salesAccount"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-sm font-medium text-gray-700">Selling Account</FormLabel>
@@ -416,11 +446,19 @@ export default function RecipeCreate() {
                       <FormLabel className="text-sm font-medium text-gray-700">Additional Cost</FormLabel>
                       <FormControl>
                         <Input 
-                          type="number"
-                          {...field}
-                          value={field.value || 0}
-                          onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                          className="h-10"
+                          type="text"
+                          value={field.value || ""}
+                          onChange={(e) => {
+                            // Only allow numbers and decimal point
+                            const value = e.target.value;
+                            if (value === "" || /^\d*\.?\d*$/.test(value)) {
+                              field.onChange(value);
+                            }
+                          }}
+                          onBlur={field.onBlur}
+                          name={field.name}
+                          className="h-10 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                          placeholder="0"
                         />
                       </FormControl>
                       <FormMessage />
@@ -527,8 +565,11 @@ export default function RecipeCreate() {
                             </SelectTrigger>
                             <SelectContent>
                               <SelectItem value="none">Select Product</SelectItem>
-                              <SelectItem value="prod1">Product 1</SelectItem>
-                              <SelectItem value="prod2">Product 2</SelectItem>
+                              {products.filter((p: any) => p.type !== 'recipe').map((product: any) => (
+                                <SelectItem key={product.id} value={product.id}>
+                                  {product.nameEnglish} ({product.productId})
+                                </SelectItem>
+                              ))}
                             </SelectContent>
                           </Select>
                         </TableCell>

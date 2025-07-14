@@ -247,7 +247,7 @@ export const products = pgTable("products", {
   productId: varchar("product_id").notNull().unique(),
   category: varchar("category").notNull().default("Default Category"),
   description: text("description"),
-  type: varchar("type").notNull().default("product"), // product, service, expense
+  type: varchar("type").notNull().default("product"), // product, service, expense, recipe
   quantity: integer("quantity").default(0),
   buyingPrice: decimal("buying_price", { precision: 10, scale: 2 }).default("0"),
   sellingPrice: decimal("selling_price", { precision: 10, scale: 2 }).default("0"),
@@ -263,6 +263,10 @@ export const products = pgTable("products", {
   warehouse: varchar("warehouse").default("Warehouse"),
   salesAccount: varchar("sales_account").default("Sales"),
   purchasesAccount: varchar("purchases_account").default("Purchases"),
+  // Recipe-specific fields
+  additionalCost: decimal("additional_cost", { precision: 10, scale: 2 }).default("0"),
+  additionalCostAccount: varchar("additional_cost_account").default("Dependent"),
+  containedProducts: jsonb("contained_products").default([]), // Array of contained products for recipes
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
