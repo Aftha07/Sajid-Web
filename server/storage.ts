@@ -30,6 +30,7 @@ import {
 import { db } from "./db";
 import { eq, desc, and, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
+import memoize from "memoizee";
 
 export interface IStorage {
   // User operations - mandatory for Replit Auth
@@ -103,6 +104,42 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
+  // Memoized cache for frequently accessed data
+  private getCustomersCached = memoize(
+    async (userId: string, isCompanyUser: boolean): Promise<Customer[]> => {
+      const condition = isCompanyUser
+        ? eq(customers.companyUserId, userId)
+        : eq(customers.replitUserId, userId);
+      
+      return await db
+        .select()
+        .from(customers)
+        .where(condition)
+        .orderBy(desc(customers.createdAt));
+    },
+    {
+      maxAge: 5 * 60 * 1000, // 5 minutes
+      normalizer: (args) => JSON.stringify(args),
+    }
+  );
+
+  private getProductsCached = memoize(
+    async (userId: string, isCompanyUser: boolean): Promise<Product[]> => {
+      const condition = isCompanyUser
+        ? eq(products.companyUserId, userId)
+        : eq(products.replitUserId, userId);
+      
+      return await db
+        .select()
+        .from(products)
+        .where(condition)
+        .orderBy(desc(products.createdAt));
+    },
+    {
+      maxAge: 5 * 60 * 1000, // 5 minutes
+      normalizer: (args) => JSON.stringify(args),
+    }
+  );
   // User operations - mandatory for Replit Auth
   async getUser(id: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
@@ -212,15 +249,7 @@ export class DatabaseStorage implements IStorage {
 
   // Customer operations
   async getCustomers(userId: string, isCompanyUser: boolean): Promise<Customer[]> {
-    const condition = isCompanyUser
-      ? eq(customers.companyUserId, userId)
-      : eq(customers.replitUserId, userId);
-    
-    return await db
-      .select()
-      .from(customers)
-      .where(condition)
-      .orderBy(desc(customers.createdAt));
+    return await this.getCustomersCached(userId, isCompanyUser);
   }
 
   async getCustomer(id: string): Promise<Customer | undefined> {
@@ -229,6 +258,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createCustomer(customerData: InsertCustomer): Promise<Customer> {
+    // Clear cache when creating new customer
+    this.getCustomersCached.clear();
+    
     const [customer] = await db
       .insert(customers)
       .values(customerData)
@@ -237,6 +269,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateCustomer(id: string, customerData: Partial<InsertCustomer>): Promise<Customer> {
+    // Clear cache when updating customer
+    this.getCustomersCached.clear();
+    
     const [customer] = await db
       .update(customers)
       .set({ ...customerData, updatedAt: new Date() })
@@ -246,6 +281,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteCustomer(id: string): Promise<void> {
+    // Clear cache when deleting customer
+    this.getCustomersCached.clear();
+    
     await db.delete(customers).where(eq(customers.id, id));
   }
 
@@ -506,15 +544,7 @@ export class DatabaseStorage implements IStorage {
 
   // Product operations
   async getProducts(userId: string, isCompanyUser: boolean): Promise<Product[]> {
-    const condition = isCompanyUser
-      ? eq(products.companyUserId, userId)
-      : eq(products.replitUserId, userId);
-    
-    return await db
-      .select()
-      .from(products)
-      .where(condition)
-      .orderBy(desc(products.createdAt));
+    return await this.getProductsCached(userId, isCompanyUser);
   }
 
   async getProduct(id: string): Promise<Product | undefined> {
@@ -526,6 +556,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createProduct(productData: InsertProduct): Promise<Product> {
+    // Clear cache when creating new product
+    this.getProductsCached.clear();
+    
     const id = nanoid();
     const [product] = await db
       .insert(products)
@@ -538,6 +571,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateProduct(id: string, productData: Partial<InsertProduct>): Promise<Product> {
+    // Clear cache when updating product
+    this.getProductsCached.clear();
+    
     const [product] = await db
       .update(products)
       .set({
@@ -550,6 +586,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteProduct(id: string): Promise<void> {
+    // Clear cache when deleting product
+    this.getProductsCached.clear();
+    
     await db.delete(products).where(eq(products.id, id));
   }
 
