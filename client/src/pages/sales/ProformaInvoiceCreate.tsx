@@ -29,12 +29,14 @@ import { z } from "zod";
 
 const proformaInvoiceFormSchema = insertProformaInvoiceSchema.extend({
   items: z.array(z.object({
-    product: z.string().min(1, "Product is required"),
-    qty: z.number().min(0.01, "Quantity must be greater than 0"),
-    unitPrice: z.string().min(1, "Unit price is required"),
-    vatPercent: z.string().default("15"),
-    vatValue: z.string().default("0"),
-    amount: z.string().default("0"),
+    productService: z.string(),
+    description: z.string(),
+    qty: z.number(),
+    unitPrice: z.number(),
+    discountPercent: z.number(),
+    vatPercent: z.number(),
+    vatValue: z.number(),
+    amount: z.number(),
   })).min(1, "At least one item is required"),
   termsAndConditions: z.string().optional(),
   notes: z.string().optional(),
@@ -64,6 +66,11 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
     retry: false,
   });
 
+  const { data: products = [] } = useQuery({
+    queryKey: ["/api/products"],
+    retry: false,
+  });
+
   const { data: nextReference } = useQuery<{ reference: string }>({
     queryKey: ["/api/proforma-invoices/next-reference"],
     retry: false,
@@ -80,12 +87,14 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
       notes: "",
       items: [
         {
-          product: "",
+          productService: "",
+          description: "",
           qty: 1,
-          unitPrice: "0",
-          vatPercent: "15",
-          vatValue: "0",
-          amount: "0",
+          unitPrice: 0,
+          discountPercent: 0,
+          vatPercent: 15,
+          vatValue: 0,
+          amount: 0,
         }
       ],
       discountPercent: "0",
@@ -102,6 +111,52 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
     control: form.control,
     name: "items",
   });
+
+  // Handle product selection
+  const handleProductSelect = (index: number, productId: string) => {
+    const selectedProduct = products.find((p: any) => p.id === productId);
+    if (selectedProduct) {
+      const currentItems = form.getValues("items");
+      const updatedItems = [...currentItems];
+      
+      // Get the product name for display
+      const productName = selectedProduct.nameEnglish || selectedProduct.nameArabic || 'Unnamed Product';
+      
+      updatedItems[index] = {
+        ...updatedItems[index],
+        productService: productId,
+        description: `${productName} - ${selectedProduct.description || ''}`.trim(),
+        unitPrice: parseFloat(selectedProduct.sellingPrice || selectedProduct.buyingPrice || 0),
+        vatPercent: parseFloat(selectedProduct.tax?.replace(/[^0-9.]/g, '') || 15),
+      };
+      form.setValue("items", updatedItems);
+      
+      // Recalculate amounts
+      updateItemCalculations(index, "unitPrice", updatedItems[index].unitPrice);
+    }
+  };
+
+  const updateItemCalculations = (index: number, field: string, value: any) => {
+    const currentItems = form.getValues("items");
+    const updatedItems = [...currentItems];
+    updatedItems[index] = { ...updatedItems[index], [field]: value };
+    
+    // Calculate VAT value and amount
+    const item = updatedItems[index];
+    const subtotal = item.qty * item.unitPrice;
+    const discountAmount = subtotal * (item.discountPercent / 100);
+    const afterDiscount = subtotal - discountAmount;
+    const vatValue = afterDiscount * (item.vatPercent / 100);
+    const amount = afterDiscount + vatValue;
+    
+    updatedItems[index] = {
+      ...item,
+      vatValue: parseFloat(vatValue.toFixed(2)),
+      amount: parseFloat(amount.toFixed(2))
+    };
+    
+    form.setValue("items", updatedItems);
+  };
 
   const watchedItems = form.watch("items");
   const watchedDiscountPercent = form.watch("discountPercent");
@@ -192,24 +247,28 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
 
   const addNewItem = () => {
     append({
-      product: "",
+      productService: "",
+      description: "",
       qty: 1,
-      unitPrice: "0",
-      vatPercent: "15",
-      vatValue: "0",
-      amount: "0",
+      unitPrice: 0,
+      discountPercent: 0,
+      vatPercent: 15,
+      vatValue: 0,
+      amount: 0,
     });
   };
 
   const clearAllItems = () => {
     form.setValue("items", [
       {
-        product: "",
+        productService: "",
+        description: "",
         qty: 1,
-        unitPrice: "0",
-        vatPercent: "15",
-        vatValue: "0",
-        amount: "0",
+        unitPrice: 0,
+        discountPercent: 0,
+        vatPercent: 15,
+        vatValue: 0,
+        amount: 0,
       }
     ]);
   };
@@ -357,100 +416,126 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
                           <TableHeader>
                             <TableRow>
                               <TableHead className="w-8">#</TableHead>
-                              <TableHead className="min-w-40">{t('Products / Services')}</TableHead>
-                              <TableHead className="w-20">{t('Qty')}</TableHead>
-                              <TableHead className="w-24">{t('Unit Price')}</TableHead>
-                              <TableHead className="w-20">{t('Vat %')}</TableHead>
-                              <TableHead className="w-24">{t('Vat Value')}</TableHead>
-                              <TableHead className="w-24">{t('Amount')}</TableHead>
-                              <TableHead className="w-12"></TableHead>
+                              <TableHead>{t('Products / Services')}</TableHead>
+                              <TableHead>{t('Description')}</TableHead>
+                              <TableHead>{t('Qty')}</TableHead>
+                              <TableHead>{t('Unit Price')}</TableHead>
+                              <TableHead>{t('Discount %')}</TableHead>
+                              <TableHead>{t('Vat %')}</TableHead>
+                              <TableHead>{t('Vat Value')}</TableHead>
+                              <TableHead>{t('Amount')}</TableHead>
+                              <TableHead className="w-8"></TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>
-                            {fields.map((field, index) => (
-                              <TableRow key={field.id}>
-                                <TableCell>{index + 1}</TableCell>
+                            {form.watch("items").map((item, index) => (
+                              <TableRow key={index}>
+                                <TableCell className="text-center">{index + 1}</TableCell>
                                 <TableCell>
-                                  <FormField
-                                    control={form.control}
-                                    name={`items.${index}.product`}
-                                    render={({ field }) => (
-                                      <FormControl>
-                                        <Input {...field} placeholder={t('Select product/service')} />
-                                      </FormControl>
-                                    )}
+                                  <Select 
+                                    value={item.productService} 
+                                    onValueChange={(value) => handleProductSelect(index, value)}
+                                  >
+                                    <SelectTrigger className="w-40">
+                                      <SelectValue placeholder="Select Product" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {products.map((product: any) => (
+                                        <SelectItem key={product.id} value={product.id}>
+                                          <div className="flex justify-between items-center w-full">
+                                            <div className="flex flex-col">
+                                              <span className="font-medium text-sm">
+                                                {product.nameEnglish || product.nameArabic || 'Unnamed Product'}
+                                              </span>
+                                              <span className="text-xs text-gray-500 capitalize">
+                                                {product.type}
+                                              </span>
+                                            </div>
+                                            <span className="text-xs text-gray-600 font-medium">
+                                              {product.sellingPrice || product.buyingPrice || 0} ر.س
+                                            </span>
+                                          </div>
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                </TableCell>
+                                <TableCell>
+                                  <Input 
+                                    className="w-40" 
+                                    placeholder="Product description"
+                                    value={item.description}
+                                    onChange={(e) => updateItemCalculations(index, "description", e.target.value)}
                                   />
                                 </TableCell>
                                 <TableCell>
-                                  <FormField
-                                    control={form.control}
-                                    name={`items.${index}.qty`}
-                                    render={({ field }) => (
-                                      <FormControl>
-                                        <Input
-                                          type="number"
-                                          step="0.01"
-                                          {...field}
-                                          onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                                        />
-                                      </FormControl>
-                                    )}
+                                  <Input 
+                                    type="text" 
+                                    className="w-20 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                    value={item.qty === 1 ? "" : item.qty || ""}
+                                    onChange={(e) => {
+                                      const value = e.target.value.replace(/[^0-9.]/g, '');
+                                      updateItemCalculations(index, "qty", parseFloat(value) || 1);
+                                    }}
+                                    placeholder="0"
+                                    onFocus={(e) => e.target.select()}
                                   />
                                 </TableCell>
                                 <TableCell>
-                                  <FormField
-                                    control={form.control}
-                                    name={`items.${index}.unitPrice`}
-                                    render={({ field }) => (
-                                      <FormControl>
-                                        <Input
-                                          type="number"
-                                          step="0.01"
-                                          {...field}
-                                        />
-                                      </FormControl>
-                                    )}
+                                  <Input 
+                                    type="text" 
+                                    className="w-24 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                    value={item.unitPrice}
+                                    onChange={(e) => {
+                                      const value = e.target.value.replace(/[^0-9.]/g, '');
+                                      updateItemCalculations(index, "unitPrice", parseFloat(value) || 0);
+                                    }}
+                                    placeholder="0.00"
+                                    onFocus={(e) => e.target.select()}
                                   />
                                 </TableCell>
                                 <TableCell>
-                                  <FormField
-                                    control={form.control}
-                                    name={`items.${index}.vatPercent`}
-                                    render={({ field }) => (
-                                      <FormControl>
-                                        <Input
-                                          type="number"
-                                          step="0.01"
-                                          {...field}
-                                        />
-                                      </FormControl>
-                                    )}
+                                  <Input 
+                                    type="text" 
+                                    className="w-20 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                    value={item.discountPercent || ""}
+                                    onChange={(e) => {
+                                      const value = e.target.value.replace(/[^0-9.]/g, '');
+                                      updateItemCalculations(index, "discountPercent", parseFloat(value) || 0);
+                                    }}
+                                    placeholder="0"
+                                    onFocus={(e) => e.target.select()}
                                   />
                                 </TableCell>
                                 <TableCell>
-                                  <FormField
-                                    control={form.control}
-                                    name={`items.${index}.vatValue`}
-                                    render={({ field }) => (
-                                      <FormControl>
-                                        <Input {...field} readOnly className="bg-gray-50" />
-                                      </FormControl>
-                                    )}
+                                  <Input 
+                                    type="text" 
+                                    className="w-20 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                    value={item.vatPercent || ""}
+                                    onChange={(e) => {
+                                      const value = e.target.value.replace(/[^0-9.]/g, '');
+                                      updateItemCalculations(index, "vatPercent", parseFloat(value) || 0);
+                                    }}
+                                    placeholder="15"
+                                    onFocus={(e) => e.target.select()}
                                   />
                                 </TableCell>
                                 <TableCell>
-                                  <FormField
-                                    control={form.control}
-                                    name={`items.${index}.amount`}
-                                    render={({ field }) => (
-                                      <FormControl>
-                                        <Input {...field} readOnly className="bg-gray-50" />
-                                      </FormControl>
-                                    )}
+                                  <Input 
+                                    value={item.vatValue.toFixed(2)}
+                                    readOnly 
+                                    className="w-24 bg-gray-50"
                                   />
                                 </TableCell>
                                 <TableCell>
-                                  {fields.length > 1 && (
+                                  <Input 
+                                    value={item.amount.toFixed(2)}
+                                    readOnly 
+                                    className="w-24 bg-gray-50"
+                                  />
+                                </TableCell>
+                                <TableCell>
+                                  {form.watch("items").length > 1 && (
                                     <Button
                                       type="button"
                                       variant="ghost"
