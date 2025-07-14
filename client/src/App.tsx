@@ -18,6 +18,8 @@ import QuotationList from "@/pages/sales/QuotationList";
 import QuotationView from "@/pages/sales/QuotationView";
 import QuotationEdit from "@/pages/sales/QuotationEdit";
 import ProformaInvoiceCreate from "@/pages/sales/ProformaInvoiceCreate";
+import { ProformaInvoiceView } from "@/pages/sales/ProformaInvoiceView";
+import { ProformaInvoiceEdit } from "@/pages/sales/ProformaInvoiceEdit";
 import InvoiceCreate from "@/pages/sales/InvoiceCreate";
 import Units from "@/pages/products/Units";
 import ProductEdit from "@/pages/products/ProductEdit";
@@ -50,6 +52,8 @@ function Router() {
           <Route path="/sales/quotations/:id" component={() => <QuotationView />} />
           <Route path="/sales/quotations/:id/edit" component={() => <QuotationEdit />} />
           <Route path="/sales/proforma-invoices/create" component={() => <ProformaInvoiceCreate onLogout={() => window.location.href = "/api/logout"} />} />
+          <Route path="/sales/proforma-invoices/:id/view" component={() => <ProformaInvoiceView />} />
+          <Route path="/sales/proforma-invoices/:id/edit" component={() => <ProformaInvoiceEdit />} />
           <Route path="/sales/invoices/create" component={() => <InvoiceCreate onLogout={() => window.location.href = "/api/logout"} />} />
           
           {/* Fallback sales routes to home for now */}

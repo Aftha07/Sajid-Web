@@ -123,12 +123,8 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
 
   const handleView = async (id: string) => {
     try {
-      // TODO: Navigate to view page or open modal
-      console.log('View proforma invoice:', id);
-      toast({
-        title: t('Info'),
-        description: t('View functionality coming soon'),
-      });
+      // Navigate to view page - assuming we'll create a view page later
+      window.location.href = `/sales/proforma-invoices/${id}/view`;
     } catch (error) {
       console.error('Error viewing proforma invoice:', error);
       toast({
@@ -141,12 +137,8 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
 
   const handleEdit = async (id: string) => {
     try {
-      // TODO: Navigate to edit page
-      console.log('Edit proforma invoice:', id);
-      toast({
-        title: t('Info'),
-        description: t('Edit functionality coming soon'),
-      });
+      // Navigate to edit page - assuming we'll create an edit page later
+      window.location.href = `/sales/proforma-invoices/${id}/edit`;
     } catch (error) {
       console.error('Error editing proforma invoice:', error);
       toast({
@@ -159,16 +151,18 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
 
   const handlePrint = async (id: string) => {
     try {
-      // Make API call to generate PDF
+      // Make API call to generate PDF with proper authentication
       const response = await fetch(`/api/proforma-invoices/${id}/print`, {
         method: 'GET',
+        credentials: 'include', // Include cookies for authentication
         headers: {
-          'Content-Type': 'application/json',
+          'Accept': 'application/pdf',
         },
       });
 
       if (!response.ok) {
-        throw new Error('Failed to generate PDF');
+        const errorText = await response.text();
+        throw new Error(`Failed to generate PDF: ${errorText}`);
       }
 
       // Get the PDF blob
@@ -190,13 +184,13 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
 
       toast({
         title: t('Success'),
-        description: t('Proforma invoice printed successfully'),
+        description: t('Proforma invoice downloaded successfully'),
       });
     } catch (error) {
       console.error('Error printing proforma invoice:', error);
       toast({
         title: t('Error'),
-        description: t('Failed to print proforma invoice'),
+        description: t('Failed to download proforma invoice PDF'),
         variant: 'destructive',
       });
     }
