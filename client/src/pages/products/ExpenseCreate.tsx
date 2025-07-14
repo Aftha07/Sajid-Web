@@ -23,6 +23,7 @@ const expenseSchema = insertProductSchema.extend({
   description: z.string().optional(),
   unit: z.string().min(1, "Unit is required"),
   tax: z.string().default("Vat 15%"),
+  buyingPrice: z.string().min(0, "Buying price must be 0 or greater"),
   purchasesAccount: z.string().default("Purchases")
 });
 
@@ -48,6 +49,7 @@ export default function ExpenseCreate() {
       description: "",
       unit: "", 
       tax: "Vat 15%",
+      buyingPrice: "0",
       purchasesAccount: "Purchases"
     },
   });
@@ -265,6 +267,35 @@ export default function ExpenseCreate() {
                         <SelectItem value="No Tax">No Tax</SelectItem>
                       </SelectContent>
                     </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Buying Price */}
+              <FormField
+                control={form.control}
+                name="buyingPrice"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm font-medium text-gray-700">Buying Price</FormLabel>
+                    <FormControl>
+                      <Input 
+                        type="text"
+                        value={field.value || ""}
+                        onChange={(e) => {
+                          // Only allow numbers and decimal point
+                          const value = e.target.value;
+                          if (value === "" || /^\d*\.?\d*$/.test(value)) {
+                            field.onChange(value);
+                          }
+                        }}
+                        onBlur={field.onBlur}
+                        name={field.name}
+                        className="h-10 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        placeholder="0"
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
