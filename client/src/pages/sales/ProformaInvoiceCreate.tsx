@@ -644,21 +644,7 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
                     </CardContent>
                   </Card>
 
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>{t('Terms Exclusive')}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <Select defaultValue="terms-exclusive">
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="terms-exclusive">{t('Terms Exclusive')}</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </CardContent>
-                  </Card>
+
 
 
 
