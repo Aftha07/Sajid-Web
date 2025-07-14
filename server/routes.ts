@@ -954,9 +954,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
       const cacheKey = `proforma-invoices:${userId}:${req.isCompanyUser ? 'company' : 'replit'}`;
       
-      // Check cache first
-      const cachedResult = memoizedStorage.getProformaInvoices(cacheKey, userId, req.isCompanyUser);
-      const proformaInvoices = await cachedResult;
+      // Use memoized function for caching
+      const cachedFunction = memoize(storage.getProformaInvoices.bind(storage), {
+        maxAge: 5 * 60 * 1000, // 5 minutes
+        max: 100,
+        length: 2,
+        normalizer: (userId, isCompanyUser) => `${userId}:${isCompanyUser}`,
+      });
+      
+      const proformaInvoices = await cachedFunction(userId, req.isCompanyUser);
       
       // Set cache headers for client-side caching
       res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300'); // 5 minutes

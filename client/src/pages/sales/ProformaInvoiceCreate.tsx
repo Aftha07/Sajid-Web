@@ -55,11 +55,11 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   // Removed unused state variables for performance
 
-  // Prefetch data with suspense-like behavior for instant loading
+  // Prefetch data with aggressive caching for instant loading
   const { data: customers = [], isLoading: customersLoading } = useQuery<Customer[]>({
     queryKey: ["/api/customers"],
-    staleTime: Infinity, // Never refetch unless invalidated
-    cacheTime: Infinity, // Keep in cache indefinitely
+    staleTime: 15 * 60 * 1000, // 15 minutes
+    cacheTime: 30 * 60 * 1000, // 30 minutes
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnMount: false,
@@ -67,8 +67,8 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
 
   const { data: products = [], isLoading: productsLoading } = useQuery({
     queryKey: ["/api/products"],
-    staleTime: Infinity, // Never refetch unless invalidated
-    cacheTime: Infinity, // Keep in cache indefinitely
+    staleTime: 15 * 60 * 1000, // 15 minutes
+    cacheTime: 30 * 60 * 1000, // 30 minutes
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnMount: false,
@@ -177,15 +177,7 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
     }
   }, [nextReference, form]);
 
-  useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      calculateTotals();
-    }, 300); // Increased debounce for better performance
-
-    return () => clearTimeout(timeoutId);
-  }, [watchedItems, watchedDiscountPercent]);
-
-  const calculateTotals = () => {
+  const calculateTotals = useCallback(() => {
     let subtotal = 0;
     let totalVat = 0;
     let totalDiscount = 0;
@@ -217,7 +209,15 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
     form.setValue("discount", (totalDiscount + globalDiscount).toFixed(2));
     form.setValue("vatAmount", totalVat.toFixed(2));
     form.setValue("totalAmount", totalAmount.toFixed(2));
-  };
+  }, [form]);
+
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      calculateTotals();
+    }, 500); // Increased debounce for better performance
+
+    return () => clearTimeout(timeoutId);
+  }, [watchedItems, watchedDiscountPercent, calculateTotals]);
 
   const createProformaInvoiceMutation = useMutation({
     mutationFn: async (data: ProformaInvoiceFormData) => {
