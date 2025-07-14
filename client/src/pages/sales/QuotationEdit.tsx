@@ -452,6 +452,7 @@ export default function QuotationEdit() {
                               value={item.qty}
                               onChange={(e) => updateItemCalculations(index, "qty", parseFloat(e.target.value) || 1)}
                               placeholder="1"
+                              onFocus={(e) => e.target.select()}
                             />
                           </TableCell>
                           <TableCell>
@@ -461,6 +462,7 @@ export default function QuotationEdit() {
                               value={item.unitPrice}
                               onChange={(e) => updateItemCalculations(index, "unitPrice", parseFloat(e.target.value) || 0)}
                               placeholder="0.00"
+                              onFocus={(e) => e.target.select()}
                             />
                           </TableCell>
                           <TableCell>
@@ -470,6 +472,7 @@ export default function QuotationEdit() {
                               value={item.discountPercent}
                               onChange={(e) => updateItemCalculations(index, "discountPercent", parseFloat(e.target.value) || 0)}
                               placeholder="0"
+                              onFocus={(e) => e.target.select()}
                             />
                           </TableCell>
                           <TableCell>
@@ -479,6 +482,7 @@ export default function QuotationEdit() {
                               value={item.vatPercent}
                               onChange={(e) => updateItemCalculations(index, "vatPercent", parseFloat(e.target.value) || 0)}
                               placeholder="15"
+                              onFocus={(e) => e.target.select()}
                             />
                           </TableCell>
                           <TableCell>
