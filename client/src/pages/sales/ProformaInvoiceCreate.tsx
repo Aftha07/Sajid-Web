@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -57,20 +57,26 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
 
   const { data: customers = [] } = useQuery<Customer[]>({
     queryKey: ["/api/customers"],
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 10 * 60 * 1000, // 10 minutes
+    cacheTime: 15 * 60 * 1000, // 15 minutes
     retry: false,
+    refetchOnWindowFocus: false,
   });
 
   const { data: products = [] } = useQuery({
     queryKey: ["/api/products"],
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 10 * 60 * 1000, // 10 minutes
+    cacheTime: 15 * 60 * 1000, // 15 minutes
     retry: false,
+    refetchOnWindowFocus: false,
   });
 
   const { data: nextReference } = useQuery<{ reference: string }>({
     queryKey: ["/api/proforma-invoices/next-reference"],
-    staleTime: 0, // Always fetch fresh
+    staleTime: 30 * 1000, // 30 seconds
     retry: false,
+    refetchOnWindowFocus: false,
+    enabled: true, // Always enabled to get reference immediately
   });
 
   const form = useForm<ProformaInvoiceFormData>({
@@ -109,8 +115,8 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
     name: "items",
   });
 
-  // Handle product selection
-  const handleProductSelect = (index: number, productId: string) => {
+  // Handle product selection - memoized for performance
+  const handleProductSelect = useCallback((index: number, productId: string) => {
     const selectedProduct = products.find((p: any) => p.id === productId);
     if (selectedProduct) {
       const currentItems = form.getValues("items");
@@ -131,9 +137,9 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
       // Recalculate amounts
       updateItemCalculations(index, "unitPrice", updatedItems[index].unitPrice);
     }
-  };
+  }, [products, form]);
 
-  const updateItemCalculations = (index: number, field: string, value: any) => {
+  const updateItemCalculations = useCallback((index: number, field: string, value: any) => {
     const currentItems = form.getValues("items");
     const updatedItems = [...currentItems];
     updatedItems[index] = { ...updatedItems[index], [field]: value };
@@ -158,7 +164,7 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
     };
     
     form.setValue("items", updatedItems);
-  };
+  }, [form]);
 
   const watchedItems = form.watch("items");
   const watchedDiscountPercent = form.watch("discountPercent");
@@ -172,7 +178,7 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       calculateTotals();
-    }, 100); // Debounce calculations
+    }, 300); // Increased debounce for better performance
 
     return () => clearTimeout(timeoutId);
   }, [watchedItems, watchedDiscountPercent]);
@@ -247,13 +253,13 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
     createProformaInvoiceMutation.mutate(data);
   };
 
-  const handleCustomerChange = (customerId: string) => {
+  const handleCustomerChange = useCallback((customerId: string) => {
     const customer = (customers as Customer[]).find((c: Customer) => c.id === customerId);
     setSelectedCustomer(customer || null);
     form.setValue("customerId", customerId);
-  };
+  }, [customers, form]);
 
-  const addNewItem = () => {
+  const addNewItem = useCallback(() => {
     append({
       productService: "",
       description: "",
@@ -264,9 +270,9 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
       vatValue: 0,
       amount: 0,
     });
-  };
+  }, [append]);
 
-  const clearAllItems = () => {
+  const clearAllItems = useCallback(() => {
     form.setValue("items", [
       {
         productService: "",
@@ -279,7 +285,7 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
         amount: 0,
       }
     ]);
-  };
+  }, [form]);
 
   return (
     <div className={`min-h-screen bg-gray-50 ${isRTL ? 'rtl' : 'ltr'}`}>

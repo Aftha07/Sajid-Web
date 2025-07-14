@@ -133,6 +133,13 @@ Changelog:
     - Cleaned up unused imports and state variables
     - Moved Save button to header and removed bottom buttons
     - Streamlined interface for faster loading and creation
+    - Enhanced performance optimizations for faster page loading:
+      - Extended cache times to 10 minutes for customers/products
+      - Added 15-minute cache time for better data persistence
+      - Disabled refetchOnWindowFocus for faster interactions
+      - Memoized expensive functions with useCallback
+      - Increased debounce timing to 300ms for better performance
+      - Added performance-focused React optimizations
 ```
 
 ## User Preferences
