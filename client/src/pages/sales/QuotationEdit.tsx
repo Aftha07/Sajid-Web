@@ -74,14 +74,14 @@ export default function QuotationEdit() {
       const updatedItems = [...currentItems];
       
       // Get the product name for display
-      const productName = selectedProduct.nameEn || selectedProduct.nameAr || selectedProduct.id;
+      const productName = selectedProduct.nameEnglish || selectedProduct.nameArabic || 'Unnamed Product';
       
       updatedItems[index] = {
         ...updatedItems[index],
         productService: productId,
         description: `${productName} - ${selectedProduct.description || ''}`.trim(),
         unitPrice: parseFloat(selectedProduct.sellingPrice || selectedProduct.buyingPrice || 0),
-        vatPercent: parseFloat(selectedProduct.vatPercent || 15),
+        vatPercent: parseFloat(selectedProduct.tax?.replace(/[^0-9.]/g, '') || 15),
       };
       form.setValue("items", updatedItems);
       
@@ -421,7 +421,7 @@ export default function QuotationEdit() {
                                   <SelectItem key={product.id} value={product.id}>
                                     <div className="flex flex-col">
                                       <span className="font-medium">
-                                        {product.nameEn || product.nameAr || product.id}
+                                        {product.nameEnglish || product.nameArabic || 'Unnamed Product'}
                                       </span>
                                       <span className="text-xs text-gray-500">
                                         {product.type} - {product.sellingPrice || product.buyingPrice || 0} ر.س
