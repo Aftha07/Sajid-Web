@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, Save, Plus, Trash2, Upload, Image } from "lucide-react";
+import { ArrowLeft, Save, Plus, Trash2, Upload, Image, X } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -190,6 +190,12 @@ export default function RecipeCreate() {
 
   const handleBrowse = () => {
     fileInputRef.current?.click();
+  };
+
+  const handleRemoveImage = () => {
+    setImageFile(null);
+    setImagePreview("");
+    form.setValue('image', '');
   };
 
   return (
@@ -392,14 +398,23 @@ export default function RecipeCreate() {
 
                 {/* Image Upload */}
                 <div className="space-y-4">
-                  <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
+                  <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center relative">
                     {imagePreview ? (
-                      <div className="w-24 h-24 mx-auto mb-4 rounded border overflow-hidden">
+                      <div className="w-24 h-24 mx-auto mb-4 rounded border overflow-hidden relative">
                         <img 
                           src={imagePreview} 
                           alt="Preview" 
                           className="w-full h-full object-cover"
                         />
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          className="absolute -top-2 -right-2 w-6 h-6 p-0 rounded-full"
+                          onClick={handleRemoveImage}
+                        >
+                          <X className="w-3 h-3" />
+                        </Button>
                       </div>
                     ) : (
                       <div className="w-24 h-24 mx-auto mb-4 bg-gradient-to-b from-blue-100 to-green-200 rounded border flex items-center justify-center">
@@ -448,6 +463,16 @@ export default function RecipeCreate() {
                           >
                             Browse
                           </Button>
+                          {(imagePreview || imageFile) && (
+                            <Button 
+                              type="button" 
+                              variant="outline" 
+                              className="border-red-300 text-red-600 hover:bg-red-50"
+                              onClick={handleRemoveImage}
+                            >
+                              Remove
+                            </Button>
+                          )}
                         </div>
                         <input
                           type="file"
