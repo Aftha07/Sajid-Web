@@ -143,16 +143,21 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
     
     // Calculate VAT value and amount
     const item = updatedItems[index];
-    const subtotal = item.qty * item.unitPrice;
-    const discountAmount = subtotal * (item.discountPercent / 100);
+    const qty = Number(item.qty) || 0;
+    const unitPrice = Number(item.unitPrice) || 0;
+    const discountPercent = Number(item.discountPercent) || 0;
+    const vatPercent = Number(item.vatPercent) || 0;
+    
+    const subtotal = qty * unitPrice;
+    const discountAmount = subtotal * (discountPercent / 100);
     const afterDiscount = subtotal - discountAmount;
-    const vatValue = afterDiscount * (item.vatPercent / 100);
+    const vatValue = afterDiscount * (vatPercent / 100);
     const amount = afterDiscount + vatValue;
     
     updatedItems[index] = {
       ...item,
-      vatValue: parseFloat(vatValue.toFixed(2)),
-      amount: parseFloat(amount.toFixed(2))
+      vatValue: Number(vatValue.toFixed(2)),
+      amount: Number(amount.toFixed(2))
     };
     
     form.setValue("items", updatedItems);
@@ -174,33 +179,35 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
   const calculateTotals = () => {
     let subtotal = 0;
     let totalVat = 0;
+    let totalDiscount = 0;
 
     const items = form.getValues("items");
     
-    items.forEach((item, index) => {
+    items.forEach((item) => {
       const qty = Number(item.qty) || 0;
-      const unitPrice = parseFloat(item.unitPrice || "0") || 0;
-      const vatPercent = parseFloat(item.vatPercent || "15") || 15;
+      const unitPrice = Number(item.unitPrice) || 0;
+      const discountPercent = Number(item.discountPercent) || 0;
+      const vatPercent = Number(item.vatPercent) || 0;
       
-      const amount = qty * unitPrice;
-      const vatValue = (amount * vatPercent) / 100;
+      const itemSubtotal = qty * unitPrice;
+      const discountAmount = itemSubtotal * (discountPercent / 100);
+      const afterDiscount = itemSubtotal - discountAmount;
+      const vatValue = afterDiscount * (vatPercent / 100);
       
-      subtotal += amount;
+      subtotal += itemSubtotal;
+      totalDiscount += discountAmount;
       totalVat += vatValue;
-
-      // Update individual item calculations
-      form.setValue(`items.${index}.amount`, amount.toFixed(2));
-      form.setValue(`items.${index}.vatValue`, vatValue.toFixed(2));
     });
 
-    const discountPercent = parseFloat(form.getValues("discountPercent") || "0") || 0;
-    const discount = (subtotal * discountPercent) / 100;
-    const total = subtotal - discount + totalVat;
+    const discountPercent = parseFloat(form.getValues("discountPercent")) || 0;
+    const globalDiscount = (subtotal * discountPercent) / 100;
+    const finalSubtotal = subtotal - totalDiscount - globalDiscount;
+    const totalAmount = finalSubtotal + totalVat;
 
     form.setValue("subtotal", subtotal.toFixed(2));
-    form.setValue("discount", discount.toFixed(2));
+    form.setValue("discount", (totalDiscount + globalDiscount).toFixed(2));
     form.setValue("vatAmount", totalVat.toFixed(2));
-    form.setValue("totalAmount", total.toFixed(2));
+    form.setValue("totalAmount", totalAmount.toFixed(2));
   };
 
   const createProformaInvoiceMutation = useMutation({
