@@ -431,7 +431,7 @@ export default function QuotationCreate() {
                             <Input 
                               type="text" 
                               className="w-20 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                              value={item.qty || ""}
+                              value={item.qty === 1 ? "" : item.qty || ""}
                               onChange={(e) => {
                                 const value = e.target.value.replace(/[^0-9.]/g, '');
                                 updateItemCalculations(index, "qty", parseFloat(value) || 1);
