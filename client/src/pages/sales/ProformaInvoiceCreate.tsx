@@ -568,6 +568,37 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
                           {t('Clear all')}
                         </Button>
                       </div>
+
+                      {/* Summary */}
+                      <div className="grid grid-cols-2 gap-8 mt-8 px-4 pb-4">
+                        <div></div>
+                        <div className="space-y-3">
+                          <div className="flex justify-between">
+                            <span>{t('Discount')}:</span>
+                            <span>
+                              {form.watch("items").reduce((sum, item) => sum + (item.qty * item.unitPrice * item.discountPercent / 100), 0).toFixed(2)} %
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>{t('Gross')}:</span>
+                            <span>
+                              {form.watch("items").reduce((sum, item) => sum + (item.qty * item.unitPrice), 0).toFixed(2)}
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>{t('Vat %')}:</span>
+                            <span>
+                              {form.watch("items").reduce((sum, item) => sum + (item.vatValue || 0), 0).toFixed(2)}
+                            </span>
+                          </div>
+                          <div className="flex justify-between font-semibold border-t pt-2">
+                            <span>{t('Total Amount')}:</span>
+                            <span>
+                              {form.watch("items").reduce((sum, item) => sum + (item.amount || 0), 0).toFixed(2)} ر.س
+                            </span>
+                          </div>
+                        </div>
+                      </div>
                     </CardContent>
                   </Card>
 
