@@ -17,7 +17,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { apiRequest } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { Sidebar } from "@/components/Sidebar";
-import { ArrowLeft, Calendar as CalendarIcon, Plus, Trash2, ChevronDown } from "lucide-react";
+import { ArrowLeft, Calendar as CalendarIcon, Plus, Trash2, ChevronDown, Save } from "lucide-react";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { FileUpload } from "@/components/ui/file-upload";
 import { useLocation } from "wouter";
@@ -295,22 +295,34 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
               <span className="mx-2">/</span>
               <span>{t('Create Proforma Invoice')}</span>
             </div>
-            <div className="flex items-center gap-4">
-              <Button
-                variant="outline"
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setLocation("/sales/proforma-invoices")}
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                </Button>
+                <h1 className="text-2xl font-semibold text-gray-900">
+                  {t('Create Proforma Invoice')}
+                </h1>
+              </div>
+              <Button 
+                variant="outline" 
                 size="sm"
-                onClick={() => setLocation("/sales/proforma-invoices")}
+                type="submit"
+                form="proforma-invoice-form"
+                disabled={createProformaInvoiceMutation.isPending}
               >
-                <ArrowLeft className="w-4 h-4" />
+                <Save className="w-4 h-4 mr-2" />
+                {createProformaInvoiceMutation.isPending ? "Saving..." : t('Save')}
               </Button>
-              <h1 className="text-2xl font-semibold text-gray-900">
-                {t('Create Proforma Invoice')}
-              </h1>
             </div>
           </div>
 
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <form id="proforma-invoice-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Main Form */}
                 <div className="lg:col-span-2 space-y-6">
@@ -740,22 +752,7 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
                     </CardContent>
                   </Card>
 
-                  <div className="flex gap-2">
-                    <Button 
-                      type="submit" 
-                      className="flex-1 bg-teal-600 hover:bg-teal-700"
-                      disabled={createProformaInvoiceMutation.isPending}
-                    >
-                      {createProformaInvoiceMutation.isPending ? t('Creating...') : t('Create')}
-                    </Button>
-                    <Button 
-                      type="button" 
-                      variant="outline" 
-                      onClick={() => setLocation("/sales/proforma-invoices")}
-                    >
-                      {t('Cancel')}
-                    </Button>
-                  </div>
+
                 </div>
               </div>
             </form>
