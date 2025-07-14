@@ -436,7 +436,7 @@ export default function QuotationCreate() {
                                 const value = e.target.value.replace(/[^0-9.]/g, '');
                                 updateItemCalculations(index, "qty", parseFloat(value) || 1);
                               }}
-                              placeholder="1"
+                              placeholder="0"
                               onFocus={(e) => e.target.select()}
                             />
                           </TableCell>
