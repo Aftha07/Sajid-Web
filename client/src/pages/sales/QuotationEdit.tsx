@@ -123,7 +123,7 @@ export default function QuotationEdit() {
         qty: 1,
         unitPrice: 0,
         discountPercent: 0,
-        vatPercent: 0,
+        vatPercent: 15,
         vatValue: 0,
         amount: 0,
       }
@@ -142,7 +142,7 @@ export default function QuotationEdit() {
       qty: 1,
       unitPrice: 0,
       discountPercent: 0,
-      vatPercent: 0,
+      vatPercent: 15,
       vatValue: 0,
       amount: 0,
     };
@@ -449,7 +449,7 @@ export default function QuotationEdit() {
                             <Input 
                               type="text" 
                               className="w-20 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                              value={item.qty}
+                              value={item.qty || ""}
                               onChange={(e) => {
                                 const value = e.target.value.replace(/[^0-9.]/g, '');
                                 updateItemCalculations(index, "qty", parseFloat(value) || 1);
@@ -475,7 +475,7 @@ export default function QuotationEdit() {
                             <Input 
                               type="text" 
                               className="w-20 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                              value={item.discountPercent}
+                              value={item.discountPercent || ""}
                               onChange={(e) => {
                                 const value = e.target.value.replace(/[^0-9.]/g, '');
                                 updateItemCalculations(index, "discountPercent", parseFloat(value) || 0);
@@ -488,7 +488,7 @@ export default function QuotationEdit() {
                             <Input 
                               type="text" 
                               className="w-20 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                              value={item.vatPercent}
+                              value={item.vatPercent || ""}
                               onChange={(e) => {
                                 const value = e.target.value.replace(/[^0-9.]/g, '');
                                 updateItemCalculations(index, "vatPercent", parseFloat(value) || 0);
