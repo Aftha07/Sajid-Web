@@ -213,7 +213,12 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
 
   const createProformaInvoiceMutation = useMutation({
     mutationFn: async (data: ProformaInvoiceFormData) => {
-      await apiRequest("POST", "/api/proforma-invoices", data);
+      // Ensure the date is properly formatted
+      const formattedData = {
+        ...data,
+        issueDate: new Date(data.issueDate).toISOString(),
+      };
+      await apiRequest("POST", "/api/proforma-invoices", formattedData);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/proforma-invoices"] });
