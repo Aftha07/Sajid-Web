@@ -384,81 +384,171 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
     });
   };
 
-  // Handle print list
-  const handlePrintProformaInvoiceList = () => {
-    const doc = new jsPDF();
-    
-    doc.setFontSize(16);
-    doc.text('Proforma Invoice List', 14, 22);
-    
-    doc.setFontSize(10);
-    doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 14, 30);
-
-    const pdfData = proformaInvoices.map((invoice, index) => {
-      const customer = customers.find(c => c.id === invoice.customerId);
-      return [
-        index + 1,
-        invoice.referenceId,
-        customer?.customerName || 'Unknown Customer',
-        invoice.description || '',
-        formatDate(invoice.issueDate),
-        invoice.status,
-        invoice.discount || '0',
-        invoice.vatPercent || '15',
-        formatAmountForPDF(invoice.totalAmount || '0')
-      ];
-    });
-
-    autoTable(doc, {
-      head: [[
-        '#',
-        'Reference ID',
-        'Customer Name',
-        'Description',
-        'Issue Date',
-        'Status',
-        'Discount',
-        'VAT %',
-        'Total Amount'
-      ]],
-      body: pdfData,
-      startY: 35,
-      styles: {
-        fontSize: 8,
-        cellPadding: 2,
-      },
-      headStyles: {
-        fillColor: [20, 184, 166],
-        textColor: 255,
-      },
-      alternateRowStyles: {
-        fillColor: [245, 245, 245],
-      },
-    });
-
-    // Generate PDF blob and open in new tab for printing
-    const pdfBlob = doc.output('blob');
-    const pdfUrl = URL.createObjectURL(pdfBlob);
-    
-    const newTab = window.open(pdfUrl, '_blank');
-    if (newTab) {
-      newTab.focus();
+  // Handle print list - Print detailed individual proforma invoices
+  const handlePrintProformaInvoiceList = async () => {
+    try {
       toast({
-        title: t("Success"),
-        description: t("Proforma invoice list opened for printing"),
+        title: t("Processing"),
+        description: t("Generating detailed proforma invoices for printing..."),
       });
-    } else {
+
+      const doc = new jsPDF();
+      let isFirstPage = true;
+
+      // Process each proforma invoice
+      for (const invoice of proformaInvoices) {
+        if (!isFirstPage) {
+          doc.addPage();
+        }
+        isFirstPage = false;
+
+        const customer = customers.find(c => c.id === invoice.customerId);
+        
+        // Company Header
+        doc.setFontSize(16);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Proforma Invoice', 105, 20, { align: 'center' });
+        
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'normal');
+        doc.text('Name : Second Support for General Cont. Est', 20, 35);
+        doc.text('Vat Registration Number: 310183997800003', 20, 45);
+        doc.text('Address : P.O. Box 2017 – Al-Jubail 31951 King Khaled Bin', 20, 55);
+        doc.text('Abdulaziz St. Kingdom of Saudi Arabia', 20, 65);
+        doc.text('Commercial number: 2055133472', 20, 75);
+
+        // Invoice Details
+        doc.setFont('helvetica', 'bold');
+        doc.text('Reference ID:', 20, 95);
+        doc.setFont('helvetica', 'normal');
+        doc.text(invoice.referenceId, 70, 95);
+
+        doc.setFont('helvetica', 'bold');
+        doc.text('Description:', 20, 105);
+        doc.setFont('helvetica', 'normal');
+        doc.text(invoice.description || '', 70, 105);
+
+        doc.setFont('helvetica', 'bold');
+        doc.text('Issue Date:', 20, 115);
+        doc.setFont('helvetica', 'normal');
+        doc.text(formatDate(invoice.issueDate), 70, 115);
+
+        // Customer Details
+        doc.setFont('helvetica', 'bold');
+        doc.text('Customer:', 120, 95);
+        doc.setFont('helvetica', 'normal');
+        doc.text(customer?.customerName || 'Unknown Customer', 120, 105);
+        
+        if (customer?.phone) {
+          doc.setFont('helvetica', 'bold');
+          doc.text('Phone:', 120, 115);
+          doc.setFont('helvetica', 'normal');
+          doc.text(customer.phone, 120, 125);
+        }
+
+        if (customer?.vatNumber) {
+          doc.setFont('helvetica', 'bold');
+          doc.text('Vat Registration Number:', 120, 135);
+          doc.setFont('helvetica', 'normal');
+          doc.text(customer.vatNumber, 120, 145);
+        }
+
+        // Items Table
+        const itemsData = invoice.items.map(item => [
+          item.description || '',
+          item.qty.toString(),
+          formatAmountForPDF(item.unitPrice),
+          item.discountPercent + '%',
+          item.vatPercent + '%',
+          formatAmountForPDF(item.vatValue),
+          formatAmountForPDF(item.amount)
+        ]);
+
+        autoTable(doc, {
+          head: [['Description', 'Qty', 'Unit Price', 'Discount %', 'Vat %', 'Vat Value', 'Amount']],
+          body: itemsData,
+          startY: 160,
+          styles: {
+            fontSize: 8,
+            cellPadding: 3,
+          },
+          headStyles: {
+            fillColor: [20, 184, 166],
+            textColor: 255,
+            fontStyle: 'bold',
+          },
+          alternateRowStyles: {
+            fillColor: [245, 245, 245],
+          },
+        });
+
+        // Totals
+        const finalY = (doc as any).lastAutoTable.finalY + 20;
+        doc.setFont('helvetica', 'bold');
+        doc.text('Gross:', 140, finalY);
+        doc.setFont('helvetica', 'normal');
+        doc.text(formatAmountForPDF(invoice.subtotal), 180, finalY);
+
+        doc.setFont('helvetica', 'bold');
+        doc.text('Total Vat:', 140, finalY + 10);
+        doc.setFont('helvetica', 'normal');
+        doc.text(formatAmountForPDF(invoice.vatAmount), 180, finalY + 10);
+
+        doc.setFont('helvetica', 'bold');
+        doc.text('Total Amount:', 140, finalY + 20);
+        doc.setFont('helvetica', 'normal');
+        doc.text(formatAmountForPDF(invoice.totalAmount), 180, finalY + 20);
+
+        // Payment Information
+        doc.setFont('helvetica', 'bold');
+        doc.text('Payment Information:', 20, finalY + 40);
+        doc.setFont('helvetica', 'normal');
+        doc.text('Bank Name: SNB', 20, finalY + 50);
+        doc.text('Account Name: Second Support For General Contracting', 20, finalY + 60);
+        doc.text('IBAN: SA2410000001700000253107', 20, finalY + 70);
+
+        // Terms and Conditions
+        if (invoice.termsAndConditions) {
+          doc.setFont('helvetica', 'bold');
+          doc.text('Terms and Conditions', 20, finalY + 90);
+          doc.setFont('helvetica', 'normal');
+          const termsText = invoice.termsAndConditions.replace(/<[^>]*>/g, ''); // Remove HTML tags
+          doc.text(termsText, 20, finalY + 100, { maxWidth: 170 });
+        }
+      }
+
+      // Generate PDF blob and open in new tab for printing
+      const pdfBlob = doc.output('blob');
+      const pdfUrl = URL.createObjectURL(pdfBlob);
+      
+      const newTab = window.open(pdfUrl, '_blank');
+      if (newTab) {
+        newTab.focus();
+        toast({
+          title: t("Success"),
+          description: t("Detailed proforma invoices opened for printing"),
+        });
+      } else {
+        toast({
+          title: t("Info"),
+          description: t("Please allow pop-ups to print the proforma invoices"),
+          variant: "default",
+        });
+      }
+
+      // Clean up URL after a delay
+      setTimeout(() => {
+        URL.revokeObjectURL(pdfUrl);
+      }, 5000);
+
+    } catch (error) {
+      console.error('Print error:', error);
       toast({
-        title: t("Info"),
-        description: t("Please allow pop-ups to print the proforma invoice list"),
-        variant: "default",
+        title: t("Error"),
+        description: t("Failed to generate proforma invoices for printing"),
+        variant: "destructive",
       });
     }
-
-    // Clean up URL after a delay
-    setTimeout(() => {
-      URL.revokeObjectURL(pdfUrl);
-    }, 5000);
   };
 
   if (isLoading) {

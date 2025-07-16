@@ -156,6 +156,15 @@ Changelog:
       - Implemented React performance patterns: useCallback, useMemo for expensive operations
       - Added client-side caching headers for better browser performance
       - Memoized filtered data and pagination to prevent unnecessary recalculations
+- July 16, 2025. Enhanced proforma invoice system with comprehensive export functionality
+  - Replaced Copy, Export, Print buttons with Download Excel, Download PDF, and Print buttons
+  - Added Excel export functionality using XLSX library for proforma invoice lists
+  - Added PDF download functionality using jsPDF and autoTable for summary reports
+  - Enhanced print functionality to generate detailed individual proforma invoices
+  - Print now creates complete invoices with company header, customer details, itemized products, totals, payment info, and terms
+  - Fixed Arabic currency symbol display issues in PDF exports
+  - Added separate formatAmountForPDF function for clean numeric display in exports
+  - Implemented comprehensive proforma invoice printing matching quotation system functionality
 ```
 
 ## User Preferences
