@@ -12,7 +12,11 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { apiRequest } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { Sidebar } from "@/components/Sidebar";
-import { Plus, Search, Filter, Copy, FileDown, Printer, MoreHorizontal, Pencil, Trash2, Eye } from "lucide-react";
+import { Plus, Search, Filter, Copy, FileDown, Printer, MoreHorizontal, Pencil, Trash2, Eye, FileText } from "lucide-react";
+import * as XLSX from 'xlsx';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import { format } from 'date-fns';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { ProformaInvoice } from "@shared/schema";
 
@@ -271,6 +275,187 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
     }
   }, [t, toast]);
 
+  // Format amount for display
+  const formatAmount = (amount: string | number) => {
+    return `${parseFloat(amount.toString()).toFixed(2)} ر.س`;
+  };
+
+  // Get customers data for display
+  const { data: customers = [] } = useQuery({
+    queryKey: ["/api/customers"],
+    staleTime: 10 * 60 * 1000, // 10 minutes
+    cacheTime: 30 * 60 * 1000, // 30 minutes
+    refetchOnWindowFocus: false,
+  });
+
+  // Handle Excel download
+  const handleDownloadExcel = () => {
+    const excelData = proformaInvoices.map((invoice, index) => {
+      const customer = customers.find(c => c.id === invoice.customerId);
+      return {
+        'No.': index + 1,
+        'Reference ID': invoice.referenceId,
+        'Customer Name': customer?.customerName || 'Unknown Customer',
+        'Description': invoice.description || '',
+        'Issue Date': formatDate(invoice.issueDate),
+        'Status': invoice.status,
+        'Discount': invoice.discount || '0',
+        'VAT %': invoice.vatPercent || '15',
+        'Total Amount': formatAmount(invoice.totalAmount || '0')
+      };
+    });
+
+    const workbook = XLSX.utils.book_new();
+    const worksheet = XLSX.utils.json_to_sheet(excelData);
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Proforma Invoices');
+    
+    const fileName = `proforma-invoices_${new Date().toISOString().split('T')[0]}.xlsx`;
+    XLSX.writeFile(workbook, fileName);
+
+    toast({
+      title: t("Success"),
+      description: t("Excel file downloaded successfully"),
+    });
+  };
+
+  // Handle PDF download
+  const handleDownloadPDF = () => {
+    const doc = new jsPDF();
+    
+    doc.setFontSize(16);
+    doc.text('Proforma Invoice List', 14, 22);
+    
+    doc.setFontSize(10);
+    doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 14, 30);
+
+    const pdfData = proformaInvoices.map((invoice, index) => {
+      const customer = customers.find(c => c.id === invoice.customerId);
+      return [
+        index + 1,
+        invoice.referenceId,
+        customer?.customerName || 'Unknown Customer',
+        invoice.description || '',
+        formatDate(invoice.issueDate),
+        invoice.status,
+        invoice.discount || '0',
+        invoice.vatPercent || '15',
+        formatAmount(invoice.totalAmount || '0')
+      ];
+    });
+
+    autoTable(doc, {
+      head: [[
+        '#',
+        'Reference ID',
+        'Customer Name',
+        'Description',
+        'Issue Date',
+        'Status',
+        'Discount',
+        'VAT %',
+        'Total Amount'
+      ]],
+      body: pdfData,
+      startY: 35,
+      styles: {
+        fontSize: 8,
+        cellPadding: 2,
+      },
+      headStyles: {
+        fillColor: [20, 184, 166],
+        textColor: 255,
+      },
+      alternateRowStyles: {
+        fillColor: [245, 245, 245],
+      },
+    });
+
+    const fileName = `proforma-invoices_${new Date().toISOString().split('T')[0]}.pdf`;
+    doc.save(fileName);
+
+    toast({
+      title: t("Success"),
+      description: t("PDF file downloaded successfully"),
+    });
+  };
+
+  // Handle print list
+  const handlePrintProformaInvoiceList = () => {
+    const doc = new jsPDF();
+    
+    doc.setFontSize(16);
+    doc.text('Proforma Invoice List', 14, 22);
+    
+    doc.setFontSize(10);
+    doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 14, 30);
+
+    const pdfData = proformaInvoices.map((invoice, index) => {
+      const customer = customers.find(c => c.id === invoice.customerId);
+      return [
+        index + 1,
+        invoice.referenceId,
+        customer?.customerName || 'Unknown Customer',
+        invoice.description || '',
+        formatDate(invoice.issueDate),
+        invoice.status,
+        invoice.discount || '0',
+        invoice.vatPercent || '15',
+        formatAmount(invoice.totalAmount || '0')
+      ];
+    });
+
+    autoTable(doc, {
+      head: [[
+        '#',
+        'Reference ID',
+        'Customer Name',
+        'Description',
+        'Issue Date',
+        'Status',
+        'Discount',
+        'VAT %',
+        'Total Amount'
+      ]],
+      body: pdfData,
+      startY: 35,
+      styles: {
+        fontSize: 8,
+        cellPadding: 2,
+      },
+      headStyles: {
+        fillColor: [20, 184, 166],
+        textColor: 255,
+      },
+      alternateRowStyles: {
+        fillColor: [245, 245, 245],
+      },
+    });
+
+    // Generate PDF blob and open in new tab for printing
+    const pdfBlob = doc.output('blob');
+    const pdfUrl = URL.createObjectURL(pdfBlob);
+    
+    const newTab = window.open(pdfUrl, '_blank');
+    if (newTab) {
+      newTab.focus();
+      toast({
+        title: t("Success"),
+        description: t("Proforma invoice list opened for printing"),
+      });
+    } else {
+      toast({
+        title: t("Info"),
+        description: t("Please allow pop-ups to print the proforma invoice list"),
+        variant: "default",
+      });
+    }
+
+    // Clean up URL after a delay
+    setTimeout(() => {
+      URL.revokeObjectURL(pdfUrl);
+    }, 5000);
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -299,15 +484,30 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
               <div className="flex justify-between items-center">
                 <CardTitle className="text-lg">{t('Proforma invoices')}</CardTitle>
                 <div className="flex gap-2">
-                  <Button variant="outline" size="sm">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="border-gray-300"
+                    onClick={handleDownloadExcel}
+                  >
+                    <FileText className="w-4 h-4 mr-2" />
+                    {t('Download Excel')}
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="border-gray-300"
+                    onClick={handleDownloadPDF}
+                  >
                     <Copy className="w-4 h-4 mr-2" />
-                    {t('Copy')}
+                    {t('Download PDF')}
                   </Button>
-                  <Button variant="outline" size="sm">
-                    <FileDown className="w-4 h-4 mr-2" />
-                    {t('Export')}
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={handlePrintAll}>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="border-gray-300"
+                    onClick={handlePrintProformaInvoiceList}
+                  >
                     <Printer className="w-4 h-4 mr-2" />
                     {t('Print')}
                   </Button>
