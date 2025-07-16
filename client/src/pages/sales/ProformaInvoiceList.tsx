@@ -206,6 +206,71 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
     }
   }, [t, toast]);
 
+  const handlePrintAll = useCallback(async () => {
+    if (paginatedProformaInvoices.length === 0) {
+      toast({
+        title: t('No Data'),
+        description: t('No proforma invoices to print'),
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    // If there's only one invoice, print it directly
+    if (paginatedProformaInvoices.length === 1) {
+      const invoice = paginatedProformaInvoices[0];
+      await openPrintInNewTab(invoice.id);
+      return;
+    }
+
+    // If multiple invoices, print the first one (or could show a selection dialog)
+    const firstInvoice = paginatedProformaInvoices[0];
+    await openPrintInNewTab(firstInvoice.id);
+  }, [paginatedProformaInvoices, t, toast]);
+
+  const openPrintInNewTab = useCallback(async (invoiceId: string) => {
+    try {
+      // Open the PDF in a new tab instead of downloading
+      const response = await fetch(`/api/proforma-invoices/${invoiceId}/print`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+          'Accept': 'application/pdf',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to generate PDF');
+      }
+
+      // Get the PDF blob
+      const blob = await response.blob();
+      
+      // Create a URL for the blob
+      const url = window.URL.createObjectURL(blob);
+      
+      // Open in new tab
+      window.open(url, '_blank');
+      
+      // Clean up the URL after a short delay
+      setTimeout(() => {
+        window.URL.revokeObjectURL(url);
+      }, 1000);
+
+      toast({
+        title: t('Success'),
+        description: t('Proforma invoice opened in new tab'),
+      });
+    } catch (error) {
+      console.error('Error opening proforma invoice:', error);
+      toast({
+        title: t('Error'),
+        description: t('Failed to open proforma invoice'),
+        variant: 'destructive',
+      });
+    }
+  }, [t, toast]);
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -242,7 +307,7 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
                     <FileDown className="w-4 h-4 mr-2" />
                     {t('Export')}
                   </Button>
-                  <Button variant="outline" size="sm">
+                  <Button variant="outline" size="sm" onClick={handlePrintAll}>
                     <Printer className="w-4 h-4 mr-2" />
                     {t('Print')}
                   </Button>
