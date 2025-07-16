@@ -165,6 +165,9 @@ Changelog:
   - Fixed Arabic currency symbol display issues in PDF exports
   - Added separate formatAmountForPDF function for clean numeric display in exports
   - Implemented comprehensive proforma invoice printing matching quotation system functionality
+  - Fixed critical database query issue: Added termsAndConditions, notes, and attachments fields to getProformaInvoices() API endpoint
+  - Resolved data retrieval problem where terms, notes, and attachments were stored in database but not returned by API
+  - Print function now correctly displays all proforma invoice details including terms, conditions, notes, and attachments
 ```
 
 ## User Preferences

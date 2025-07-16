@@ -402,13 +402,7 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
         }
         isFirstPage = false;
 
-        // Debug: Log invoice data
-        console.log('Processing invoice:', invoice.referenceId, {
-          termsAndConditions: invoice.termsAndConditions,
-          terms_and_conditions: (invoice as any).terms_and_conditions,
-          notes: invoice.notes,
-          attachments: invoice.attachments
-        });
+
 
         const customer = customers.find(c => c.id === invoice.customerId);
         
@@ -518,7 +512,7 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
         // Terms and Conditions
         let currentY = finalY + 90;
         const termsAndConditions = invoice.termsAndConditions || (invoice as any).terms_and_conditions;
-        console.log('Processing terms for', invoice.referenceId, ':', { termsAndConditions, hasTerms: !!termsAndConditions });
+
         if (termsAndConditions && termsAndConditions.trim()) {
           doc.setFont('helvetica', 'bold');
           doc.text('Terms and Conditions', 20, currentY);
@@ -531,7 +525,7 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
 
         // Notes
         const notes = invoice.notes || (invoice as any).notes;
-        console.log('Processing notes for', invoice.referenceId, ':', { notes, hasNotes: !!notes });
+
         if (notes && notes.trim()) {
           currentY += 10;
           doc.setFont('helvetica', 'bold');
@@ -545,7 +539,7 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
 
         // Attachments
         const attachments = invoice.attachments || (invoice as any).attachments;
-        console.log('Processing attachments for', invoice.referenceId, ':', { attachments, hasAttachments: !!attachments, length: attachments?.length });
+
         if (attachments && attachments.length > 0) {
           currentY += 10;
           

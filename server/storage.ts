@@ -491,6 +491,9 @@ export class DatabaseStorage implements IStorage {
         vatAmount: proformaInvoices.vatAmount,
         totalAmount: proformaInvoices.totalAmount,
         items: proformaInvoices.items,
+        termsAndConditions: proformaInvoices.termsAndConditions,
+        notes: proformaInvoices.notes,
+        attachments: proformaInvoices.attachments,
         createdAt: proformaInvoices.createdAt,
         updatedAt: proformaInvoices.updatedAt,
         // Only select essential customer fields
@@ -521,6 +524,9 @@ export class DatabaseStorage implements IStorage {
       vatAmount: row.vatAmount,
       totalAmount: row.totalAmount,
       items: row.items,
+      termsAndConditions: row.termsAndConditions,
+      notes: row.notes,
+      attachments: row.attachments,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
       customer: row.customerName ? {
