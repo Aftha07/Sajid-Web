@@ -508,12 +508,53 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
         doc.text('IBAN: SA2410000001700000253107', 20, finalY + 70);
 
         // Terms and Conditions
+        let currentY = finalY + 90;
         if (invoice.termsAndConditions) {
           doc.setFont('helvetica', 'bold');
-          doc.text('Terms and Conditions', 20, finalY + 90);
+          doc.text('Terms and Conditions', 20, currentY);
           doc.setFont('helvetica', 'normal');
           const termsText = invoice.termsAndConditions.replace(/<[^>]*>/g, ''); // Remove HTML tags
-          doc.text(termsText, 20, finalY + 100, { maxWidth: 170 });
+          const termsLines = doc.splitTextToSize(termsText, 170);
+          doc.text(termsLines, 20, currentY + 10);
+          currentY += 10 + (termsLines.length * 5);
+        }
+
+        // Notes
+        if (invoice.notes) {
+          currentY += 10;
+          doc.setFont('helvetica', 'bold');
+          doc.text('Notes', 20, currentY);
+          doc.setFont('helvetica', 'normal');
+          const notesText = invoice.notes.replace(/<[^>]*>/g, ''); // Remove HTML tags
+          const notesLines = doc.splitTextToSize(notesText, 170);
+          doc.text(notesLines, 20, currentY + 10);
+          currentY += 10 + (notesLines.length * 5);
+        }
+
+        // Attachments
+        if (invoice.attachments && invoice.attachments.length > 0) {
+          currentY += 10;
+          
+          // Check if we need a new page
+          if (currentY > 250) {
+            doc.addPage();
+            currentY = 20;
+          }
+          
+          doc.setFont('helvetica', 'bold');
+          doc.text('Attachments', 20, currentY);
+          doc.setFont('helvetica', 'normal');
+          currentY += 10;
+          
+          invoice.attachments.forEach((attachment, index) => {
+            // Check if we need a new page for each attachment
+            if (currentY > 280) {
+              doc.addPage();
+              currentY = 20;
+            }
+            doc.text(`${index + 1}. ${attachment.originalName}`, 20, currentY);
+            currentY += 5;
+          });
         }
       }
 
