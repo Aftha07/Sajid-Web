@@ -167,6 +167,9 @@ export const proformaInvoices = pgTable("proforma_invoices", {
   vatPercent: decimal("vat_percent", { precision: 5, scale: 2 }).notNull().default("15"),
   totalAmount: decimal("total_amount", { precision: 10, scale: 2 }).notNull().default("0"),
   status: varchar("status").notNull().default("draft"), // draft, sent, accepted, declined, expired
+  termsAndConditions: text("terms_and_conditions"),
+  notes: text("notes"),
+  attachments: jsonb("attachments").default([]), // Array of attachment file paths/urls
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

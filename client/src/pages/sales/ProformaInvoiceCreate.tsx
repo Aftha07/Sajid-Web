@@ -17,13 +17,15 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { apiRequest } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { Sidebar } from "@/components/Sidebar";
-import { ArrowLeft, Calendar as CalendarIcon, Plus, Trash2, Save } from "lucide-react";
+import { ArrowLeft, Calendar as CalendarIcon, Plus, Trash2, Save, ChevronDown, Upload, X } from "lucide-react";
 import { useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { insertProformaInvoiceSchema } from "@shared/schema";
 import type { Customer } from "@shared/schema";
 import { z } from "zod";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 
 const proformaInvoiceFormSchema = insertProformaInvoiceSchema.extend({
   items: z.array(z.object({
@@ -53,7 +55,12 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
   const [, setLocation] = useLocation();
 
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
-  // Removed unused state variables for performance
+  const [termsExpanded, setTermsExpanded] = useState(false);
+  const [notesExpanded, setNotesExpanded] = useState(false);
+  const [attachmentsExpanded, setAttachmentsExpanded] = useState(false);
+  const [attachments, setAttachments] = useState<any[]>([]);
+  const [termsContent, setTermsContent] = useState("");
+  const [notesContent, setNotesContent] = useState("");
 
   // Prefetch data with aggressive caching for instant loading
   const { data: customers = [], isLoading: customersLoading } = useQuery<Customer[]>({
@@ -255,8 +262,14 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
   });
 
   const onSubmit = (data: ProformaInvoiceFormData) => {
-    console.log("Form data being submitted:", data);
-    createProformaInvoiceMutation.mutate(data);
+    const submissionData = {
+      ...data,
+      termsAndConditions: termsContent,
+      notes: notesContent,
+      attachments: attachments
+    };
+    console.log("Form data being submitted:", submissionData);
+    createProformaInvoiceMutation.mutate(submissionData);
   };
 
   const handleCustomerChange = useCallback((customerId: string) => {
@@ -665,6 +678,150 @@ export default function ProformaInvoiceCreate({ onLogout }: ProformaInvoiceCreat
                     </CardContent>
                   </Card>
 
+                  {/* Terms and Conditions */}
+                  <Card>
+                    <Collapsible open={termsExpanded} onOpenChange={setTermsExpanded}>
+                      <CollapsibleTrigger asChild>
+                        <Button variant="ghost" className="w-full justify-between p-4">
+                          <span className="font-semibold">{t('Terms and Conditions')}</span>
+                          <ChevronDown className={`w-4 h-4 transition-transform ${termsExpanded ? 'rotate-180' : ''}`} />
+                        </Button>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent>
+                        <CardContent className="pt-0">
+                          <RichTextEditor
+                            content={termsContent}
+                            onChange={(content) => {
+                              setTermsContent(content);
+                              form.setValue("termsAndConditions", content);
+                            }}
+                            placeholder={t('Enter terms and conditions')}
+                          />
+                        </CardContent>
+                      </CollapsibleContent>
+                    </Collapsible>
+                  </Card>
+
+                  {/* Notes */}
+                  <Card>
+                    <Collapsible open={notesExpanded} onOpenChange={setNotesExpanded}>
+                      <CollapsibleTrigger asChild>
+                        <Button variant="ghost" className="w-full justify-between p-4">
+                          <span className="font-semibold">{t('Notes')}</span>
+                          <ChevronDown className={`w-4 h-4 transition-transform ${notesExpanded ? 'rotate-180' : ''}`} />
+                        </Button>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent>
+                        <CardContent className="pt-0">
+                          <RichTextEditor
+                            content={notesContent}
+                            onChange={(content) => {
+                              setNotesContent(content);
+                              form.setValue("notes", content);
+                            }}
+                            placeholder={t('Enter additional notes')}
+                          />
+                        </CardContent>
+                      </CollapsibleContent>
+                    </Collapsible>
+                  </Card>
+
+                  {/* Attachments */}
+                  <Card>
+                    <Collapsible open={attachmentsExpanded} onOpenChange={setAttachmentsExpanded}>
+                      <CollapsibleTrigger asChild>
+                        <Button variant="ghost" className="w-full justify-between p-4">
+                          <span className="font-semibold">{t('Attachments')}</span>
+                          <ChevronDown className={`w-4 h-4 transition-transform ${attachmentsExpanded ? 'rotate-180' : ''}`} />
+                        </Button>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent>
+                        <CardContent className="pt-0">
+                          <div className="space-y-4">
+                            <div className="text-sm text-gray-600 mb-2">
+                              Attachments ( Maximum size is 30MB )
+                            </div>
+                            <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center bg-gray-50">
+                              <input
+                                type="file"
+                                accept="image/*"
+                                multiple
+                                onChange={async (e) => {
+                                  const files = e.target.files;
+                                  if (files && files.length > 0) {
+                                    const formData = new FormData();
+                                    Array.from(files).forEach(file => {
+                                      formData.append('attachments', file);
+                                    });
+
+                                    try {
+                                      const response = await fetch('/api/upload', {
+                                        method: 'POST',
+                                        body: formData
+                                      });
+
+                                      if (response.ok) {
+                                        const result = await response.json();
+                                        setAttachments(prev => [...prev, ...result.files]);
+                                        toast({
+                                          title: "Success",
+                                          description: `${result.files.length} files uploaded successfully`,
+                                        });
+                                      } else {
+                                        throw new Error('Upload failed');
+                                      }
+                                    } catch (error) {
+                                      toast({
+                                        title: "Error",
+                                        description: "Failed to upload files",
+                                        variant: "destructive",
+                                      });
+                                    }
+                                  }
+                                }}
+                                className="hidden"
+                                id="attachment-upload"
+                              />
+                              <label
+                                htmlFor="attachment-upload"
+                                className="cursor-pointer flex flex-col items-center justify-center"
+                              >
+                                <Upload className="w-8 h-8 text-gray-400 mb-2" />
+                                <span className="text-sm text-gray-600">
+                                  Click to upload or drag and drop
+                                </span>
+                                <span className="text-xs text-gray-500 mt-1">
+                                  SVG, PNG, JPG or GIF (MAX. 30MB)
+                                </span>
+                              </label>
+                            </div>
+                            
+                            {/* Display uploaded attachments */}
+                            {attachments.length > 0 && (
+                              <div className="space-y-2">
+                                <h4 className="font-medium text-sm">Uploaded Files:</h4>
+                                {attachments.map((file, index) => (
+                                  <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                                    <span className="text-sm">{file.originalname}</span>
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => {
+                                        setAttachments(prev => prev.filter((_, i) => i !== index));
+                                      }}
+                                    >
+                                      <X className="w-4 h-4" />
+                                    </Button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </CardContent>
+                      </CollapsibleContent>
+                    </Collapsible>
+                  </Card>
 
                 </div>
 
