@@ -280,6 +280,11 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
     return `${parseFloat(amount.toString()).toFixed(2)} ر.س`;
   };
 
+  // Format amount for PDF (without Arabic symbols)
+  const formatAmountForPDF = (amount: string | number) => {
+    return parseFloat(amount.toString()).toFixed(2);
+  };
+
   // Get customers data for display
   const { data: customers = [] } = useQuery({
     queryKey: ["/api/customers"],
@@ -301,7 +306,7 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
         'Status': invoice.status,
         'Discount': invoice.discount || '0',
         'VAT %': invoice.vatPercent || '15',
-        'Total Amount': formatAmount(invoice.totalAmount || '0')
+        'Total Amount': formatAmountForPDF(invoice.totalAmount || '0')
       };
     });
 
@@ -339,7 +344,7 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
         invoice.status,
         invoice.discount || '0',
         invoice.vatPercent || '15',
-        formatAmount(invoice.totalAmount || '0')
+        formatAmountForPDF(invoice.totalAmount || '0')
       ];
     });
 
@@ -400,7 +405,7 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
         invoice.status,
         invoice.discount || '0',
         invoice.vatPercent || '15',
-        formatAmount(invoice.totalAmount || '0')
+        formatAmountForPDF(invoice.totalAmount || '0')
       ];
     });
 
