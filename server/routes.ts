@@ -35,6 +35,7 @@ import fs from "fs";
 import XLSX from "xlsx";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import memoize from "memoizee";
 
 // Configure multer for file uploads
 const storage_config = multer.diskStorage({
@@ -948,26 +949,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Proforma Invoice routes with aggressive caching
+  // Proforma Invoice routes
   app.get('/api/proforma-invoices', requireAuth, async (req: any, res) => {
     try {
       const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
-      const cacheKey = `proforma-invoices:${userId}:${req.isCompanyUser ? 'company' : 'replit'}`;
-      
-      // Use memoized function for caching
-      const cachedFunction = memoize(storage.getProformaInvoices.bind(storage), {
-        maxAge: 5 * 60 * 1000, // 5 minutes
-        max: 100,
-        length: 2,
-        normalizer: (userId, isCompanyUser) => `${userId}:${isCompanyUser}`,
-      });
-      
-      const proformaInvoices = await cachedFunction(userId, req.isCompanyUser);
-      
-      // Set cache headers for client-side caching
-      res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300'); // 5 minutes
-      res.setHeader('ETag', `"${JSON.stringify(proformaInvoices).length}-${Date.now()}"`);
-      
+      const proformaInvoices = await storage.getProformaInvoices(userId, req.isCompanyUser);
       res.json(proformaInvoices);
     } catch (error) {
       console.error("Error fetching proforma invoices:", error);
