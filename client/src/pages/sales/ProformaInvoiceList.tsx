@@ -57,7 +57,7 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
 
   const deleteProformaInvoiceMutation = useMutation({
     mutationFn: async (id: string) => {
-      await apiRequest(`/api/proforma-invoices/${id}`, "DELETE");
+      await apiRequest("DELETE", `/api/proforma-invoices/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/proforma-invoices"] });
