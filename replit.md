@@ -198,6 +198,19 @@ Changelog:
     - Enhanced attachment display to show actual images instead of filename text
     - Added proper image preview functionality with responsive sizing
     - Applied consistent improvements to both QuotationView and ProformaInvoiceView
+  - Enhanced Create Tax Invoice page with advanced features:
+    - Added product dropdown selection showing all existing products from database
+    - Implemented automatic unit price population from product's selling price
+    - Added real-time VAT and amount calculations based on quantity and unit price
+    - Integrated Clear All button to reset all product items
+    - Enhanced file attachment functionality with image preview support
+    - Files now display with thumbnails for images or document icons for other files
+    - Added remove functionality for each attached file
+    - Removed bottom Cancel and Create Invoice buttons for cleaner interface
+    - Changed Save Draft button to Save with proper form submission
+    - Fixed API request parameter order issue (method, url, data)
+    - Added proper handling for productService field mapping
+    - Save functionality now stores invoice data with attached file names
 ```
 
 ## User Preferences

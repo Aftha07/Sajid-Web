@@ -202,7 +202,14 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
 
   const createInvoiceMutation = useMutation({
     mutationFn: async (data: InvoiceFormData) => {
-      return await apiRequest("/api/invoices", "POST", data);
+      // Prepare the invoice data with attached files
+      const invoiceData = {
+        ...data,
+        attachments: attachedFiles.map(af => af.file.name).join(', ') // Store file names
+      };
+      
+      const response = await apiRequest("POST", "/api/invoices", invoiceData);
+      return response.json();
     },
     onSuccess: () => {
       toast({
@@ -233,7 +240,16 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
   });
 
   const onSubmit = (data: InvoiceFormData) => {
-    createInvoiceMutation.mutate(data);
+    // Map items to ensure productService is properly set
+    const processedData = {
+      ...data,
+      items: data.items.map(item => ({
+        ...item,
+        productService: item.productService || '', // Ensure productService is not undefined
+        product: item.product || '' // Ensure product description is not undefined
+      }))
+    };
+    createInvoiceMutation.mutate(processedData);
   };
 
   const addItem = () => {
