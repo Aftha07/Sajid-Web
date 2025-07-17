@@ -18,7 +18,6 @@ import { apiRequest } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { ArrowLeft, Calendar as CalendarIcon, Plus, Trash2, FileText, Save, ChevronDown } from "lucide-react";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
-import { FileUpload } from "@/components/ui/file-upload";
 import { useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -53,6 +52,7 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
   const [, setLocation] = useLocation();
 
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [termsExpanded, setTermsExpanded] = useState(false);
   const [notesExpanded, setNotesExpanded] = useState(false);
   const [attachmentsExpanded, setAttachmentsExpanded] = useState(false);
@@ -241,6 +241,30 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
       vatValue: "0",
       amount: "0",
     });
+  };
+
+  const clearAllItems = () => {
+    // Clear all items and reset to one empty item
+    form.setValue("items", [{
+      product: "",
+      productService: "",
+      qty: 1,
+      unitPrice: "0",
+      vatPercent: "15",
+      vatValue: "0",
+      amount: "0",
+    }]);
+    // Reset totals
+    calculateTotals();
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    setAttachedFiles(prev => [...prev, ...files]);
+  };
+
+  const removeFile = (index: number) => {
+    setAttachedFiles(prev => prev.filter((_, i) => i !== index));
   };
 
   const removeItem = (index: number) => {
@@ -670,6 +694,7 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
                         variant="outline"
                         size="sm"
                         className="text-gray-600"
+                        onClick={clearAllItems}
                       >
                         {t('Clear all')}
                       </Button>
@@ -762,16 +787,59 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
                       </CollapsibleTrigger>
                       <CollapsibleContent>
                         <CardContent className="pt-0">
-                          <FileUpload
-                            onFileSelect={(files) => {
-                              if (files) {
-                                console.log("Selected files:", Array.from(files).map(f => f.name));
-                                // TODO: Handle file upload
-                              }
-                            }}
-                            multiple={true}
-                            maxSize={30}
-                          />
+                          <div className="space-y-4">
+                            <div className="text-sm text-gray-600">
+                              {t('Attachments')} ({t('Maximum size is 30MB')})
+                            </div>
+                            
+                            <div className="border-2 border-dashed border-gray-300 rounded-lg p-4">
+                              <input
+                                type="file"
+                                id="file-upload"
+                                className="hidden"
+                                multiple
+                                onChange={handleFileSelect}
+                                accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"
+                              />
+                              <label
+                                htmlFor="file-upload"
+                                className="flex items-center justify-center cursor-pointer"
+                              >
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  className="w-full"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    document.getElementById('file-upload')?.click();
+                                  }}
+                                >
+                                  {t('Choose Files')}
+                                </Button>
+                              </label>
+                              
+                              {attachedFiles.length === 0 ? (
+                                <p className="text-center text-gray-500 mt-2">{t('No file chosen')}</p>
+                              ) : (
+                                <div className="mt-4 space-y-2">
+                                  {attachedFiles.map((file, index) => (
+                                    <div key={index} className="flex items-center justify-between bg-gray-50 p-2 rounded">
+                                      <span className="text-sm truncate">{file.name}</span>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => removeFile(index)}
+                                        className="text-red-600 hover:text-red-700"
+                                      >
+                                        <Trash2 className="w-4 h-4" />
+                                      </Button>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          </div>
                         </CardContent>
                       </CollapsibleContent>
                     </Collapsible>
