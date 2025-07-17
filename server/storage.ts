@@ -537,8 +537,73 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getProformaInvoice(id: string): Promise<ProformaInvoice | undefined> {
-    const [proformaInvoice] = await db.select().from(proformaInvoices).where(eq(proformaInvoices.id, id));
-    return proformaInvoice;
+    const proformaInvoiceWithCustomer = await db
+      .select({
+        id: proformaInvoices.id,
+        companyUserId: proformaInvoices.companyUserId,
+        replitUserId: proformaInvoices.replitUserId,
+        referenceId: proformaInvoices.referenceId,
+        customerId: proformaInvoices.customerId,
+        description: proformaInvoices.description,
+        issueDate: proformaInvoices.issueDate,
+        dueDate: proformaInvoices.dueDate,
+        subtotal: proformaInvoices.subtotal,
+        discount: proformaInvoices.discount,
+        discountPercent: proformaInvoices.discountPercent,
+        vatPercent: proformaInvoices.vatPercent,
+        vatAmount: proformaInvoices.vatAmount,
+        totalAmount: proformaInvoices.totalAmount,
+        status: proformaInvoices.status,
+        items: proformaInvoices.items,
+        termsAndConditions: proformaInvoices.termsAndConditions,
+        notes: proformaInvoices.notes,
+        attachments: proformaInvoices.attachments,
+        createdAt: proformaInvoices.createdAt,
+        updatedAt: proformaInvoices.updatedAt,
+        customerName: customers.customerName,
+        customerEmail: customers.email,
+        customerPhone: customers.phone,
+        customerCity: customers.city,
+      })
+      .from(proformaInvoices)
+      .leftJoin(customers, eq(proformaInvoices.customerId, customers.id))
+      .where(eq(proformaInvoices.id, id))
+      .limit(1);
+
+    if (!proformaInvoiceWithCustomer.length) {
+      return undefined;
+    }
+
+    const row = proformaInvoiceWithCustomer[0];
+    return {
+      id: row.id,
+      companyUserId: row.companyUserId,
+      replitUserId: row.replitUserId,
+      referenceId: row.referenceId,
+      customerId: row.customerId,
+      description: row.description,
+      issueDate: row.issueDate,
+      dueDate: row.dueDate,
+      subtotal: row.subtotal,
+      discount: row.discount,
+      discountPercent: row.discountPercent,
+      vatPercent: row.vatPercent,
+      vatAmount: row.vatAmount,
+      totalAmount: row.totalAmount,
+      status: row.status,
+      items: row.items,
+      termsAndConditions: row.termsAndConditions,
+      notes: row.notes,
+      attachments: row.attachments,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+      customer: row.customerName ? {
+        customerName: row.customerName,
+        email: row.customerEmail,
+        phone: row.customerPhone,
+        city: row.customerCity,
+      } : undefined,
+    } as ProformaInvoice;
   }
 
   async createProformaInvoice(proformaInvoiceData: InsertProformaInvoice): Promise<ProformaInvoice> {

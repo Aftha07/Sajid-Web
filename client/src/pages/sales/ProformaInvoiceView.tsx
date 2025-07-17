@@ -22,15 +22,11 @@ export function ProformaInvoiceView() {
   const { toast } = useToast();
 
   const { data: proformaInvoice, isLoading } = useQuery<ProformaInvoice>({
-    queryKey: ['/api/proforma-invoices', id],
+    queryKey: [`/api/proforma-invoices/${id}`],
     enabled: !!id,
   });
 
-  const { data: customers = [] } = useQuery<Customer[]>({
-    queryKey: ["/api/customers"],
-  });
-
-  const customer = customers.find(c => c.id === proformaInvoice?.customerId);
+  const customer = proformaInvoice?.customer;
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-GB');

@@ -159,6 +159,7 @@ export const proformaInvoices = pgTable("proforma_invoices", {
   customerId: varchar("customer_id").references(() => customers.id),
   description: text("description"),
   issueDate: timestamp("issue_date").notNull(),
+  dueDate: timestamp("due_date").notNull(),
   items: jsonb("items").notNull().default([]), // Array of proforma invoice items
   subtotal: decimal("subtotal", { precision: 10, scale: 2 }).notNull().default("0"),
   discount: decimal("discount", { precision: 10, scale: 2 }).notNull().default("0"),
@@ -194,7 +195,14 @@ export type InsertExpense = typeof expenses.$inferInsert;
 export type Expense = typeof expenses.$inferSelect;
 
 export type InsertProformaInvoice = typeof proformaInvoices.$inferInsert;
-export type ProformaInvoice = typeof proformaInvoices.$inferSelect;
+export type ProformaInvoice = typeof proformaInvoices.$inferSelect & {
+  customer?: {
+    customerName: string;
+    email?: string;
+    phone?: string;
+    city?: string;
+  };
+};
 
 // Settings tables
 export const generalSettings = pgTable("general_settings", {
