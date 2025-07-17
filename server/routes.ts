@@ -1092,11 +1092,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return [
           cleanDescription,
           item.qty || 0,
-          (item.unitPrice || 0).toFixed(2),
+          parseFloat(item.unitPrice || '0').toFixed(2),
           `${item.discountPercent || 0}%`,
           `${item.vatPercent || 15}%`,
-          (item.vatValue || 0).toFixed(2),
-          (item.amount || 0).toFixed(2)
+          parseFloat(item.vatValue || '0').toFixed(2),
+          parseFloat(item.amount || '0').toFixed(2)
         ];
       });
 
@@ -1122,17 +1122,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       doc.setFont('helvetica', 'bold');
       doc.text('Gross:', 140, finalY);
       doc.setFont('helvetica', 'normal');
-      doc.text((proformaInvoice.subtotal || 0).toFixed(2), 180, finalY);
+      doc.text(parseFloat(proformaInvoice.subtotal || '0').toFixed(2), 180, finalY);
 
       doc.setFont('helvetica', 'bold');
       doc.text('Total Vat:', 140, finalY + 10);
       doc.setFont('helvetica', 'normal');
-      doc.text((proformaInvoice.vatAmount || 0).toFixed(2), 180, finalY + 10);
+      doc.text(parseFloat(proformaInvoice.vatAmount || '0').toFixed(2), 180, finalY + 10);
 
       doc.setFont('helvetica', 'bold');
       doc.text('Total Amount:', 140, finalY + 20);
       doc.setFont('helvetica', 'normal');
-      doc.text((proformaInvoice.totalAmount || 0).toFixed(2), 180, finalY + 20);
+      doc.text(parseFloat(proformaInvoice.totalAmount || '0').toFixed(2), 180, finalY + 20);
 
       // Payment Information
       doc.setFont('helvetica', 'bold');
