@@ -181,6 +181,15 @@ Changelog:
   - Added referenceId parameter to handlePrint function for better user feedback
   - Enhanced handleDelete function to show confirmation dialog with referenceId reference
   - Updated all action button calls to include referenceId parameter for consistency
+  - Completely redesigned ProformaInvoiceView.tsx to match QuotationView.tsx layout with:
+    - Comprehensive header with VoM branding and action buttons
+    - Two-column layout with main content and sidebar
+    - Complete proforma invoice details display
+    - Detailed items table with all product information
+    - Terms and conditions, notes, and attachments sections
+    - Customer details sidebar with full contact information
+    - Financial summary with proper formatting and totals
+    - Consistent styling and behavior with quotation system
 ```
 
 ## User Preferences

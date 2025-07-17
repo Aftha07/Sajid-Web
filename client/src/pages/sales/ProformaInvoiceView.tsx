@@ -1,4 +1,4 @@
-import { useParams } from "wouter";
+import { useParams, Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,14 @@ import { ArrowLeft, Printer, Edit } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useToast } from "@/hooks/use-toast";
 import type { ProformaInvoice } from "@shared/schema";
+
+interface Customer {
+  id: string;
+  customerName: string;
+  email?: string;
+  phone?: string;
+  city?: string;
+}
 
 export function ProformaInvoiceView() {
   const { id } = useParams();
@@ -18,40 +26,65 @@ export function ProformaInvoiceView() {
     enabled: !!id,
   });
 
+  const { data: customers = [] } = useQuery<Customer[]>({
+    queryKey: ["/api/customers"],
+  });
+
+  const customer = customers.find(c => c.id === proformaInvoice?.customerId);
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-GB');
+  };
+
+  const formatAmount = (amount: number | string) => {
+    const numericAmount = typeof amount === 'string' ? parseFloat(amount) : amount;
+    return new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(numericAmount || 0);
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status.toLowerCase()) {
+      case 'draft':
+        return 'bg-gray-100 text-gray-800';
+      case 'sent':
+        return 'bg-blue-100 text-blue-800';
+      case 'accepted':
+        return 'bg-green-100 text-green-800';
+      case 'declined':
+        return 'bg-red-100 text-red-800';
+      case 'expired':
+        return 'bg-orange-100 text-orange-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
+    }
+  };
+
   const handlePrint = async () => {
+    if (!id) return;
+    
     try {
       const response = await fetch(`/api/proforma-invoices/${id}/print`, {
-        method: 'GET',
-        credentials: 'include',
-        headers: {
-          'Accept': 'application/pdf',
-        },
+        credentials: 'include'
       });
-
-      if (!response.ok) {
-        throw new Error('Failed to generate PDF');
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        
+        const printWindow = window.open(url, '_blank');
+        if (printWindow) {
+          printWindow.onload = () => {
+            printWindow.print();
+            setTimeout(() => {
+              printWindow.close();
+              window.URL.revokeObjectURL(url);
+            }, 1000);
+          };
+        }
       }
-
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `proforma-invoice-${proformaInvoice?.referenceId}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
-
-      toast({
-        title: t('Success'),
-        description: t('Proforma invoice downloaded successfully'),
-      });
     } catch (error) {
-      toast({
-        title: t('Error'),
-        description: t('Failed to download proforma invoice PDF'),
-        variant: 'destructive',
-      });
+      console.error('Error printing proforma invoice:', error);
     }
   };
 
@@ -59,149 +92,264 @@ export function ProformaInvoiceView() {
     window.location.href = `/sales/proforma-invoices/${id}/edit`;
   };
 
-  const handleBack = () => {
-    window.location.href = '/sales/proforma-invoices';
-  };
+
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      <div className="flex-1 bg-gray-50 p-6">
+        <div className="text-center">Loading proforma invoice...</div>
       </div>
     );
   }
 
   if (!proformaInvoice) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">{t('Proforma Invoice Not Found')}</h2>
-          <p className="text-gray-600 mb-4">{t('The proforma invoice you are looking for does not exist.')}</p>
-          <Button onClick={handleBack}>
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            {t('Back to List')}
-          </Button>
-        </div>
+      <div className="flex-1 bg-gray-50 p-6">
+        <div className="text-center">Proforma invoice not found</div>
       </div>
     );
   }
 
   return (
-    <div className={`min-h-screen bg-gray-50 ${isRTL ? 'rtl' : 'ltr'}`}>
-      <div className="p-6">
-        {/* Header */}
-        <div className="mb-6">
-          <div className="flex items-center justify-between">
+    <div className="flex-1 bg-gray-50">
+      {/* Header */}
+      <div className="bg-white border-b px-6 py-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-4">
+            <Link href="/sales/proforma-invoices">
+              <Button variant="ghost" size="sm">
+                <ArrowLeft className="w-4 h-4" />
+              </Button>
+            </Link>
             <div>
-              <div className="flex items-center text-sm text-gray-500 mb-2">
-                <span className="text-teal-600">{t('Sales')}</span>
-                <span className="mx-2">/</span>
-                <span>{t('Proforma invoices')}</span>
-                <span className="mx-2">/</span>
-                <span>{t('View')}</span>
+              <div className="flex items-center space-x-2 text-sm text-gray-500">
+                <span>{t('Sales')} / {t('Proforma Invoice')} / {t('View')}</span>
               </div>
-              <h1 className="text-2xl font-semibold text-gray-900">
-                {t('Proforma Invoice')} #{proformaInvoice.referenceId}
-              </h1>
+              <h1 className="text-2xl font-bold text-gray-900">{proformaInvoice.referenceId}</h1>
             </div>
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={handleBack}>
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                {t('Back')}
-              </Button>
-              <Button variant="outline" onClick={handlePrint}>
-                <Printer className="w-4 h-4 mr-2" />
-                {t('Print')}
-              </Button>
-              <Button onClick={handleEdit}>
+          </div>
+          <div className="flex items-center space-x-2">
+            <Link href={`/sales/proforma-invoices/${proformaInvoice.id}/edit`}>
+              <Button variant="outline" size="sm">
                 <Edit className="w-4 h-4 mr-2" />
                 {t('Edit')}
               </Button>
+            </Link>
+            <Button variant="outline" size="sm" onClick={handlePrint}>
+              <Printer className="w-4 h-4 mr-2" />
+              {t('Print')}
+            </Button>
+            <div className="text-right">
+              <div className="text-3xl font-bold text-teal-600">VoM</div>
             </div>
           </div>
         </div>
+      </div>
 
-        {/* Content */}
-        <Card>
-          <CardHeader>
-            <div className="flex justify-between items-start">
-              <div>
-                <CardTitle className="text-lg">{t('Proforma Invoice Details')}</CardTitle>
-                <p className="text-sm text-gray-600 mt-1">
-                  {t('Issue Date')}: {new Date(proformaInvoice.issueDate).toLocaleDateString()}
-                </p>
-              </div>
-              <Badge variant="secondary">{t('Draft')}</Badge>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <h3 className="font-semibold text-gray-900 mb-3">{t('Customer Information')}</h3>
-                <div className="space-y-2">
+      {/* Content */}
+      <div className="p-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Main Content */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Proforma Invoice Details */}
+            <Card>
+              <CardHeader>
+                <CardTitle>{t('Proforma Invoice Details')}</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <span className="text-sm font-medium text-gray-500">{t('Customer ID')}:</span>
-                    <p className="text-sm">{proformaInvoice.customerId}</p>
+                    <label className="block text-sm font-medium text-gray-700">
+                      {t('Reference ID')}
+                    </label>
+                    <p className="mt-1 text-sm text-gray-900">{proformaInvoice.referenceId}</p>
                   </div>
                   <div>
-                    <span className="text-sm font-medium text-gray-500">{t('Description')}:</span>
-                    <p className="text-sm">{proformaInvoice.description}</p>
+                    <label className="block text-sm font-medium text-gray-700">
+                      {t('Status')}
+                    </label>
+                    <div className="mt-1">
+                      <Badge className={getStatusColor(proformaInvoice.status || 'draft')}>
+                        {(proformaInvoice.status || 'draft').charAt(0).toUpperCase() + (proformaInvoice.status || 'draft').slice(1)}
+                      </Badge>
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div>
-                <h3 className="font-semibold text-gray-900 mb-3">{t('Financial Summary')}</h3>
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <span className="text-sm font-medium text-gray-500">{t('Subtotal')}:</span>
-                    <span className="text-sm">${parseFloat(proformaInvoice.subtotal || '0').toFixed(2)}</span>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">
+                      {t('Issue Date')}
+                    </label>
+                    <p className="mt-1 text-sm text-gray-900">{formatDate(proformaInvoice.issueDate)}</p>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm font-medium text-gray-500">{t('Discount')}:</span>
-                    <span className="text-sm">${parseFloat(proformaInvoice.discount || '0').toFixed(2)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm font-medium text-gray-500">{t('VAT Amount')}:</span>
-                    <span className="text-sm">${parseFloat(proformaInvoice.vatAmount || '0').toFixed(2)}</span>
-                  </div>
-                  <div className="flex justify-between border-t pt-2">
-                    <span className="text-base font-semibold text-gray-900">{t('Total Amount')}:</span>
-                    <span className="text-base font-semibold">${parseFloat(proformaInvoice.totalAmount || '0').toFixed(2)}</span>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">
+                      {t('Due Date')}
+                    </label>
+                    <p className="mt-1 text-sm text-gray-900">{formatDate(proformaInvoice.dueDate)}</p>
                   </div>
                 </div>
-              </div>
-            </div>
-            
+                {proformaInvoice.description && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">
+                      {t('Description')}
+                    </label>
+                    <p className="mt-1 text-sm text-gray-900">{proformaInvoice.description}</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
             {/* Items */}
-            {proformaInvoice.items && proformaInvoice.items.length > 0 && (
-              <div className="mt-6">
-                <h3 className="font-semibold text-gray-900 mb-3">{t('Items')}</h3>
-                <div className="border rounded-lg overflow-hidden">
-                  <table className="w-full">
-                    <thead className="bg-gray-50">
-                      <tr>
-                        <th className="text-left py-3 px-4 font-medium text-gray-900">{t('Description')}</th>
-                        <th className="text-center py-3 px-4 font-medium text-gray-900">{t('Quantity')}</th>
-                        <th className="text-right py-3 px-4 font-medium text-gray-900">{t('Unit Price')}</th>
-                        <th className="text-right py-3 px-4 font-medium text-gray-900">{t('Amount')}</th>
+            <Card>
+              <CardHeader>
+                <CardTitle>{t('Items')}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="overflow-x-auto">
+                  <table className="w-full table-auto">
+                    <thead>
+                      <tr className="border-b">
+                        <th className="text-left py-2 px-2 text-sm font-medium">{t('Product/Service')}</th>
+                        <th className="text-left py-2 px-2 text-sm font-medium">{t('Description')}</th>
+                        <th className="text-right py-2 px-2 text-sm font-medium">{t('Qty')}</th>
+                        <th className="text-right py-2 px-2 text-sm font-medium">{t('Unit Price')}</th>
+                        <th className="text-right py-2 px-2 text-sm font-medium">{t('Discount %')}</th>
+                        <th className="text-right py-2 px-2 text-sm font-medium">{t('VAT %')}</th>
+                        <th className="text-right py-2 px-2 text-sm font-medium">{t('Amount')}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-200">
-                      {proformaInvoice.items.map((item: any, index: number) => (
-                        <tr key={index}>
-                          <td className="py-3 px-4">{item.description || 'No description'}</td>
-                          <td className="py-3 px-4 text-center">{item.quantity || 0}</td>
-                          <td className="py-3 px-4 text-right">${(item.unitPrice || 0).toFixed(2)}</td>
-                          <td className="py-3 px-4 text-right">${(item.amount || 0).toFixed(2)}</td>
+                    <tbody>
+                      {proformaInvoice.items?.map((item: any, index: number) => (
+                        <tr key={index} className="border-b">
+                          <td className="py-2 px-2 text-sm">{item.productService}</td>
+                          <td className="py-2 px-2 text-sm">{item.description}</td>
+                          <td className="py-2 px-2 text-sm text-right">{item.qty}</td>
+                          <td className="py-2 px-2 text-sm text-right">{formatAmount(item.unitPrice)}</td>
+                          <td className="py-2 px-2 text-sm text-right">{item.discountPercent?.toFixed(2) || '0.00'}%</td>
+                          <td className="py-2 px-2 text-sm text-right">{item.vatPercent?.toFixed(2) || '0.00'}%</td>
+                          <td className="py-2 px-2 text-sm text-right">{formatAmount(item.amount)}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-              </div>
+              </CardContent>
+            </Card>
+
+            {/* Terms and Conditions */}
+            {proformaInvoice.termsAndConditions && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>{t('Terms and Conditions')}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div dangerouslySetInnerHTML={{ __html: proformaInvoice.termsAndConditions }} />
+                </CardContent>
+              </Card>
             )}
-          </CardContent>
-        </Card>
+
+            {/* Notes */}
+            {proformaInvoice.notes && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>{t('Notes')}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div dangerouslySetInnerHTML={{ __html: proformaInvoice.notes }} />
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Attachments */}
+            {proformaInvoice.attachments && proformaInvoice.attachments.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>{t('Attachments')}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2">
+                    {proformaInvoice.attachments.map((attachment: any, index: number) => (
+                      <div key={index} className="flex items-center space-x-2 p-2 bg-gray-50 rounded">
+                        <span className="text-sm text-gray-600">{attachment.originalName}</span>
+                        <span className="text-xs text-gray-400">({(attachment.size / 1024).toFixed(1)} KB)</span>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+
+          {/* Sidebar */}
+          <div className="space-y-6">
+            {/* Customer Details */}
+            <Card>
+              <CardHeader>
+                <CardTitle>{t('Customer Details')}</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">
+                    {t('Customer Name')}
+                  </label>
+                  <p className="mt-1 text-sm text-gray-900">{customer?.customerName || 'Unknown Customer'}</p>
+                </div>
+                {customer?.phone && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">
+                      {t('Phone')}
+                    </label>
+                    <p className="mt-1 text-sm text-gray-900">{customer.phone}</p>
+                  </div>
+                )}
+                {customer?.email && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">
+                      {t('Email')}
+                    </label>
+                    <p className="mt-1 text-sm text-gray-900">{customer.email}</p>
+                  </div>
+                )}
+                {customer?.city && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700">
+                      {t('City')}
+                    </label>
+                    <p className="mt-1 text-sm text-gray-900">{customer.city}</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Totals */}
+            <Card>
+              <CardHeader>
+                <CardTitle>{t('Summary')}</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex justify-between">
+                  <span className="text-sm text-gray-600">{t('Subtotal')}</span>
+                  <span className="text-sm">{formatAmount(proformaInvoice.subtotal)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-sm text-gray-600">{t('Discount')}</span>
+                  <span className="text-sm">{formatAmount(proformaInvoice.discount)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-sm text-gray-600">{t('VAT')} ({parseFloat(proformaInvoice.vatPercent || '0').toFixed(2)}%)</span>
+                  <span className="text-sm">{formatAmount(proformaInvoice.vatAmount)}</span>
+                </div>
+                <div className="border-t pt-2">
+                  <div className="flex justify-between">
+                    <span className="text-base font-medium">{t('Total Amount')}</span>
+                    <span className="text-base font-bold">{formatAmount(proformaInvoice.totalAmount)}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       </div>
     </div>
   );
