@@ -131,6 +131,17 @@ export function ProformaInvoiceEdit() {
       setNotesContent(proformaInvoice.notes || "");
       setAttachments(proformaInvoice.attachments || []);
       
+      // Expand sections if they have content
+      if (proformaInvoice.termsAndConditions) {
+        setTermsExpanded(true);
+      }
+      if (proformaInvoice.notes) {
+        setNotesExpanded(true);
+      }
+      if (proformaInvoice.attachments && proformaInvoice.attachments.length > 0) {
+        setAttachmentsExpanded(true);
+      }
+      
       // Set selected customer
       if (proformaInvoice.customerId) {
         const customer = customers.find(c => c.id === proformaInvoice.customerId);
@@ -338,9 +349,9 @@ export function ProformaInvoiceEdit() {
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
               {/* Main Content */}
-              <div className="lg:col-span-2 space-y-6">
+              <div className="lg:col-span-3 space-y-6">
                 {/* Basic Information */}
                 <Card>
                   <CardHeader>
@@ -367,7 +378,11 @@ export function ProformaInvoiceEdit() {
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>{t('Customer')}</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value}>
+                            <Select onValueChange={(value) => {
+                              field.onChange(value);
+                              const customer = customers.find(c => c.id === value);
+                              setSelectedCustomer(customer || null);
+                            }} value={field.value}>
                               <FormControl>
                                 <SelectTrigger>
                                   <SelectValue placeholder={t('Select customer')} />
@@ -654,10 +669,168 @@ export function ProformaInvoiceEdit() {
                     </div>
                   </CardContent>
                 </Card>
+
+                {/* Terms and Conditions */}
+                <Collapsible open={termsExpanded} onOpenChange={setTermsExpanded}>
+                  <Card>
+                    <CardHeader>
+                      <CollapsibleTrigger asChild>
+                        <Button variant="ghost" className="w-full justify-between p-0">
+                          <CardTitle>{t('Terms and Conditions')}</CardTitle>
+                          <ChevronDown className={`h-4 w-4 transition-transform ${termsExpanded ? 'rotate-180' : ''}`} />
+                        </Button>
+                      </CollapsibleTrigger>
+                    </CardHeader>
+                    <CollapsibleContent>
+                      <CardContent>
+                        <RichTextEditor
+                          value={termsContent}
+                          onChange={setTermsContent}
+                          placeholder={t('Enter terms and conditions...')}
+                        />
+                      </CardContent>
+                    </CollapsibleContent>
+                  </Card>
+                </Collapsible>
+
+                {/* Notes */}
+                <Collapsible open={notesExpanded} onOpenChange={setNotesExpanded}>
+                  <Card>
+                    <CardHeader>
+                      <CollapsibleTrigger asChild>
+                        <Button variant="ghost" className="w-full justify-between p-0">
+                          <CardTitle>{t('Notes')}</CardTitle>
+                          <ChevronDown className={`h-4 w-4 transition-transform ${notesExpanded ? 'rotate-180' : ''}`} />
+                        </Button>
+                      </CollapsibleTrigger>
+                    </CardHeader>
+                    <CollapsibleContent>
+                      <CardContent>
+                        <RichTextEditor
+                          value={notesContent}
+                          onChange={setNotesContent}
+                          placeholder={t('Enter notes...')}
+                        />
+                      </CardContent>
+                    </CollapsibleContent>
+                  </Card>
+                </Collapsible>
+
+                {/* Attachments */}
+                <Collapsible open={attachmentsExpanded} onOpenChange={setAttachmentsExpanded}>
+                  <Card>
+                    <CardHeader>
+                      <CollapsibleTrigger asChild>
+                        <Button variant="ghost" className="w-full justify-between p-0">
+                          <CardTitle>{t('Attachments')}</CardTitle>
+                          <ChevronDown className={`h-4 w-4 transition-transform ${attachmentsExpanded ? 'rotate-180' : ''}`} />
+                        </Button>
+                      </CollapsibleTrigger>
+                    </CardHeader>
+                    <CollapsibleContent>
+                      <CardContent>
+                        <div className="space-y-4">
+                          {attachments.map((attachment, index) => (
+                            <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
+                              <div className="flex items-center space-x-3">
+                                <div className="flex-shrink-0">
+                                  {attachment.mimetype?.startsWith('image/') ? (
+                                    <img 
+                                      src={attachment.path} 
+                                      alt={attachment.originalName}
+                                      className="w-10 h-10 object-cover rounded"
+                                    />
+                                  ) : (
+                                    <div className="w-10 h-10 bg-gray-200 rounded flex items-center justify-center">
+                                      <span className="text-xs text-gray-500">📎</span>
+                                    </div>
+                                  )}
+                                </div>
+                                <div>
+                                  <div className="text-sm font-medium">{attachment.originalName}</div>
+                                  <div className="text-xs text-gray-500">
+                                    {attachment.size ? `${(attachment.size / 1024).toFixed(1)} KB` : ''}
+                                  </div>
+                                </div>
+                              </div>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                  setAttachments(attachments.filter((_, i) => i !== index));
+                                }}
+                              >
+                                <X className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          ))}
+                          <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                            <input
+                              type="file"
+                              multiple
+                              onChange={(e) => {
+                                const files = Array.from(e.target.files || []);
+                                files.forEach(file => {
+                                  const attachment = {
+                                    originalName: file.name,
+                                    filename: file.name,
+                                    path: URL.createObjectURL(file),
+                                    size: file.size,
+                                    mimetype: file.type
+                                  };
+                                  setAttachments(prev => [...prev, attachment]);
+                                });
+                              }}
+                              className="hidden"
+                              id="file-upload"
+                            />
+                            <label htmlFor="file-upload" className="cursor-pointer">
+                              <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
+                              <div className="text-sm text-gray-600">
+                                {t('Click to upload files or drag and drop')}
+                              </div>
+                            </label>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </CollapsibleContent>
+                  </Card>
+                </Collapsible>
               </div>
 
-              {/* Summary Sidebar */}
+              {/* Customer Details Sidebar */}
               <div className="space-y-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>{t('Customer Details')}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {selectedCustomer ? (
+                      <div className="space-y-3">
+                        <div>
+                          <span className="font-medium">{t('Customer Name')}</span>
+                          <div className="text-sm text-gray-600">{selectedCustomer.customerName}</div>
+                        </div>
+                        <div>
+                          <span className="font-medium">{t('Phone')}</span>
+                          <div className="text-sm text-gray-600">{selectedCustomer.phone}</div>
+                        </div>
+                        <div>
+                          <span className="font-medium">{t('Email')}</span>
+                          <div className="text-sm text-gray-600">{selectedCustomer.email}</div>
+                        </div>
+                        <div>
+                          <span className="font-medium">{t('City')}</span>
+                          <div className="text-sm text-gray-600">{selectedCustomer.city}</div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-sm text-gray-500">{t('Select a customer to view details')}</div>
+                    )}
+                  </CardContent>
+                </Card>
+
                 <Card>
                   <CardHeader>
                     <CardTitle>{t('Summary')}</CardTitle>
@@ -676,7 +849,7 @@ export function ProformaInvoiceEdit() {
                       <span>{form.watch('vatAmount')}</span>
                     </div>
                     <div className="flex justify-between font-semibold border-t pt-2">
-                      <span>{t('Total')}</span>
+                      <span>{t('Total Amount')}</span>
                       <span>{form.watch('totalAmount')}</span>
                     </div>
                   </CardContent>
