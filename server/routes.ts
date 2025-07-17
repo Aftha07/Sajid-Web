@@ -1085,7 +1085,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Items Table
       const items = proformaInvoice.items || [];
       const tableData = items.map((item: any) => {
-        const product = productMap.get(item.productId);
+        const product = productMap.get(item.productService);
         const productName = product?.nameEnglish || 'Unknown Product';
         
         return [
