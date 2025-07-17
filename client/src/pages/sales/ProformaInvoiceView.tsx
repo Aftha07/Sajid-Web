@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Printer, Edit } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useToast } from "@/hooks/use-toast";
-import type { ProformaInvoice } from "@shared/schema";
+import type { ProformaInvoice, Product } from "@shared/schema";
 
 interface Customer {
   id: string;
@@ -26,7 +26,16 @@ export function ProformaInvoiceView() {
     enabled: !!id,
   });
 
+  const { data: products = [] } = useQuery<Product[]>({
+    queryKey: ["/api/products"],
+  });
+
   const customer = proformaInvoice?.customer;
+
+  const getProductName = (productId: string) => {
+    const product = products.find(p => p.id === productId);
+    return product ? product.name : productId;
+  };
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-GB');
@@ -218,7 +227,7 @@ export function ProformaInvoiceView() {
                     <tbody>
                       {proformaInvoice.items?.map((item: any, index: number) => (
                         <tr key={index} className="border-b">
-                          <td className="py-2 px-2 text-sm">{item.productService}</td>
+                          <td className="py-2 px-2 text-sm">{getProductName(item.productService)}</td>
                           <td className="py-2 px-2 text-sm">{item.description}</td>
                           <td className="py-2 px-2 text-sm text-right">{item.qty}</td>
                           <td className="py-2 px-2 text-sm text-right">{formatAmount(item.unitPrice)}</td>
@@ -264,13 +273,35 @@ export function ProformaInvoiceView() {
                   <CardTitle>{t('Attachments')}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-2">
-                    {proformaInvoice.attachments.map((attachment: any, index: number) => (
-                      <div key={index} className="flex items-center space-x-2 p-2 bg-gray-50 rounded">
-                        <span className="text-sm text-gray-600">{attachment.originalName}</span>
-                        <span className="text-xs text-gray-400">({(attachment.size / 1024).toFixed(1)} KB)</span>
-                      </div>
-                    ))}
+                  <div className="space-y-4">
+                    {proformaInvoice.attachments.map((attachment: any, index: number) => {
+                      const isImage = attachment.originalName && /\.(jpg|jpeg|png|gif|bmp|webp)$/i.test(attachment.originalName);
+                      
+                      return (
+                        <div key={index} className="border rounded-lg p-4">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-sm font-medium text-gray-700">{attachment.originalName}</span>
+                            <span className="text-xs text-gray-400">({(attachment.size / 1024).toFixed(1)} KB)</span>
+                          </div>
+                          {isImage ? (
+                            <div className="mt-2">
+                              <img 
+                                src={`/uploads/${attachment.filename}`} 
+                                alt={attachment.originalName}
+                                className="max-w-full h-auto max-h-96 rounded border"
+                                style={{ objectFit: 'contain' }}
+                              />
+                            </div>
+                          ) : (
+                            <div className="mt-2 p-3 bg-gray-50 rounded text-center">
+                              <span className="text-sm text-gray-600">
+                                {attachment.originalName}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </CardContent>
               </Card>
