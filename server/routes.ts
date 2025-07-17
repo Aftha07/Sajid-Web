@@ -1087,10 +1087,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const tableData = items.map((item: any) => {
         const product = productMap.get(item.productId);
         const productName = product?.nameEnglish || 'Unknown Product';
-        const cleanDescription = item.description?.replace(`${productName} - `, '') || productName;
         
         return [
-          cleanDescription,
+          productName,
           item.qty || 0,
           parseFloat(item.unitPrice || '0').toFixed(2),
           `${item.discountPercent || 0}%`,
@@ -1101,7 +1100,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       autoTable(doc, {
-        head: [['Description', 'Qty', 'Unit Price', 'Discount %', 'Vat %', 'Vat Value', 'Amount']],
+        head: [['Product', 'Qty', 'Unit Price', 'Discount %', 'Vat %', 'Vat Value', 'Amount']],
         body: tableData,
         startY: 140,
         styles: {
