@@ -168,6 +168,12 @@ Changelog:
   - Fixed critical database query issue: Added termsAndConditions, notes, and attachments fields to getProformaInvoices() API endpoint
   - Resolved data retrieval problem where terms, notes, and attachments were stored in database but not returned by API
   - Print function now correctly displays all proforma invoice details including terms, conditions, notes, and attachments
+  - Enhanced quotation list print functionality with same comprehensive features as proforma invoices:
+    - Added detailed individual quotation printing with complete company header, customer details, itemized products, and totals
+    - Implemented proper HTML tag removal and text cleanup for terms and conditions and notes
+    - Added image embedding capability for attachment display in PDFs (shows actual images instead of filenames)
+    - Enhanced PDF formatting with proper spacing, page breaks, and error handling
+    - Added loadImageAsBase64 helper function for converting images to base64 for PDF embedding
 ```
 
 ## User Preferences

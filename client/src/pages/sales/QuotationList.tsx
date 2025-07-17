@@ -178,6 +178,38 @@ export default function QuotationList() {
     }).format(numericAmount || 0);
   };
 
+  // Format amount for PDF (numeric only)
+  const formatAmountForPDF = (amount: string | number) => {
+    const numAmount = typeof amount === 'string' ? parseFloat(amount) : amount;
+    return numAmount.toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  };
+
+  // Convert image to base64 for PDF embedding
+  const loadImageAsBase64 = (imageUrl: string): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0);
+          const dataURL = canvas.toDataURL('image/jpeg', 0.8);
+          resolve(dataURL);
+        } else {
+          reject(new Error('Failed to get canvas context'));
+        }
+      };
+      img.onerror = () => reject(new Error('Failed to load image'));
+      img.src = imageUrl;
+    });
+  };
+
   const handleClearFilters = () => {
     setCustomerFilter("All");
     setIssueDateFrom("");
@@ -279,80 +311,265 @@ export default function QuotationList() {
     });
   };
 
-  const handlePrintQuotationList = () => {
-    const doc = new jsPDF();
-    
-    doc.setFontSize(16);
-    doc.text('Quotation List', 14, 22);
-    
-    doc.setFontSize(10);
-    doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 14, 30);
-
-    const pdfData = quotations.map((quotation, index) => {
-      const customer = customers.find(c => c.id === quotation.customerId);
-      return [
-        index + 1,
-        quotation.referenceId,
-        customer?.customerName || 'Unknown Customer',
-        formatDate(quotation.issueDate),
-        formatDate(quotation.dueDate),
-        quotation.status,
-        quotation.discount + '%',
-        quotation.vatPercent + '%',
-        formatAmount(quotation.totalAmount)
-      ];
-    });
-
-    autoTable(doc, {
-      head: [[
-        '#',
-        'Reference ID',
-        'Customer Name',
-        'Issue Date',
-        'Due Date',
-        'Status',
-        'Discount',
-        'VAT',
-        'Total Amount'
-      ]],
-      body: pdfData,
-      startY: 35,
-      styles: {
-        fontSize: 8,
-        cellPadding: 2,
-      },
-      headStyles: {
-        fillColor: [20, 184, 166],
-        textColor: 255,
-      },
-      alternateRowStyles: {
-        fillColor: [245, 245, 245],
-      },
-    });
-
-    // Generate PDF blob and open in new tab for printing
-    const pdfBlob = doc.output('blob');
-    const pdfUrl = URL.createObjectURL(pdfBlob);
-    
-    const newTab = window.open(pdfUrl, '_blank');
-    if (newTab) {
-      newTab.focus();
+  // Handle print list - Print detailed individual quotations
+  const handlePrintQuotationList = async () => {
+    try {
       toast({
-        title: "Success",
-        description: "Quotation list opened for printing",
+        title: "Processing",
+        description: "Generating detailed quotations for printing...",
       });
-    } else {
+
+      const doc = new jsPDF();
+      let isFirstPage = true;
+
+      // Process each quotation
+      for (const quotation of quotations) {
+        if (!isFirstPage) {
+          doc.addPage();
+        }
+        isFirstPage = false;
+
+        const customer = customers.find(c => c.id === quotation.customerId);
+        
+        // Company Header
+        doc.setFontSize(18);
+        doc.text('Quotation', 105, 20, { align: 'center' });
+        
+        doc.setFontSize(12);
+        doc.text('Name: Second Support for General Cont. Est', 20, 35);
+        doc.text('Vat Registration Number: 310183997800003', 20, 45);
+        doc.text('Address: P.O. Box 2017 – Al-Jubail 31951 King Khaled Bin', 20, 55);
+        doc.text('Abdulaziz St, Kingdom of Saudi Arabia', 20, 65);
+        doc.text('Commercial number: 2055133472', 20, 75);
+
+        // Quotation and Customer Information
+        doc.setFontSize(10);
+        doc.text('Reference ID:', 20, 95);
+        doc.text(quotation.referenceId, 70, 95);
+        doc.text('Customer:', 120, 95);
+        doc.text(customer?.customerName || 'Unknown Customer', 150, 95);
+
+        doc.text('Description:', 20, 105);
+        doc.text(quotation.description || '', 70, 105);
+
+        doc.text('Issue Date:', 20, 115);
+        doc.text(formatDate(quotation.issueDate), 70, 115);
+        doc.text('Phone:', 120, 115);
+        doc.text(customer?.phone || '', 150, 115);
+
+        doc.text('Due Date:', 20, 125);
+        doc.text(formatDate(quotation.dueDate), 70, 125);
+
+        // Items Table
+        const items = quotation.items || [];
+        const tableData = items.map((item: any) => [
+          item.description || '',
+          item.qty || 0,
+          formatAmountForPDF(item.unitPrice || 0),
+          `${item.discountPercent || 0}%`,
+          `${item.vatPercent || 15}%`,
+          formatAmountForPDF(item.vatValue || 0),
+          formatAmountForPDF(item.amount || 0)
+        ]);
+
+        autoTable(doc, {
+          head: [['Description', 'Qty', 'Unit Price', 'Discount %', 'Vat %', 'Vat Value', 'Amount']],
+          body: tableData,
+          startY: 140,
+          styles: {
+            fontSize: 8,
+            cellPadding: 2,
+          },
+          headStyles: {
+            fillColor: [20, 184, 166],
+            textColor: 255,
+          },
+          alternateRowStyles: {
+            fillColor: [245, 245, 245],
+          },
+        });
+
+        // Totals
+        const finalY = (doc as any).lastAutoTable.finalY + 20;
+        doc.setFont('helvetica', 'bold');
+        doc.text('Gross:', 140, finalY);
+        doc.setFont('helvetica', 'normal');
+        doc.text(formatAmountForPDF(quotation.subtotal), 180, finalY);
+
+        doc.setFont('helvetica', 'bold');
+        doc.text('Total Vat:', 140, finalY + 10);
+        doc.setFont('helvetica', 'normal');
+        doc.text(formatAmountForPDF(quotation.vatAmount), 180, finalY + 10);
+
+        doc.setFont('helvetica', 'bold');
+        doc.text('Total Amount:', 140, finalY + 20);
+        doc.setFont('helvetica', 'normal');
+        doc.text(formatAmountForPDF(quotation.totalAmount), 180, finalY + 20);
+
+        // Payment Information
+        doc.setFont('helvetica', 'bold');
+        doc.text('Payment Information:', 20, finalY + 40);
+        doc.setFont('helvetica', 'normal');
+        doc.text('Bank Name: SNB', 20, finalY + 50);
+        doc.text('Account Name: Second Support For General Contracting', 20, finalY + 60);
+        doc.text('IBAN: SA2410000001700000253107', 20, finalY + 70);
+
+        // Terms and Conditions
+        let currentY = finalY + 90;
+        const termsAndConditions = quotation.termsAndConditions || (quotation as any).terms_and_conditions;
+
+        if (termsAndConditions && termsAndConditions.trim()) {
+          // Check if we need a new page
+          if (currentY > 250) {
+            doc.addPage();
+            currentY = 20;
+          }
+          
+          doc.setFont('helvetica', 'bold');
+          doc.text('Terms and Conditions', 20, currentY);
+          doc.setFont('helvetica', 'normal');
+          // Remove HTML tags and clean up text
+          const termsText = termsAndConditions
+            .replace(/<[^>]*>/g, '') // Remove HTML tags
+            .replace(/&nbsp;/g, ' ') // Replace non-breaking spaces
+            .replace(/\s+/g, ' ') // Replace multiple spaces with single space
+            .trim(); // Remove leading/trailing spaces
+          
+          if (termsText) {
+            const termsLines = doc.splitTextToSize(termsText, 170);
+            doc.text(termsLines, 20, currentY + 10);
+            currentY += 10 + (termsLines.length * 7);
+          }
+        }
+
+        // Notes
+        const notes = quotation.notes || (quotation as any).notes;
+
+        if (notes && notes.trim()) {
+          currentY += 15;
+          
+          // Check if we need a new page
+          if (currentY > 250) {
+            doc.addPage();
+            currentY = 20;
+          }
+          
+          doc.setFont('helvetica', 'bold');
+          doc.text('Notes', 20, currentY);
+          doc.setFont('helvetica', 'normal');
+          // Remove HTML tags and clean up text
+          const notesText = notes
+            .replace(/<[^>]*>/g, '') // Remove HTML tags
+            .replace(/&nbsp;/g, ' ') // Replace non-breaking spaces
+            .replace(/\s+/g, ' ') // Replace multiple spaces with single space
+            .trim(); // Remove leading/trailing spaces
+          
+          if (notesText) {
+            const notesLines = doc.splitTextToSize(notesText, 170);
+            doc.text(notesLines, 20, currentY + 10);
+            currentY += 10 + (notesLines.length * 7);
+          }
+        }
+
+        // Attachments
+        const attachments = quotation.attachments || (quotation as any).attachments;
+
+        if (attachments && attachments.length > 0) {
+          currentY += 15;
+          
+          // Check if we need a new page
+          if (currentY > 200) {
+            doc.addPage();
+            currentY = 20;
+          }
+          
+          doc.setFont('helvetica', 'bold');
+          doc.text('Attachments', 20, currentY);
+          doc.setFont('helvetica', 'normal');
+          currentY += 15;
+          
+          for (let i = 0; i < attachments.length; i++) {
+            const attachment = attachments[i];
+            
+            // Check if we need a new page for each attachment
+            if (currentY > 200) {
+              doc.addPage();
+              currentY = 20;
+            }
+            
+            try {
+              // Try to embed the image if it's an image file
+              if (attachment.mimetype && attachment.mimetype.startsWith('image/')) {
+                doc.text(`${i + 1}. ${attachment.originalName || attachment.filename}`, 20, currentY);
+                currentY += 10;
+                
+                try {
+                  // Load and embed the actual image
+                  const imageUrl = `${window.location.origin}${attachment.path}`;
+                  const base64Image = await loadImageAsBase64(imageUrl);
+                  
+                  // Check if we have space for the image
+                  if (currentY > 150) {
+                    doc.addPage();
+                    currentY = 20;
+                  }
+                  
+                  // Add the image to the PDF
+                  doc.addImage(base64Image, 'JPEG', 20, currentY, 80, 60); // width: 80, height: 60
+                  currentY += 70;
+                } catch (imageError) {
+                  console.error('Error loading image:', imageError);
+                  doc.setFontSize(8);
+                  doc.text(`   (Image could not be loaded)`, 25, currentY);
+                  doc.setFontSize(10);
+                  currentY += 10;
+                }
+              } else {
+                // For non-image files, just show the filename
+                doc.text(`${i + 1}. ${attachment.originalName || attachment.filename}`, 20, currentY);
+                currentY += 10;
+              }
+            } catch (error) {
+              console.error('Error processing attachment:', error);
+              doc.text(`${i + 1}. ${attachment.originalName || attachment.filename}`, 20, currentY);
+              currentY += 10;
+            }
+          }
+        }
+      }
+
+      // Generate PDF blob and open in new tab for printing
+      const pdfBlob = doc.output('blob');
+      const pdfUrl = URL.createObjectURL(pdfBlob);
+      
+      const newTab = window.open(pdfUrl, '_blank');
+      if (newTab) {
+        newTab.focus();
+        toast({
+          title: "Success",
+          description: "Detailed quotations opened for printing",
+        });
+      } else {
+        toast({
+          title: "Info",
+          description: "Please allow pop-ups to print the quotations",
+          variant: "default",
+        });
+      }
+
+      // Clean up URL after a delay
+      setTimeout(() => {
+        URL.revokeObjectURL(pdfUrl);
+      }, 5000);
+
+    } catch (error) {
+      console.error('Print error:', error);
       toast({
-        title: "Info",
-        description: "Please allow pop-ups to print the quotation list",
-        variant: "default",
+        title: "Error",
+        description: "Failed to generate quotations for printing",
+        variant: "destructive",
       });
     }
-
-    // Clean up URL after a delay
-    setTimeout(() => {
-      URL.revokeObjectURL(pdfUrl);
-    }, 5000);
   };
 
   // Print individual quotation - optimized for speed
