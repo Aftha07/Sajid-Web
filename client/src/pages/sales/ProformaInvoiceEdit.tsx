@@ -231,9 +231,11 @@ export function ProformaInvoiceEdit() {
   // Update mutation for saving changes
   const updateMutation = useMutation({
     mutationFn: async (data: ProformaInvoiceFormData) => {
-      const formData = new FormData();
-      formData.append('data', JSON.stringify({
+      const requestData = {
         ...data,
+        // Ensure dates are properly formatted
+        issueDate: data.issueDate instanceof Date ? data.issueDate.toISOString() : data.issueDate,
+        dueDate: data.dueDate instanceof Date ? data.dueDate.toISOString() : data.dueDate,
         termsAndConditions: termsContent,
         notes: notesContent,
         attachments: attachments.map(att => ({
@@ -243,12 +245,9 @@ export function ProformaInvoiceEdit() {
           size: att.size,
           mimetype: att.mimetype
         }))
-      }));
+      };
       
-      return apiRequest(`/api/proforma-invoices/${id}`, {
-        method: 'PUT',
-        body: formData,
-      });
+      return apiRequest('PUT', `/api/proforma-invoices/${id}`, requestData);
     },
     onSuccess: () => {
       toast({
