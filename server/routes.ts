@@ -1006,7 +1006,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put('/api/proforma-invoices/:id', requireAuth, async (req: any, res) => {
     try {
-      const proformaInvoice = await storage.updateProformaInvoice(req.params.id, req.body);
+      const proformaInvoiceData = {
+        ...req.body,
+        // Ensure dates are properly converted to Date objects
+        issueDate: req.body.issueDate ? new Date(req.body.issueDate) : undefined,
+        dueDate: req.body.dueDate ? new Date(req.body.dueDate) : undefined,
+      };
+      
+      const proformaInvoice = await storage.updateProformaInvoice(req.params.id, proformaInvoiceData);
       res.json(proformaInvoice);
     } catch (error) {
       console.error("Error updating proforma invoice:", error);

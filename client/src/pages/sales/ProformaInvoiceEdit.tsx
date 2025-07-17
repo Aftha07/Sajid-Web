@@ -233,9 +233,6 @@ export function ProformaInvoiceEdit() {
     mutationFn: async (data: ProformaInvoiceFormData) => {
       const requestData = {
         ...data,
-        // Ensure dates are properly formatted
-        issueDate: data.issueDate instanceof Date ? data.issueDate.toISOString() : data.issueDate,
-        dueDate: data.dueDate instanceof Date ? data.dueDate.toISOString() : data.dueDate,
         termsAndConditions: termsContent,
         notes: notesContent,
         attachments: attachments.map(att => ({
