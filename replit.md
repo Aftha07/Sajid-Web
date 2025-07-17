@@ -190,6 +190,14 @@ Changelog:
     - Customer details sidebar with full contact information
     - Financial summary with proper formatting and totals
     - Consistent styling and behavior with quotation system
+  - Fixed critical data display issues in both quotation and proforma invoice views:
+    - Enhanced getProformaInvoice database method to include customer details with proper joins
+    - Added missing dueDate field to proforma_invoices table schema and database
+    - Fixed Product/Service column to display actual product names instead of system IDs
+    - Updated product name lookup to use nameEnglish field from products table
+    - Enhanced attachment display to show actual images instead of filename text
+    - Added proper image preview functionality with responsive sizing
+    - Applied consistent improvements to both QuotationView and ProformaInvoiceView
 ```
 
 ## User Preferences
