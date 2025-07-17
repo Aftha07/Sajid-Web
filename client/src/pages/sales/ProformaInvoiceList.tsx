@@ -131,81 +131,69 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
     return filteredProformaInvoices.slice(0, parseInt(entriesPerPage));
   }, [filteredProformaInvoices, entriesPerPage]);
 
-  const handleDelete = useCallback((id: string) => {
-    deleteProformaInvoiceMutation.mutate(id);
-  }, [deleteProformaInvoiceMutation]);
-
-  const handleView = useCallback(async (id: string) => {
-    try {
-      // Navigate to view page - assuming we'll create a view page later
-      window.location.href = `/sales/proforma-invoices/${id}/view`;
-    } catch (error) {
-      console.error('Error viewing proforma invoice:', error);
-      toast({
-        title: t('Error'),
-        description: t('Failed to view proforma invoice'),
-        variant: 'destructive',
-      });
+  const handleDelete = useCallback((id: string, referenceId: string) => {
+    if (window.confirm(t(`Are you sure you want to delete proforma invoice ${referenceId}?`))) {
+      deleteProformaInvoiceMutation.mutate(id);
     }
-  }, [t, toast]);
+  }, [deleteProformaInvoiceMutation, t]);
 
-  const handleEdit = useCallback(async (id: string) => {
+  const handleView = useCallback((id: string) => {
+    window.location.href = `/sales/proforma-invoices/${id}/view`;
+  }, []);
+
+  const handleEdit = useCallback((id: string) => {
+    window.location.href = `/sales/proforma-invoices/${id}/edit`;
+  }, []);
+
+  const handlePrint = useCallback(async (id: string, referenceId: string) => {
     try {
-      // Navigate to edit page - assuming we'll create an edit page later
-      window.location.href = `/sales/proforma-invoices/${id}/edit`;
-    } catch (error) {
-      console.error('Error editing proforma invoice:', error);
+      // Show immediate feedback
       toast({
-        title: t('Error'),
-        description: t('Failed to edit proforma invoice'),
-        variant: 'destructive',
-      });
-    }
-  }, [t, toast]);
-
-  const handlePrint = useCallback(async (id: string) => {
-    try {
-      // Make API call to generate PDF with proper authentication
-      const response = await fetch(`/api/proforma-invoices/${id}/print`, {
-        method: 'GET',
-        credentials: 'include', // Include cookies for authentication
-        headers: {
-          'Accept': 'application/pdf',
-        },
+        title: t("Processing"),
+        description: t("Opening proforma invoice for printing..."),
       });
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Failed to generate PDF: ${errorText}`);
+      // Direct approach - open PDF URL in new tab for immediate printing
+      const pdfUrl = `/api/proforma-invoices/${id}/print`;
+      const newTab = window.open(pdfUrl, '_blank');
+      
+      if (newTab) {
+        newTab.focus();
+        toast({
+          title: t("Success"),
+          description: t("Proforma invoice") + ` ${referenceId} ` + t("opened for printing"),
+        });
+      } else {
+        // Fallback - download if pop-up blocked
+        const response = await fetch(pdfUrl);
+        if (response.ok) {
+          const blob = await response.blob();
+          const url = URL.createObjectURL(blob);
+          
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `proforma-invoice-${referenceId}.pdf`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          
+          toast({
+            title: t("Downloaded"),
+            description: t("Proforma invoice") + ` ${referenceId} ` + t("downloaded - please print from your PDF viewer"),
+          });
+        } else {
+          throw new Error('Failed to generate PDF');
+        }
       }
-
-      // Get the PDF blob
-      const blob = await response.blob();
       
-      // Create a temporary URL for the blob
-      const url = window.URL.createObjectURL(blob);
-      
-      // Create a temporary anchor element and trigger download
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `proforma-invoice-${id}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      
-      // Clean up
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
-
-      toast({
-        title: t('Success'),
-        description: t('Proforma invoice downloaded successfully'),
-      });
     } catch (error) {
-      console.error('Error printing proforma invoice:', error);
+      console.error('Print error:', error);
       toast({
-        title: t('Error'),
-        description: t('Failed to download proforma invoice PDF'),
-        variant: 'destructive',
+        title: t("Error"),
+        description: t("Failed to print proforma invoice") + `: ${error.message}`,
+        variant: "destructive",
       });
     }
   }, [t, toast]);
@@ -888,7 +876,7 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => handlePrint(invoice.id)}
+                                onClick={() => handlePrint(invoice.id, invoice.referenceId)}
                                 className="h-8 w-8 p-0"
                                 title={t('Print')}
                               >
@@ -915,7 +903,7 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
                                   <AlertDialogFooter>
                                     <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                                     <AlertDialogAction 
-                                      onClick={() => handleDelete(invoice.id)}
+                                      onClick={() => handleDelete(invoice.id, invoice.referenceId)}
                                       className="bg-red-600 hover:bg-red-700"
                                     >
                                       {t('Delete')}

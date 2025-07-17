@@ -174,6 +174,13 @@ Changelog:
     - Added image embedding capability for attachment display in PDFs (shows actual images instead of filenames)
     - Enhanced PDF formatting with proper spacing, page breaks, and error handling
     - Added loadImageAsBase64 helper function for converting images to base64 for PDF embedding
+- July 17, 2025. Enhanced proforma invoice list functionality to match quotation system behavior:
+  - Updated handleView function to directly navigate to view page without try-catch wrapper
+  - Updated handleEdit function to directly navigate to edit page without try-catch wrapper
+  - Enhanced handlePrint function to match quotation print behavior with immediate feedback and fallback options
+  - Added referenceId parameter to handlePrint function for better user feedback
+  - Enhanced handleDelete function to show confirmation dialog with referenceId reference
+  - Updated all action button calls to include referenceId parameter for consistency
 ```
 
 ## User Preferences
