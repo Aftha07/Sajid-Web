@@ -34,7 +34,7 @@ export function ProformaInvoiceView() {
 
   const getProductName = (productId: string) => {
     const product = products.find(p => p.id === productId);
-    return product ? product.name : productId;
+    return product ? product.nameEnglish : productId;
   };
 
   const formatDate = (dateString: string) => {
