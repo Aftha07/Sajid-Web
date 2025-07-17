@@ -12,13 +12,16 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { apiRequest } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { Sidebar } from "@/components/Sidebar";
-import { Plus, Search, Filter, Copy, FileDown, Printer, MoreHorizontal, Pencil, Trash2, Eye, FileText } from "lucide-react";
+import { Plus, Search, Filter, Copy, FileDown, Printer, MoreHorizontal, Pencil, Trash2, Eye, FileText, ChevronDown, ChevronUp, CalendarIcon } from "lucide-react";
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { format } from 'date-fns';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import type { ProformaInvoice } from "@shared/schema";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { cn } from "@/lib/utils";
+import type { ProformaInvoice, Customer } from "@shared/schema";
 
 interface ProformaInvoiceListProps {
   onLogout: () => void;
@@ -32,6 +35,14 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [entriesPerPage, setEntriesPerPage] = useState("10");
+  
+  // Filter state
+  const [isFilterExpanded, setIsFilterExpanded] = useState(false);
+  const [customerFilter, setCustomerFilter] = useState("all");
+  const [issueDateFrom, setIssueDateFrom] = useState<Date | undefined>(undefined);
+  const [issueDateTo, setIssueDateTo] = useState<Date | undefined>(undefined);
+  const [amountFrom, setAmountFrom] = useState("");
+  const [amountTo, setAmountTo] = useState("");
 
   const { data: proformaInvoices = [], isLoading } = useQuery<ProformaInvoice[]>({
     queryKey: ["/api/proforma-invoices"],
@@ -40,6 +51,14 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
     cacheTime: 15 * 60 * 1000, // 15 minutes
     refetchOnWindowFocus: false,
     refetchOnMount: false,
+  });
+
+  const { data: customers = [] } = useQuery<Customer[]>({
+    queryKey: ["/api/customers"],
+    retry: false,
+    staleTime: 10 * 60 * 1000, // 10 minutes
+    cacheTime: 30 * 60 * 1000, // 30 minutes
+    refetchOnWindowFocus: false,
   });
 
   // Prefetch data needed for create page to eliminate loading time
@@ -123,9 +142,19 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
       
       const matchesStatus = statusFilter === "all" || invoice.status === statusFilter;
       
-      return matchesSearch && matchesStatus;
+      const matchesCustomer = customerFilter === "all" || invoice.customerId === customerFilter;
+      
+      const invoiceDate = new Date(invoice.issueDate);
+      const matchesDateFrom = !issueDateFrom || invoiceDate >= issueDateFrom;
+      const matchesDateTo = !issueDateTo || invoiceDate <= issueDateTo;
+      
+      const amount = parseFloat(invoice.totalAmount || '0');
+      const matchesAmountFrom = !amountFrom || amount >= parseFloat(amountFrom);
+      const matchesAmountTo = !amountTo || amount <= parseFloat(amountTo);
+      
+      return matchesSearch && matchesStatus && matchesCustomer && matchesDateFrom && matchesDateTo && matchesAmountFrom && matchesAmountTo;
     });
-  }, [proformaInvoices, searchTerm, statusFilter]);
+  }, [proformaInvoices, searchTerm, statusFilter, customerFilter, issueDateFrom, issueDateTo, amountFrom, amountTo]);
 
   const paginatedProformaInvoices = useMemo(() => {
     return filteredProformaInvoices.slice(0, parseInt(entriesPerPage));
@@ -298,13 +327,22 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
     });
   };
 
-  // Get customers data for display
-  const { data: customers = [] } = useQuery({
-    queryKey: ["/api/customers"],
-    staleTime: 10 * 60 * 1000, // 10 minutes
-    cacheTime: 30 * 60 * 1000, // 30 minutes
-    refetchOnWindowFocus: false,
-  });
+  // Filter handler functions
+  const handleResetFilters = () => {
+    setCustomerFilter("all");
+    setIssueDateFrom(undefined);
+    setIssueDateTo(undefined);
+    setAmountFrom("");
+    setAmountTo("");
+  };
+
+  const handleApplyFilters = () => {
+    // The filters are applied in the filteredProformaInvoices useMemo
+    toast({
+      title: t("Success"),
+      description: t("Filters applied successfully"),
+    });
+  };
 
   // Handle Excel download
   const handleDownloadExcel = () => {
@@ -749,18 +787,139 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
 
             <CardContent>
               {/* Filter Section */}
-              <div className="bg-teal-600 text-white p-4 rounded-lg mb-6">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Filter className="w-4 h-4" />
-                    <span className="font-medium">{t('Filter')}</span>
+              <div className="bg-teal-600 text-white rounded-lg mb-6">
+                <div 
+                  className="p-4 cursor-pointer"
+                  onClick={() => setIsFilterExpanded(!isFilterExpanded)}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Filter className="w-4 h-4" />
+                      <span className="font-medium">{t('Filter')}</span>
+                    </div>
+                    {isFilterExpanded ? (
+                      <ChevronUp className="w-4 h-4 text-white/80 hover:text-white" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 text-white/80 hover:text-white" />
+                    )}
                   </div>
-                  <button className="text-white/80 hover:text-white">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                    </svg>
-                  </button>
                 </div>
+                
+                {isFilterExpanded && (
+                  <div className="px-4 pb-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      {/* Customer Filter */}
+                      <div>
+                        <label className="block text-sm font-medium mb-2">{t('Customer')}</label>
+                        <Select value={customerFilter} onValueChange={setCustomerFilter}>
+                          <SelectTrigger className="w-full bg-white text-gray-900">
+                            <SelectValue placeholder={t('All')} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">{t('All')}</SelectItem>
+                            {customers.map((customer) => (
+                              <SelectItem key={customer.id} value={customer.id}>
+                                {customer.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      
+                      {/* Issue Date Range */}
+                      <div className="md:col-span-2">
+                        <label className="block text-sm font-medium mb-2">{t('Issue Date')}</label>
+                        <div className="flex gap-2">
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <Button
+                                variant="outline"
+                                className={cn(
+                                  "w-full justify-start text-left font-normal bg-white text-gray-900",
+                                  !issueDateFrom && "text-muted-foreground"
+                                )}
+                              >
+                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                {issueDateFrom ? format(issueDateFrom, "dd-MM-yyyy") : <span>{t('dd-mm-yyyy')}</span>}
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0">
+                              <Calendar
+                                mode="single"
+                                selected={issueDateFrom}
+                                onSelect={setIssueDateFrom}
+                                initialFocus
+                              />
+                            </PopoverContent>
+                          </Popover>
+                          
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <Button
+                                variant="outline"
+                                className={cn(
+                                  "w-full justify-start text-left font-normal bg-white text-gray-900",
+                                  !issueDateTo && "text-muted-foreground"
+                                )}
+                              >
+                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                {issueDateTo ? format(issueDateTo, "dd-MM-yyyy") : <span>{t('dd-mm-yyyy')}</span>}
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0">
+                              <Calendar
+                                mode="single"
+                                selected={issueDateTo}
+                                onSelect={setIssueDateTo}
+                                initialFocus
+                              />
+                            </PopoverContent>
+                          </Popover>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                      {/* Amount Range */}
+                      <div>
+                        <label className="block text-sm font-medium mb-2">{t('Amount')}</label>
+                        <div className="flex gap-2">
+                          <Input
+                            type="number"
+                            placeholder={t('from')}
+                            value={amountFrom}
+                            onChange={(e) => setAmountFrom(e.target.value)}
+                            className="bg-white text-gray-900"
+                          />
+                          <Input
+                            type="number"
+                            placeholder={t('to')}
+                            value={amountTo}
+                            onChange={(e) => setAmountTo(e.target.value)}
+                            className="bg-white text-gray-900"
+                          />
+                        </div>
+                      </div>
+                      
+                      {/* Action Buttons */}
+                      <div className="md:col-span-2 flex items-end justify-start gap-2">
+                        <Button
+                          variant="outline"
+                          className="bg-white text-teal-600 hover:bg-gray-50 border-white"
+                          onClick={handleResetFilters}
+                        >
+                          {t('Reset')}
+                        </Button>
+                        <Button
+                          className="bg-orange-500 hover:bg-orange-600 text-white"
+                          onClick={handleApplyFilters}
+                        >
+                          {t('Submit')}
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Controls */}
