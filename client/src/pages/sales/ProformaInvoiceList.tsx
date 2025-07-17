@@ -819,7 +819,7 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
                             <SelectItem value="all">{t('All')}</SelectItem>
                             {customers.map((customer) => (
                               <SelectItem key={customer.id} value={customer.id}>
-                                {customer.name}
+                                {customer.customerName}
                               </SelectItem>
                             ))}
                           </SelectContent>
