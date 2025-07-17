@@ -23,12 +23,13 @@ import { useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { insertInvoiceSchema } from "@shared/schema";
-import type { Customer } from "@shared/schema";
+import type { Customer, Product } from "@shared/schema";
 import { z } from "zod";
 
 const invoiceFormSchema = insertInvoiceSchema.extend({
   items: z.array(z.object({
     product: z.string().min(1, "Product is required"),
+    productService: z.string().optional(), // Store product ID
     qty: z.number().min(0.01, "Quantity must be greater than 0"),
     unitPrice: z.string().min(1, "Unit price is required"),
     vatPercent: z.string().default("15"),
@@ -63,6 +64,11 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
     retry: false,
   });
 
+  const { data: products = [] } = useQuery<Product[]>({
+    queryKey: ["/api/products"],
+    retry: false,
+  });
+
   const { data: nextReference } = useQuery<{ reference: string }>({
     queryKey: ["/api/invoices/next-reference"],
     retry: false,
@@ -84,6 +90,7 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
       items: [
         {
           product: "",
+          productService: "",
           qty: 1,
           unitPrice: "0",
           vatPercent: "15",
@@ -163,6 +170,23 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
     form.setValue("totalAmount", total.toFixed(2), { shouldValidate: false, shouldDirty: false });
   }, [form]);
 
+  // Handle product selection
+  const handleProductSelect = useCallback((productId: string, itemIndex: number) => {
+    const product = products.find(p => p.id === productId);
+    if (product) {
+      // Set the unit price from the product's selling price
+      form.setValue(`items.${itemIndex}.unitPrice`, product.sellingPrice || "0");
+      
+      // Extract VAT percentage from tax field (e.g., "Vat 15%" -> "15")
+      const vatMatch = product.tax?.match(/(\d+)%/);
+      const vatPercent = vatMatch ? vatMatch[1] : "15";
+      form.setValue(`items.${itemIndex}.vatPercent`, vatPercent);
+      
+      // Trigger calculation
+      setTimeout(() => calculateTotals(), 100);
+    }
+  }, [products, form, calculateTotals]);
+
   // Watch for specific field changes and recalculate
   const watchedItems = form.watch("items");
   const watchedDiscountPercent = form.watch("discountPercent");
@@ -210,6 +234,7 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
   const addItem = () => {
     append({
       product: "",
+      productService: "",
       qty: 1,
       unitPrice: "0",
       vatPercent: "15",
@@ -490,12 +515,34 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
                               <td className="py-2 px-2">
                                 <FormField
                                   control={form.control}
-                                  name={`items.${index}.product`}
+                                  name={`items.${index}.productService`}
                                   render={({ field }) => (
                                     <FormItem>
-                                      <FormControl>
-                                        <Input {...field} placeholder={t('Enter product/service')} />
-                                      </FormControl>
+                                      <Select 
+                                        value={field.value} 
+                                        onValueChange={(value) => {
+                                          field.onChange(value);
+                                          handleProductSelect(value, index);
+                                          // Also set the product description
+                                          const product = products.find(p => p.id === value);
+                                          if (product) {
+                                            form.setValue(`items.${index}.product`, product.nameEnglish);
+                                          }
+                                        }}
+                                      >
+                                        <FormControl>
+                                          <SelectTrigger>
+                                            <SelectValue placeholder={t('Select product/service')} />
+                                          </SelectTrigger>
+                                        </FormControl>
+                                        <SelectContent>
+                                          {products.map((product) => (
+                                            <SelectItem key={product.id} value={product.id}>
+                                              {product.nameEnglish} {product.productId && `(${product.productId})`}
+                                            </SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
                                     </FormItem>
                                   )}
                                 />
@@ -510,7 +557,10 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
                                         <Input
                                           type="number"
                                           {...field}
-                                          onChange={(e) => field.onChange(Number(e.target.value))}
+                                          onChange={(e) => {
+                                            field.onChange(Number(e.target.value));
+                                            setTimeout(() => calculateTotals(), 100);
+                                          }}
                                           min="0"
                                           step="0.01"
                                         />
@@ -526,7 +576,14 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
                                   render={({ field }) => (
                                     <FormItem>
                                       <FormControl>
-                                        <Input {...field} placeholder="0" />
+                                        <Input 
+                                          {...field} 
+                                          placeholder="0"
+                                          onChange={(e) => {
+                                            field.onChange(e);
+                                            setTimeout(() => calculateTotals(), 100);
+                                          }}
+                                        />
                                       </FormControl>
                                     </FormItem>
                                   )}
@@ -539,7 +596,14 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
                                   render={({ field }) => (
                                     <FormItem>
                                       <FormControl>
-                                        <Input {...field} placeholder="15" />
+                                        <Input 
+                                          {...field} 
+                                          placeholder="15"
+                                          onChange={(e) => {
+                                            field.onChange(e);
+                                            setTimeout(() => calculateTotals(), 100);
+                                          }}
+                                        />
                                       </FormControl>
                                     </FormItem>
                                   )}
