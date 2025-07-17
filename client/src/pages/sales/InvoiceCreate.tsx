@@ -45,6 +45,11 @@ interface InvoiceCreateProps {
   onLogout: () => void;
 }
 
+interface AttachedFile {
+  file: File;
+  preview?: string;
+}
+
 export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
   const { t, language, isRTL } = useLanguage();
   const { toast } = useToast();
@@ -52,7 +57,7 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
   const [, setLocation] = useLocation();
 
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
-  const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
+  const [attachedFiles, setAttachedFiles] = useState<AttachedFile[]>([]);
   const [termsExpanded, setTermsExpanded] = useState(false);
   const [notesExpanded, setNotesExpanded] = useState(false);
   const [attachmentsExpanded, setAttachmentsExpanded] = useState(false);
@@ -258,9 +263,33 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
     calculateTotals();
   };
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    setAttachedFiles(prev => [...prev, ...files]);
+    
+    const filePromises = files.map(async (file) => {
+      const attachedFile: AttachedFile = { file };
+      
+      // Check if file is an image
+      if (file.type.startsWith('image/')) {
+        // Create preview URL for images
+        const reader = new FileReader();
+        const preview = await new Promise<string>((resolve) => {
+          reader.onloadend = () => resolve(reader.result as string);
+          reader.readAsDataURL(file);
+        });
+        attachedFile.preview = preview;
+      }
+      
+      return attachedFile;
+    });
+    
+    const processedFiles = await Promise.all(filePromises);
+    setAttachedFiles(prev => [...prev, ...processedFiles]);
+    
+    // Clear the input value to allow selecting the same file again
+    if (e.target) {
+      e.target.value = '';
+    }
   };
 
   const removeFile = (index: number) => {
@@ -822,15 +851,28 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
                                 <p className="text-center text-gray-500 mt-2">{t('No file chosen')}</p>
                               ) : (
                                 <div className="mt-4 space-y-2">
-                                  {attachedFiles.map((file, index) => (
+                                  {attachedFiles.map((attachedFile, index) => (
                                     <div key={index} className="flex items-center justify-between bg-gray-50 p-2 rounded">
-                                      <span className="text-sm truncate">{file.name}</span>
+                                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                                        {attachedFile.preview ? (
+                                          <img 
+                                            src={attachedFile.preview} 
+                                            alt={attachedFile.file.name}
+                                            className="w-12 h-12 object-cover rounded"
+                                          />
+                                        ) : (
+                                          <div className="w-12 h-12 bg-gray-200 rounded flex items-center justify-center">
+                                            <FileText className="w-6 h-6 text-gray-500" />
+                                          </div>
+                                        )}
+                                        <span className="text-sm truncate">{attachedFile.file.name}</span>
+                                      </div>
                                       <Button
                                         type="button"
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => removeFile(index)}
-                                        className="text-red-600 hover:text-red-700"
+                                        className="text-red-600 hover:text-red-700 ml-2"
                                       >
                                         <Trash2 className="w-4 h-4" />
                                       </Button>
