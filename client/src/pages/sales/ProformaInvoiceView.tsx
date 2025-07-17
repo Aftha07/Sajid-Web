@@ -37,6 +37,14 @@ export function ProformaInvoiceView() {
     return product ? product.nameEnglish : productId;
   };
 
+  const getCleanDescription = (description: string, productId: string) => {
+    const product = products.find(p => p.id === productId);
+    if (product && description.startsWith(product.nameEnglish + ' - ')) {
+      return description.substring(product.nameEnglish.length + 3); // Remove "ProductName - " prefix
+    }
+    return description;
+  };
+
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-GB');
   };
@@ -228,7 +236,7 @@ export function ProformaInvoiceView() {
                       {proformaInvoice.items?.map((item: any, index: number) => (
                         <tr key={index} className="border-b">
                           <td className="py-2 px-2 text-sm">{getProductName(item.productService)}</td>
-                          <td className="py-2 px-2 text-sm">{item.description}</td>
+                          <td className="py-2 px-2 text-sm">{getCleanDescription(item.description, item.productService)}</td>
                           <td className="py-2 px-2 text-sm text-right">{item.qty}</td>
                           <td className="py-2 px-2 text-sm text-right">{formatAmount(item.unitPrice)}</td>
                           <td className="py-2 px-2 text-sm text-right">{item.discountPercent?.toFixed(2) || '0.00'}%</td>
