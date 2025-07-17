@@ -1,33 +1,288 @@
-import { useParams } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useState, useEffect, useMemo, useCallback } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useForm, useFieldArray } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Save } from "lucide-react";
-import { useLanguage } from "@/contexts/LanguageContext";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Textarea } from "@/components/ui/textarea";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import type { ProformaInvoice } from "@shared/schema";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { apiRequest } from "@/lib/queryClient";
+import { ArrowLeft, Calendar as CalendarIcon, Plus, Trash2, Save, ChevronDown, Upload, X } from "lucide-react";
+import { useParams, useLocation } from "wouter";
+import { cn } from "@/lib/utils";
+import { format } from "date-fns";
+import { insertProformaInvoiceSchema } from "@shared/schema";
+import type { Customer, ProformaInvoice, Product } from "@shared/schema";
+import { z } from "zod";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
+
+const proformaInvoiceFormSchema = insertProformaInvoiceSchema.extend({
+  items: z.array(z.object({
+    productService: z.string(),
+    description: z.string(),
+    qty: z.number(),
+    unitPrice: z.number(),
+    discountPercent: z.number(),
+    vatPercent: z.number(),
+    vatValue: z.number(),
+    amount: z.number(),
+  })).min(1, "At least one item is required"),
+  termsAndConditions: z.string().optional(),
+  notes: z.string().optional(),
+});
+
+type ProformaInvoiceFormData = z.infer<typeof proformaInvoiceFormSchema>;
 
 export function ProformaInvoiceEdit() {
   const { id } = useParams();
-  const { t, isRTL } = useLanguage();
+  const { t, language, isRTL } = useLanguage();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
 
-  const { data: proformaInvoice, isLoading } = useQuery<ProformaInvoice>({
-    queryKey: ['/api/proforma-invoices', id],
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const [termsExpanded, setTermsExpanded] = useState(false);
+  const [notesExpanded, setNotesExpanded] = useState(false);
+  const [attachmentsExpanded, setAttachmentsExpanded] = useState(false);
+  const [attachments, setAttachments] = useState<any[]>([]);
+  const [termsContent, setTermsContent] = useState("");
+  const [notesContent, setNotesContent] = useState("");
+
+  // Fetch proforma invoice data
+  const { data: proformaInvoice, isLoading: proformaLoading } = useQuery<ProformaInvoice>({
+    queryKey: [`/api/proforma-invoices/${id}`],
     enabled: !!id,
   });
 
-  const handleBack = () => {
-    window.location.href = '/sales/proforma-invoices';
+  // Fetch customers
+  const { data: customers = [], isLoading: customersLoading } = useQuery<Customer[]>({
+    queryKey: ["/api/customers"],
+    staleTime: 15 * 60 * 1000,
+    cacheTime: 30 * 60 * 1000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+
+  // Fetch products
+  const { data: products = [], isLoading: productsLoading } = useQuery<Product[]>({
+    queryKey: ["/api/products"],
+    staleTime: 15 * 60 * 1000,
+    cacheTime: 30 * 60 * 1000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+
+  const form = useForm<ProformaInvoiceFormData>({
+    resolver: zodResolver(proformaInvoiceFormSchema),
+    defaultValues: {
+      referenceId: "",
+      customerId: "",
+      description: "",
+      issueDate: new Date(),
+      dueDate: new Date(),
+      termsAndConditions: "",
+      notes: "",
+      items: [],
+      discountPercent: "0",
+      vatPercent: "15",
+      subtotal: "0",
+      discount: "0",
+      vatAmount: "0",
+      totalAmount: "0",
+      status: "draft",
+    },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "items",
+  });
+
+  // Populate form when proforma invoice data is loaded
+  useEffect(() => {
+    if (proformaInvoice) {
+      form.reset({
+        referenceId: proformaInvoice.referenceId,
+        customerId: proformaInvoice.customerId,
+        description: proformaInvoice.description || "",
+        issueDate: new Date(proformaInvoice.issueDate),
+        dueDate: new Date(proformaInvoice.dueDate),
+        termsAndConditions: proformaInvoice.termsAndConditions || "",
+        notes: proformaInvoice.notes || "",
+        items: proformaInvoice.items || [],
+        discountPercent: proformaInvoice.discountPercent || "0",
+        vatPercent: proformaInvoice.vatPercent || "15",
+        subtotal: proformaInvoice.subtotal || "0",
+        discount: proformaInvoice.discount || "0",
+        vatAmount: proformaInvoice.vatAmount || "0",
+        totalAmount: proformaInvoice.totalAmount || "0",
+        status: proformaInvoice.status || "draft",
+      });
+      
+      setTermsContent(proformaInvoice.termsAndConditions || "");
+      setNotesContent(proformaInvoice.notes || "");
+      setAttachments(proformaInvoice.attachments || []);
+      
+      // Set selected customer
+      if (proformaInvoice.customerId) {
+        const customer = customers.find(c => c.id === proformaInvoice.customerId);
+        if (customer) {
+          setSelectedCustomer(customer);
+        }
+      }
+    }
+  }, [proformaInvoice, customers, form]);
+
+  // Memoized dropdown options for performance
+  const customerOptions = useMemo(() => 
+    customers.map(customer => ({
+      value: customer.id,
+      label: customer.customerName,
+    }))
+  , [customers]);
+
+  const productOptions = useMemo(() => 
+    products.map(product => ({
+      value: product.id,
+      label: product.nameEnglish,
+      price: product.sellingPrice,
+    }))
+  , [products]);
+
+  // Debounced calculation function
+  const debouncedCalculate = useCallback(
+    useMemo(() => {
+      let timeoutId: NodeJS.Timeout;
+      return () => {
+        clearTimeout(timeoutId);
+        timeoutId = setTimeout(() => {
+          calculateTotals();
+        }, 300);
+      };
+    }, [])
+  , []);
+
+  const calculateTotals = useCallback(() => {
+    const items = form.getValues("items");
+    const globalDiscountPercent = parseFloat(form.getValues("discountPercent") || "0");
+    const globalVatPercent = parseFloat(form.getValues("vatPercent") || "15");
+    
+    let subtotal = 0;
+    
+    items.forEach((item, index) => {
+      const qty = item.qty || 0;
+      const unitPrice = item.unitPrice || 0;
+      const itemDiscountPercent = item.discountPercent || 0;
+      const itemVatPercent = item.vatPercent || 15;
+      
+      const lineTotal = qty * unitPrice;
+      const discountAmount = lineTotal * (itemDiscountPercent / 100);
+      const afterDiscount = lineTotal - discountAmount;
+      const vatAmount = afterDiscount * (itemVatPercent / 100);
+      const itemTotal = afterDiscount + vatAmount;
+      
+      form.setValue(`items.${index}.vatValue`, vatAmount);
+      form.setValue(`items.${index}.amount`, itemTotal);
+      
+      subtotal += lineTotal;
+    });
+    
+    const globalDiscountAmount = subtotal * (globalDiscountPercent / 100);
+    const afterGlobalDiscount = subtotal - globalDiscountAmount;
+    const globalVatAmount = afterGlobalDiscount * (globalVatPercent / 100);
+    const totalAmount = afterGlobalDiscount + globalVatAmount;
+    
+    form.setValue("subtotal", subtotal.toFixed(2));
+    form.setValue("discount", globalDiscountAmount.toFixed(2));
+    form.setValue("vatAmount", globalVatAmount.toFixed(2));
+    form.setValue("totalAmount", totalAmount.toFixed(2));
+  }, [form]);
+
+  // Handle product selection
+  const handleProductSelect = useCallback((index: number, productId: string) => {
+    const selectedProduct = products.find(p => p.id === productId);
+    if (selectedProduct) {
+      form.setValue(`items.${index}.productService`, productId);
+      form.setValue(`items.${index}.description`, selectedProduct.nameEnglish);
+      form.setValue(`items.${index}.unitPrice`, parseFloat(selectedProduct.sellingPrice) || 0);
+      debouncedCalculate();
+    }
+  }, [products, form, debouncedCalculate]);
+
+  // Update mutation for saving changes
+  const updateMutation = useMutation({
+    mutationFn: async (data: ProformaInvoiceFormData) => {
+      const formData = new FormData();
+      formData.append('data', JSON.stringify({
+        ...data,
+        termsAndConditions: termsContent,
+        notes: notesContent,
+        attachments: attachments.map(att => ({
+          originalName: att.originalName,
+          filename: att.filename,
+          path: att.path,
+          size: att.size,
+          mimetype: att.mimetype
+        }))
+      }));
+      
+      return apiRequest(`/api/proforma-invoices/${id}`, {
+        method: 'PUT',
+        body: formData,
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: t('Success'),
+        description: t('Proforma invoice updated successfully'),
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/proforma-invoices'] });
+      setLocation('/sales/proforma-invoices');
+    },
+    onError: (error: any) => {
+      toast({
+        title: t('Error'),
+        description: error.message || t('Failed to update proforma invoice'),
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const onSubmit = (data: ProformaInvoiceFormData) => {
+    updateMutation.mutate(data);
   };
 
-  const handleSave = () => {
-    toast({
-      title: t('Info'),
-      description: t('Edit functionality is under development'),
+  const handleBack = () => {
+    setLocation('/sales/proforma-invoices');
+  };
+
+  const addItem = () => {
+    append({
+      productService: "",
+      description: "",
+      qty: 1,
+      unitPrice: 0,
+      discountPercent: 0,
+      vatPercent: 15,
+      vatValue: 0,
+      amount: 0,
     });
   };
 
-  if (isLoading) {
+  const removeItem = (index: number) => {
+    remove(index);
+    debouncedCalculate();
+  };
+
+  if (proformaLoading || customersLoading || productsLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
@@ -73,38 +328,363 @@ export function ProformaInvoiceEdit() {
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 {t('Back')}
               </Button>
-              <Button onClick={handleSave}>
+              <Button onClick={form.handleSubmit(onSubmit)} disabled={updateMutation.isPending}>
                 <Save className="w-4 h-4 mr-2" />
-                {t('Save')}
+                {updateMutation.isPending ? t('Saving...') : t('Save')}
               </Button>
             </div>
           </div>
         </div>
 
-        {/* Content */}
-        <div className="bg-white rounded-lg shadow-sm p-6">
-          <div className="text-center py-12">
-            <div className="text-6xl text-gray-300 mb-4">🚧</div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">{t('Edit Functionality')}</h2>
-            <p className="text-gray-600 mb-6">
-              {t('This feature is under development. You can view the proforma invoice details and print it from the list page.')}
-            </p>
-            <div className="space-y-4">
-              <div className="bg-gray-50 rounded-lg p-4">
-                <h3 className="font-semibold text-gray-900 mb-2">{t('Current Data')}</h3>
-                <div className="text-left space-y-2">
-                  <div><strong>{t('Reference ID')}:</strong> {proformaInvoice.referenceId}</div>
-                  <div><strong>{t('Customer ID')}:</strong> {proformaInvoice.customerId}</div>
-                  <div><strong>{t('Issue Date')}:</strong> {new Date(proformaInvoice.issueDate).toLocaleDateString()}</div>
-                  <div><strong>{t('Total Amount')}:</strong> ${parseFloat(proformaInvoice.totalAmount || '0').toFixed(2)}</div>
-                </div>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Main Content */}
+              <div className="lg:col-span-2 space-y-6">
+                {/* Basic Information */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle>{t('Basic Information')}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="referenceId"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>{t('Reference ID')}</FormLabel>
+                            <FormControl>
+                              <Input {...field} placeholder={t('Enter reference ID')} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="customerId"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>{t('Customer')}</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder={t('Select customer')} />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {customerOptions.map((customer) => (
+                                  <SelectItem key={customer.value} value={customer.value}>
+                                    {customer.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="issueDate"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>{t('Issue Date')}</FormLabel>
+                            <Popover>
+                              <PopoverTrigger asChild>
+                                <FormControl>
+                                  <Button
+                                    variant={"outline"}
+                                    className={cn(
+                                      "w-full pl-3 text-left font-normal",
+                                      !field.value && "text-muted-foreground"
+                                    )}
+                                  >
+                                    {field.value ? (
+                                      format(field.value, "PPP")
+                                    ) : (
+                                      <span>{t('Pick a date')}</span>
+                                    )}
+                                    <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                  </Button>
+                                </FormControl>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-auto p-0" align="start">
+                                <Calendar
+                                  mode="single"
+                                  selected={field.value}
+                                  onSelect={field.onChange}
+                                  disabled={(date) =>
+                                    date > new Date() || date < new Date("1900-01-01")
+                                  }
+                                  initialFocus
+                                />
+                              </PopoverContent>
+                            </Popover>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="dueDate"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>{t('Due Date')}</FormLabel>
+                            <Popover>
+                              <PopoverTrigger asChild>
+                                <FormControl>
+                                  <Button
+                                    variant={"outline"}
+                                    className={cn(
+                                      "w-full pl-3 text-left font-normal",
+                                      !field.value && "text-muted-foreground"
+                                    )}
+                                  >
+                                    {field.value ? (
+                                      format(field.value, "PPP")
+                                    ) : (
+                                      <span>{t('Pick a date')}</span>
+                                    )}
+                                    <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                  </Button>
+                                </FormControl>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-auto p-0" align="start">
+                                <Calendar
+                                  mode="single"
+                                  selected={field.value}
+                                  onSelect={field.onChange}
+                                  disabled={(date) =>
+                                    date < new Date()
+                                  }
+                                  initialFocus
+                                />
+                              </PopoverContent>
+                            </Popover>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <FormField
+                      control={form.control}
+                      name="description"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('Description')}</FormLabel>
+                          <FormControl>
+                            <Textarea {...field} placeholder={t('Enter description')} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
+
+                {/* Items */}
+                <Card>
+                  <CardHeader>
+                    <div className="flex justify-between items-center">
+                      <CardTitle>{t('Items')}</CardTitle>
+                      <Button type="button" variant="outline" size="sm" onClick={addItem}>
+                        <Plus className="w-4 h-4 mr-2" />
+                        {t('Add Item')}
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="overflow-x-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>{t('Product/Service')}</TableHead>
+                            <TableHead>{t('Description')}</TableHead>
+                            <TableHead>{t('Qty')}</TableHead>
+                            <TableHead>{t('Unit Price')}</TableHead>
+                            <TableHead>{t('Discount %')}</TableHead>
+                            <TableHead>{t('VAT %')}</TableHead>
+                            <TableHead>{t('Amount')}</TableHead>
+                            <TableHead className="w-10"></TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {fields.map((field, index) => (
+                            <TableRow key={field.id}>
+                              <TableCell className="w-48">
+                                <FormField
+                                  control={form.control}
+                                  name={`items.${index}.productService`}
+                                  render={({ field }) => (
+                                    <Select onValueChange={(value) => handleProductSelect(index, value)} value={field.value}>
+                                      <SelectTrigger>
+                                        <SelectValue placeholder={t('Select product')} />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {productOptions.map((product) => (
+                                          <SelectItem key={product.value} value={product.value}>
+                                            {product.label}
+                                          </SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  )}
+                                />
+                              </TableCell>
+                              <TableCell className="w-48">
+                                <FormField
+                                  control={form.control}
+                                  name={`items.${index}.description`}
+                                  render={({ field }) => (
+                                    <Input {...field} placeholder={t('Description')} />
+                                  )}
+                                />
+                              </TableCell>
+                              <TableCell className="w-20">
+                                <FormField
+                                  control={form.control}
+                                  name={`items.${index}.qty`}
+                                  render={({ field }) => (
+                                    <Input
+                                      type="number"
+                                      {...field}
+                                      onChange={(e) => {
+                                        field.onChange(Number(e.target.value));
+                                        debouncedCalculate();
+                                      }}
+                                      className="text-right"
+                                      min="0"
+                                    />
+                                  )}
+                                />
+                              </TableCell>
+                              <TableCell className="w-24">
+                                <FormField
+                                  control={form.control}
+                                  name={`items.${index}.unitPrice`}
+                                  render={({ field }) => (
+                                    <Input
+                                      type="number"
+                                      {...field}
+                                      onChange={(e) => {
+                                        field.onChange(Number(e.target.value));
+                                        debouncedCalculate();
+                                      }}
+                                      className="text-right"
+                                      min="0"
+                                      step="0.01"
+                                    />
+                                  )}
+                                />
+                              </TableCell>
+                              <TableCell className="w-20">
+                                <FormField
+                                  control={form.control}
+                                  name={`items.${index}.discountPercent`}
+                                  render={({ field }) => (
+                                    <Input
+                                      type="number"
+                                      {...field}
+                                      onChange={(e) => {
+                                        field.onChange(Number(e.target.value));
+                                        debouncedCalculate();
+                                      }}
+                                      className="text-right"
+                                      min="0"
+                                      max="100"
+                                      step="0.01"
+                                    />
+                                  )}
+                                />
+                              </TableCell>
+                              <TableCell className="w-20">
+                                <FormField
+                                  control={form.control}
+                                  name={`items.${index}.vatPercent`}
+                                  render={({ field }) => (
+                                    <Input
+                                      type="number"
+                                      {...field}
+                                      onChange={(e) => {
+                                        field.onChange(Number(e.target.value));
+                                        debouncedCalculate();
+                                      }}
+                                      className="text-right"
+                                      min="0"
+                                      max="100"
+                                      step="0.01"
+                                    />
+                                  )}
+                                />
+                              </TableCell>
+                              <TableCell className="w-24">
+                                <FormField
+                                  control={form.control}
+                                  name={`items.${index}.amount`}
+                                  render={({ field }) => (
+                                    <Input
+                                      type="number"
+                                      {...field}
+                                      className="text-right"
+                                      readOnly
+                                      value={field.value?.toFixed(2) || '0.00'}
+                                    />
+                                  )}
+                                />
+                              </TableCell>
+                              <TableCell>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => removeItem(index)}
+                                  disabled={fields.length === 1}
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </CardContent>
+                </Card>
               </div>
-              <Button onClick={handleBack} variant="outline">
-                {t('Return to List')}
-              </Button>
+
+              {/* Summary Sidebar */}
+              <div className="space-y-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>{t('Summary')}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex justify-between">
+                      <span>{t('Subtotal')}</span>
+                      <span>{form.watch('subtotal')}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>{t('Discount')}</span>
+                      <span>{form.watch('discount')}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>{t('VAT')}</span>
+                      <span>{form.watch('vatAmount')}</span>
+                    </div>
+                    <div className="flex justify-between font-semibold border-t pt-2">
+                      <span>{t('Total')}</span>
+                      <span>{form.watch('totalAmount')}</span>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
             </div>
-          </div>
-        </div>
+          </form>
+        </Form>
       </div>
     </div>
   );
