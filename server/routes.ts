@@ -259,6 +259,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/invoices', requireAuth, async (req: any, res) => {
     try {
       const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      
+      // Convert date strings to Date objects
       const invoiceData = {
         ...req.body,
         id: nanoid(),
@@ -266,6 +268,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         replitUserId: req.isCompanyUser ? null : userId,
         invoiceNumber: `INV-${new Date().getFullYear()}-${nanoid(6)}`,
         qrCode: generateQRCode(req.body), // TODO: Implement QR code generation
+        issueDate: new Date(req.body.issueDate),
+        dueDate: new Date(req.body.dueDate),
+        supplyDate: new Date(req.body.supplyDate),
       };
       
       const invoice = await storage.createInvoice(invoiceData);

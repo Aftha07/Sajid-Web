@@ -247,15 +247,16 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
     // Map items to ensure productService is properly set and convert dates
     const processedData = {
       ...data,
-      issueDate: new Date(data.issueDate),
-      dueDate: new Date(data.dueDate),
-      supplyDate: new Date(data.supplyDate),
+      issueDate: data.issueDate instanceof Date ? data.issueDate : new Date(data.issueDate),
+      dueDate: data.dueDate instanceof Date ? data.dueDate : new Date(data.dueDate),
+      supplyDate: data.supplyDate instanceof Date ? data.supplyDate : new Date(data.supplyDate),
       items: data.items.map(item => ({
         ...item,
         productService: item.productService || '', // Ensure productService is not undefined
         product: item.product || '' // Ensure product description is not undefined
       }))
     };
+    
     createInvoiceMutation.mutate(processedData);
   };
 
