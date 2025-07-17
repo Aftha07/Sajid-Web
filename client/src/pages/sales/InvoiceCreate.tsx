@@ -202,10 +202,14 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
 
   const createInvoiceMutation = useMutation({
     mutationFn: async (data: InvoiceFormData) => {
-      // Prepare the invoice data with attached files
+      // Prepare the invoice data with attached files and ensure all fields
       const invoiceData = {
         ...data,
-        attachments: attachedFiles.map(af => af.file.name).join(', ') // Store file names
+        attachments: attachedFiles.map(af => af.file.name).join(', '), // Store file names
+        invoiceType: data.invoiceType || 'invoice',
+        paymentMethod: data.paymentMethod || 'cash',
+        isPartialPayment: data.isPartialPayment || false,
+        isTaxExempt: data.isTaxExempt || false
       };
       
       const response = await apiRequest("POST", "/api/invoices", invoiceData);
@@ -240,9 +244,12 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
   });
 
   const onSubmit = (data: InvoiceFormData) => {
-    // Map items to ensure productService is properly set
+    // Map items to ensure productService is properly set and convert dates
     const processedData = {
       ...data,
+      issueDate: new Date(data.issueDate),
+      dueDate: new Date(data.dueDate),
+      supplyDate: new Date(data.supplyDate),
       items: data.items.map(item => ({
         ...item,
         productService: item.productService || '', // Ensure productService is not undefined
