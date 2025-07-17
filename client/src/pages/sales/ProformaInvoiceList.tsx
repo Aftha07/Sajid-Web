@@ -285,6 +285,29 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
     return parseFloat(amount.toString()).toFixed(2);
   };
 
+  // Convert image to base64 for PDF embedding
+  const loadImageAsBase64 = (imageUrl: string): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0);
+          const dataURL = canvas.toDataURL('image/jpeg', 0.8);
+          resolve(dataURL);
+        } else {
+          reject(new Error('Failed to get canvas context'));
+        }
+      };
+      img.onerror = () => reject(new Error('Failed to load image'));
+      img.src = imageUrl;
+    });
+  };
+
   // Get customers data for display
   const { data: customers = [] } = useQuery({
     queryKey: ["/api/customers"],
@@ -514,34 +537,34 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
         const termsAndConditions = invoice.termsAndConditions || (invoice as any).terms_and_conditions;
 
         if (termsAndConditions && termsAndConditions.trim()) {
+          // Check if we need a new page
+          if (currentY > 250) {
+            doc.addPage();
+            currentY = 20;
+          }
+          
           doc.setFont('helvetica', 'bold');
           doc.text('Terms and Conditions', 20, currentY);
           doc.setFont('helvetica', 'normal');
-          const termsText = termsAndConditions.replace(/<[^>]*>/g, ''); // Remove HTML tags
-          const termsLines = doc.splitTextToSize(termsText, 170);
-          doc.text(termsLines, 20, currentY + 10);
-          currentY += 10 + (termsLines.length * 5);
+          // Remove HTML tags and clean up text
+          const termsText = termsAndConditions
+            .replace(/<[^>]*>/g, '') // Remove HTML tags
+            .replace(/&nbsp;/g, ' ') // Replace non-breaking spaces
+            .replace(/\s+/g, ' ') // Replace multiple spaces with single space
+            .trim(); // Remove leading/trailing spaces
+          
+          if (termsText) {
+            const termsLines = doc.splitTextToSize(termsText, 170);
+            doc.text(termsLines, 20, currentY + 10);
+            currentY += 10 + (termsLines.length * 7);
+          }
         }
 
         // Notes
         const notes = invoice.notes || (invoice as any).notes;
 
         if (notes && notes.trim()) {
-          currentY += 10;
-          doc.setFont('helvetica', 'bold');
-          doc.text('Notes', 20, currentY);
-          doc.setFont('helvetica', 'normal');
-          const notesText = notes.replace(/<[^>]*>/g, ''); // Remove HTML tags
-          const notesLines = doc.splitTextToSize(notesText, 170);
-          doc.text(notesLines, 20, currentY + 10);
-          currentY += 10 + (notesLines.length * 5);
-        }
-
-        // Attachments
-        const attachments = invoice.attachments || (invoice as any).attachments;
-
-        if (attachments && attachments.length > 0) {
-          currentY += 10;
+          currentY += 15;
           
           // Check if we need a new page
           if (currentY > 250) {
@@ -550,19 +573,86 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
           }
           
           doc.setFont('helvetica', 'bold');
+          doc.text('Notes', 20, currentY);
+          doc.setFont('helvetica', 'normal');
+          // Remove HTML tags and clean up text
+          const notesText = notes
+            .replace(/<[^>]*>/g, '') // Remove HTML tags
+            .replace(/&nbsp;/g, ' ') // Replace non-breaking spaces
+            .replace(/\s+/g, ' ') // Replace multiple spaces with single space
+            .trim(); // Remove leading/trailing spaces
+          
+          if (notesText) {
+            const notesLines = doc.splitTextToSize(notesText, 170);
+            doc.text(notesLines, 20, currentY + 10);
+            currentY += 10 + (notesLines.length * 7);
+          }
+        }
+
+        // Attachments
+        const attachments = invoice.attachments || (invoice as any).attachments;
+
+        if (attachments && attachments.length > 0) {
+          currentY += 15;
+          
+          // Check if we need a new page
+          if (currentY > 200) {
+            doc.addPage();
+            currentY = 20;
+          }
+          
+          doc.setFont('helvetica', 'bold');
           doc.text('Attachments', 20, currentY);
           doc.setFont('helvetica', 'normal');
-          currentY += 10;
+          currentY += 15;
           
-          attachments.forEach((attachment, index) => {
+          for (let i = 0; i < attachments.length; i++) {
+            const attachment = attachments[i];
+            
             // Check if we need a new page for each attachment
-            if (currentY > 280) {
+            if (currentY > 200) {
               doc.addPage();
               currentY = 20;
             }
-            doc.text(`${index + 1}. ${attachment.originalName}`, 20, currentY);
-            currentY += 5;
-          });
+            
+            try {
+              // Try to embed the image if it's an image file
+              if (attachment.mimetype && attachment.mimetype.startsWith('image/')) {
+                doc.text(`${i + 1}. ${attachment.originalName || attachment.filename}`, 20, currentY);
+                currentY += 10;
+                
+                try {
+                  // Load and embed the actual image
+                  const imageUrl = `${window.location.origin}${attachment.path}`;
+                  const base64Image = await loadImageAsBase64(imageUrl);
+                  
+                  // Check if we have space for the image
+                  if (currentY > 150) {
+                    doc.addPage();
+                    currentY = 20;
+                  }
+                  
+                  // Add the image to the PDF
+                  doc.addImage(base64Image, 'JPEG', 20, currentY, 80, 60); // width: 80, height: 60
+                  currentY += 70;
+                } catch (imageError) {
+                  console.error('Error loading image:', imageError);
+                  doc.setFontSize(8);
+                  doc.text(`   (Image could not be loaded)`, 25, currentY);
+                  doc.setFontSize(10);
+                  currentY += 10;
+                }
+              } else {
+                // For non-image files, just show the filename
+                doc.text(`${i + 1}. ${attachment.originalName || attachment.filename}`, 20, currentY);
+                currentY += 10;
+              }
+            } catch (error) {
+              console.error('Error processing attachment:', error);
+              doc.text(`${i + 1}. ${attachment.originalName || attachment.filename}`, 20, currentY);
+              currentY += 10;
+            }
+          }
         }
       }
 
