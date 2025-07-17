@@ -1041,90 +1041,231 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get customer details
       const customer = await storage.getCustomer(proformaInvoice.customerId);
       
-      // Create PDF document
+      // Get products for item descriptions
+      const products = await storage.getProducts();
+      const productMap = new Map(products.map(p => [p.id, p]));
+      
+      // Import jsPDF and autoTable
+      const jsPDF = (await import('jspdf')).jsPDF;
+      const autoTable = (await import('jspdf-autotable')).default;
+      
       const doc = new jsPDF();
-      let yPosition = 20;
       
-      // Header
-      doc.setFontSize(24);
-      doc.setTextColor(40, 40, 40);
-      doc.text('PROFORMA INVOICE', 20, yPosition);
-      yPosition += 20;
+      // Company Header
+      doc.setFontSize(18);
+      doc.text('Proforma Invoice', 105, 20, { align: 'center' });
       
-      // Invoice details
       doc.setFontSize(12);
-      doc.setTextColor(0, 0, 0);
-      doc.text(`Invoice #: ${proformaInvoice.referenceId}`, 20, yPosition);
-      doc.text(`Date: ${new Date(proformaInvoice.issueDate).toLocaleDateString()}`, 120, yPosition);
-      yPosition += 10;
-      
-      // Customer information
-      yPosition += 10;
-      doc.setFontSize(14);
-      doc.text('Bill To:', 20, yPosition);
-      yPosition += 10;
-      doc.setFontSize(12);
-      doc.text(customer?.customerName || 'Unknown Customer', 20, yPosition);
-      if (customer?.email) {
-        yPosition += 8;
-        doc.text(customer.email, 20, yPosition);
+      doc.text('Name: Second Support for General Cont. Est', 20, 35);
+      doc.text('Vat Registration Number: 310183997800003', 20, 45);
+      doc.text('Address: P.O. Box 2017 – Al-Jubail 31951 King Khaled Bin', 20, 55);
+      doc.text('Abdulaziz St, Kingdom of Saudi Arabia', 20, 65);
+      doc.text('Commercial number: 2055133472', 20, 75);
+
+      // Proforma Invoice and Customer Information
+      doc.setFontSize(10);
+      doc.text('Reference ID:', 20, 95);
+      doc.text(proformaInvoice.referenceId, 70, 95);
+      doc.text('Customer:', 120, 95);
+      doc.text(customer?.customerName || 'Unknown Customer', 150, 95);
+
+      doc.text('Description:', 20, 105);
+      doc.text(proformaInvoice.description || '', 70, 105);
+
+      doc.text('Issue Date:', 20, 115);
+      doc.text(new Date(proformaInvoice.issueDate).toLocaleDateString(), 70, 115);
+      doc.text('Phone:', 120, 115);
+      doc.text(customer?.phone || '', 150, 115);
+
+      if (proformaInvoice.dueDate) {
+        doc.text('Due Date:', 20, 125);
+        doc.text(new Date(proformaInvoice.dueDate).toLocaleDateString(), 70, 125);
       }
-      if (customer?.phone) {
-        yPosition += 8;
-        doc.text(customer.phone, 20, yPosition);
-      }
-      
-      yPosition += 20;
-      
-      // Items table header
-      doc.setFontSize(12);
-      doc.setFillColor(240, 240, 240);
-      doc.rect(20, yPosition, 160, 10, 'F');
-      doc.text('Description', 25, yPosition + 7);
-      doc.text('Qty', 80, yPosition + 7);
-      doc.text('Price', 100, yPosition + 7);
-      doc.text('Discount', 130, yPosition + 7);
-      doc.text('Amount', 160, yPosition + 7);
-      yPosition += 15;
-      
-      // Items
-      if (proformaInvoice.items && proformaInvoice.items.length > 0) {
-        proformaInvoice.items.forEach((item: any) => {
-          doc.text(item.description || 'No description', 25, yPosition);
-          doc.text(String(item.quantity || 0), 80, yPosition);
-          doc.text(`$${(item.unitPrice || 0).toFixed(2)}`, 100, yPosition);
-          doc.text(`${(item.discountPercent || 0)}%`, 130, yPosition);
-          doc.text(`$${(item.amount || 0).toFixed(2)}`, 160, yPosition);
-          yPosition += 10;
-        });
-      }
-      
-      // Line after items
-      doc.line(20, yPosition, 180, yPosition);
-      yPosition += 20;
-      
+
+      // Items Table
+      const items = proformaInvoice.items || [];
+      const tableData = items.map((item: any) => {
+        const product = productMap.get(item.productId);
+        const productName = product?.nameEnglish || 'Unknown Product';
+        const cleanDescription = item.description?.replace(`${productName} - `, '') || productName;
+        
+        return [
+          cleanDescription,
+          item.qty || 0,
+          (item.unitPrice || 0).toFixed(2),
+          `${item.discountPercent || 0}%`,
+          `${item.vatPercent || 15}%`,
+          (item.vatValue || 0).toFixed(2),
+          (item.amount || 0).toFixed(2)
+        ];
+      });
+
+      autoTable(doc, {
+        head: [['Description', 'Qty', 'Unit Price', 'Discount %', 'Vat %', 'Vat Value', 'Amount']],
+        body: tableData,
+        startY: 140,
+        styles: {
+          fontSize: 8,
+          cellPadding: 2,
+        },
+        headStyles: {
+          fillColor: [20, 184, 166],
+          textColor: 255,
+        },
+        alternateRowStyles: {
+          fillColor: [245, 245, 245],
+        },
+      });
+
       // Totals
-      const subtotal = parseFloat(proformaInvoice.subtotal || '0');
-      const discount = parseFloat(proformaInvoice.discount || '0');
-      const vatAmount = parseFloat(proformaInvoice.vatAmount || '0');
-      const total = parseFloat(proformaInvoice.totalAmount || '0');
-      
-      doc.setFontSize(12);
-      doc.text(`Subtotal: $${subtotal.toFixed(2)}`, 130, yPosition);
-      doc.text(`Discount: $${discount.toFixed(2)}`, 130, yPosition + 10);
-      doc.text(`VAT (${proformaInvoice.vatPercent || 15}%): $${vatAmount.toFixed(2)}`, 130, yPosition + 20);
-      doc.setFontSize(14);
-      doc.text(`Total: $${total.toFixed(2)}`, 130, yPosition + 35);
+      const finalY = (doc as any).lastAutoTable.finalY + 20;
+      doc.setFont('helvetica', 'bold');
+      doc.text('Gross:', 140, finalY);
+      doc.setFont('helvetica', 'normal');
+      doc.text((proformaInvoice.subtotal || 0).toFixed(2), 180, finalY);
+
+      doc.setFont('helvetica', 'bold');
+      doc.text('Total Vat:', 140, finalY + 10);
+      doc.setFont('helvetica', 'normal');
+      doc.text((proformaInvoice.vatAmount || 0).toFixed(2), 180, finalY + 10);
+
+      doc.setFont('helvetica', 'bold');
+      doc.text('Total Amount:', 140, finalY + 20);
+      doc.setFont('helvetica', 'normal');
+      doc.text((proformaInvoice.totalAmount || 0).toFixed(2), 180, finalY + 20);
+
+      // Payment Information
+      doc.setFont('helvetica', 'bold');
+      doc.text('Payment Information:', 20, finalY + 40);
+      doc.setFont('helvetica', 'normal');
+      doc.text('Bank Name: SNB', 20, finalY + 50);
+      doc.text('Account Name: Second Support For General Contracting', 20, finalY + 60);
+      doc.text('IBAN: SA2410000001700000253107', 20, finalY + 70);
+
+      // Terms and Conditions
+      let currentY = finalY + 90;
+      if (proformaInvoice.termsAndConditions && proformaInvoice.termsAndConditions.trim()) {
+        // Check if we need a new page
+        if (currentY > 250) {
+          doc.addPage();
+          currentY = 20;
+        }
+        
+        doc.setFont('helvetica', 'bold');
+        doc.text('Terms and Conditions', 20, currentY);
+        doc.setFont('helvetica', 'normal');
+        // Remove HTML tags and clean up text
+        const termsText = proformaInvoice.termsAndConditions
+          .replace(/<[^>]*>/g, '') // Remove HTML tags
+          .replace(/&nbsp;/g, ' ') // Replace non-breaking spaces
+          .replace(/\s+/g, ' ') // Replace multiple spaces with single space
+          .trim(); // Remove leading/trailing spaces
+        
+        if (termsText) {
+          const termsLines = doc.splitTextToSize(termsText, 170);
+          doc.text(termsLines, 20, currentY + 10);
+          currentY += 10 + (termsLines.length * 7);
+        }
+      }
+
+      // Notes
+      if (proformaInvoice.notes && proformaInvoice.notes.trim()) {
+        currentY += 15;
+        
+        // Check if we need a new page
+        if (currentY > 250) {
+          doc.addPage();
+          currentY = 20;
+        }
+        
+        doc.setFont('helvetica', 'bold');
+        doc.text('Notes', 20, currentY);
+        doc.setFont('helvetica', 'normal');
+        // Remove HTML tags and clean up text
+        const notesText = proformaInvoice.notes
+          .replace(/<[^>]*>/g, '') // Remove HTML tags
+          .replace(/&nbsp;/g, ' ') // Replace non-breaking spaces
+          .replace(/\s+/g, ' ') // Replace multiple spaces with single space
+          .trim(); // Remove leading/trailing spaces
+        
+        if (notesText) {
+          const notesLines = doc.splitTextToSize(notesText, 170);
+          doc.text(notesLines, 20, currentY + 10);
+          currentY += 10 + (notesLines.length * 7);
+        }
+      }
+
+      // Attachments
+      const attachments = proformaInvoice.attachments || [];
+      if (attachments.length > 0) {
+        currentY += 15;
+        
+        // Check if we need a new page
+        if (currentY > 250) {
+          doc.addPage();
+          currentY = 20;
+        }
+        
+        doc.setFont('helvetica', 'bold');
+        doc.text('Attachments', 20, currentY);
+        doc.setFont('helvetica', 'normal');
+        currentY += 10;
+
+        for (const attachment of attachments) {
+          try {
+            // Check if attachment is an image
+            const imageExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.bmp'];
+            const isImage = imageExtensions.some(ext => 
+              attachment.filename.toLowerCase().endsWith(ext) || 
+              attachment.originalName.toLowerCase().endsWith(ext)
+            );
+
+            if (isImage) {
+              // Try to load and embed the image
+              const imagePath = path.join(process.cwd(), attachment.path);
+              
+              if (fs.existsSync(imagePath)) {
+                const imageData = fs.readFileSync(imagePath);
+                const base64Image = imageData.toString('base64');
+                const imageFormat = attachment.filename.toLowerCase().endsWith('.png') ? 'PNG' : 'JPEG';
+                
+                // Check if we need a new page for the image
+                if (currentY + 60 > 280) {
+                  doc.addPage();
+                  currentY = 20;
+                }
+                
+                // Add image with a maximum size
+                doc.addImage(`data:image/${imageFormat.toLowerCase()};base64,${base64Image}`, imageFormat, 20, currentY, 50, 50);
+                doc.text(attachment.originalName, 80, currentY + 25);
+                currentY += 60;
+              } else {
+                // File not found, just list the filename
+                doc.text(`• ${attachment.originalName} (file not found)`, 25, currentY);
+                currentY += 7;
+              }
+            } else {
+              // Non-image attachment, just list the filename
+              doc.text(`• ${attachment.originalName}`, 25, currentY);
+              currentY += 7;
+            }
+          } catch (error) {
+            console.error(`Error processing attachment ${attachment.originalName}:`, error);
+            doc.text(`• ${attachment.originalName} (error loading)`, 25, currentY);
+            currentY += 7;
+          }
+        }
+      }
       
       // Generate PDF buffer
       const pdfBuffer = Buffer.from(doc.output('arraybuffer'));
       
       // Set response headers
       res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `attachment; filename="proforma-invoice-${proformaInvoice.referenceId}.pdf"`);
+      res.setHeader('Content-Disposition', `inline; filename="proforma-invoice-${proformaInvoice.referenceId}.pdf"`);
       res.setHeader('Content-Length', pdfBuffer.length);
       
-      // Send PDF
+      // Send the PDF
       res.send(pdfBuffer);
       
     } catch (error) {

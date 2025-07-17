@@ -165,7 +165,9 @@ export function ProformaInvoiceList({ onLogout }: ProformaInvoiceListProps) {
         });
       } else {
         // Fallback - download if pop-up blocked
-        const response = await fetch(pdfUrl);
+        const response = await fetch(pdfUrl, {
+          credentials: 'include'
+        });
         if (response.ok) {
           const blob = await response.blob();
           const url = URL.createObjectURL(blob);
