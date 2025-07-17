@@ -207,7 +207,7 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
     onSuccess: () => {
       toast({
         title: t("Success"),
-        description: t("Invoice created successfully"),
+        description: t("Invoice saved successfully"),
       });
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
       setLocation("/sales/invoices");
@@ -226,7 +226,7 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
       }
       toast({
         title: t("Error"),
-        description: t("Failed to create invoice"),
+        description: t("Failed to save invoice"),
         variant: "destructive",
       });
     },
@@ -336,17 +336,20 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
             </div>
             
             <Button 
+              type="submit"
+              form="invoice-form"
               className="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50"
               variant="outline"
+              disabled={createInvoiceMutation.isPending}
             >
               <Save className="w-4 h-4 mr-2" />
-              {t('Save Draft')}
+              {createInvoiceMutation.isPending ? t('Saving...') : t('Save')}
             </Button>
           </div>
         </div>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form id="invoice-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* Left Column - Invoice Details */}
               <div className="lg:col-span-2 space-y-6">
@@ -888,23 +891,7 @@ export default function InvoiceCreate({ onLogout }: InvoiceCreateProps) {
                   </Card>
                 </div>
 
-                {/* Submit Button */}
-                <div className="flex justify-end gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setLocation("/sales/invoices")}
-                  >
-                    {t('Cancel')}
-                  </Button>
-                  <Button
-                    type="submit"
-                    className="bg-teal-600 hover:bg-teal-700"
-                    disabled={createInvoiceMutation.isPending}
-                  >
-                    {createInvoiceMutation.isPending ? t('Creating...') : t('Create Invoice')}
-                  </Button>
-                </div>
+
               </div>
 
               {/* Right Column - Customer Details */}
