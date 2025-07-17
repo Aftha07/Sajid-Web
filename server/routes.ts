@@ -1042,8 +1042,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const customer = await storage.getCustomer(proformaInvoice.customerId);
       
       // Get products for item descriptions
-      const products = await storage.getProducts();
+      const userId = req.isCompanyUser ? req.currentUser.id : req.currentUser.claims.sub;
+      const products = await storage.getProducts(userId, req.isCompanyUser);
       const productMap = new Map(products.map(p => [p.id, p]));
+      
+      // Debug logging
+      console.log('Total products loaded:', products.length);
+      console.log('Looking for product IDs in items:', proformaInvoice.items.map((item: any) => item.productService));
+      console.log('Product map keys:', Array.from(productMap.keys()));
       
       // Import jsPDF and autoTable
       const jsPDF = (await import('jspdf')).jsPDF;
@@ -1086,6 +1092,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const items = proformaInvoice.items || [];
       const tableData = items.map((item: any) => {
         const product = productMap.get(item.productService);
+        if (!product) {
+          console.log(`Product not found for ID: ${item.productService}`);
+        }
         const productName = product?.nameEnglish || 'Unknown Product';
         
         return [
